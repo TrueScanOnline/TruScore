@@ -15,6 +15,24 @@ export type ContributionEntryContext =
 export const CONTRIBUTION_NOTICE_ADDED = 'Your contribution has been added.';
 export const CONTRIBUTION_NOTICE_SAVED =
   'We couldn’t submit this yet. Your contribution has been saved on this device so you can try again.';
+
+/** Truthful, non-secret failure copy when the authority returns a known policy rejection. */
+export function contributionAuthorityFailureNotice(reason?: string | null): string {
+  const code = (reason || '').trim();
+  if (code === 'mvp_preselected_only_photo_upload_forbidden') {
+    return 'This UAT server no longer accepts contribution photos. Your draft stays on this device.';
+  }
+  if (
+    code === 'mvp_preselected_only_evidence_action_forbidden' ||
+    code === 'mvp_preselected_only_evidence_submit_forbidden'
+  ) {
+    return 'This UAT server rejected this contribution under its current input policy. Your draft stays on this device.';
+  }
+  if (code === 'manual_text_not_finalized' || code.startsWith('manual_text_')) {
+    return 'The contribution could not be finalised with the authority. Your draft stays on this device.';
+  }
+  return CONTRIBUTION_NOTICE_SAVED;
+}
 export const PACKET_INFORMATION_ADD = 'Add packet information';
 export const PACKET_INFORMATION_UPDATE = 'Update packet claims or certifications';
 export const PACKET_ABSENCE_CONSUMER_COPY =

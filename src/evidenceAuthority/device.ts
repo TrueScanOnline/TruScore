@@ -612,7 +612,16 @@ async function finalizeManualTextAsset(
     certificationId: draft.certificationId,
     observedWording: draft.observedWording,
   }, trace, 'finalize_manual_text');
-  if (!response.ok) throw new Error('manual_text_not_finalized');
+  if (!response.ok) {
+    let reason = 'manual_text_not_finalized';
+    try {
+      const errBody = (await response.json()) as { error?: string; reason?: string };
+      reason = errBody.error || errBody.reason || reason;
+    } catch {
+      /* keep default */
+    }
+    throw new Error(reason);
+  }
   const body = (await response.json()) as { assetId?: string };
   if (!body.assetId) throw new Error('manual_text_not_finalized');
   return body.assetId;

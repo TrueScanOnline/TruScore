@@ -15,7 +15,10 @@ import {
   type OriginContributionDraft,
 } from './governedDisplayProjection';
 import type { ContributionEntryContext } from './resultContributionActions';
-import { CONTRIBUTION_NOTICE_SAVED } from './resultContributionActions';
+import {
+  CONTRIBUTION_NOTICE_SAVED,
+  contributionAuthorityFailureNotice,
+} from './resultContributionActions';
 
 export const CONTRIBUTION_UNCHANGED_NOTICE = 'This is already the current contribution.';
 
@@ -102,8 +105,8 @@ function originGap(rows: OriginContributionDraft[]): string | null {
 }
 
 /** Authority or transport failure. The form keeps the entry so the consumer can submit again. */
-export function contributionTransportFailureNotice(): string {
-  return CONTRIBUTION_NOTICE_SAVED;
+export function contributionTransportFailureNotice(reason?: string | null): string {
+  return contributionAuthorityFailureNotice(reason) || CONTRIBUTION_NOTICE_SAVED;
 }
 
 export function prepareVisibleContribution(input: VisibleContributionInput): VisibleContributionDecision {
