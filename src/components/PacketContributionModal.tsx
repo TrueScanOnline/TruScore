@@ -210,18 +210,18 @@ const JOURNEY: Record<
     another: 'Add another origin statement',
   },
   packetClaims: {
-    header: 'Packet information',
+    header: 'Packet Claims',
     instruction: PACKET_INPUT_INSTRUCTION,
     manual: PACKET_WORDING_FIELD,
-    review: 'Packet information',
-    submit: 'Submit packet information',
+    review: 'Packet Claims',
+    submit: 'Submit packet claims',
   },
   certifications: {
-    header: 'Packet information',
+    header: 'Packet Claims',
     instruction: PACKET_INPUT_INSTRUCTION,
     manual: PACKET_WORDING_FIELD,
-    review: 'Packet information',
-    submit: 'Submit packet information',
+    review: 'Packet Claims',
+    submit: 'Submit packet claims',
   },
 };
 
@@ -1171,7 +1171,8 @@ export default function PacketContributionModal({
     } catch (error) {
       trace.noteError(error);
       trace.mark('submit_failed', 'failed');
-      setPartialNotice(contributionTransportFailureNotice());
+      const reason = error instanceof Error ? error.message : null;
+      setPartialNotice(contributionTransportFailureNotice(reason));
       onSharedEvidenceFailed?.();
     } finally {
       trace.flush('modal_finally');
@@ -1210,7 +1211,12 @@ export default function PacketContributionModal({
   const journey = JOURNEY[activeContext];
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      animationType="fade"
+      presentationStyle="fullScreen"
+      onRequestClose={onClose}
+    >
       <KeyboardAvoidingView
         style={{ flex: 1, backgroundColor: pageBg }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -1227,7 +1233,19 @@ export default function PacketContributionModal({
         automaticallyAdjustKeyboardInsets
       >
         <View style={styles.headerRow}>
-          <Text style={[styles.header, { color: ink, flex: 1 }]}>{journey.header}</Text>
+          <View style={{ flex: 1, paddingRight: 8 }}>
+            <Text style={[styles.header, { color: ink }]}>{journey.header}</Text>
+            <Text style={{ color: muted, fontSize: 14, marginTop: 4, fontWeight: '600' }}>
+              {surfaceMode === 'change' ? 'Change' : 'Add'} · barcode {barcode}
+            </Text>
+            <Text style={{ color: muted, fontSize: 13, marginTop: 2 }}>
+              {phase === 'capture'
+                ? 'Step 1 of 3 · Evidence'
+                : phase === 'entry'
+                  ? 'Step 2 of 3 · Enter details'
+                  : 'Step 3 of 3 · Review and confirm'}
+            </Text>
+          </View>
           <TouchableOpacity
             onPress={onClose}
             style={[styles.closeControl, { backgroundColor: emerald.chevronCircle }]}

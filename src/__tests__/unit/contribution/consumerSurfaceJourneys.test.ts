@@ -187,16 +187,19 @@ describe('consumer surface journeys', () => {
     expect(result).not.toContain('Correct ingredients');
     expect(result).not.toContain('Correct product origins');
     expect(result).not.toContain('Correct packet');
-    expect(result).toContain("setContributionChoice('packet')");
-    expect(result).toContain("setContributionChoice('origins')");
+    // FC-03: card icons open the branded modal via openCardContribution (direct when single action).
+    expect(result).toContain("openCardContribution('packetClaims', 'packet')");
+    expect(result).toContain("openCardContribution('origins', 'origins')");
     expect(result).toContain("openContribution('packetClaims', 'change', true)");
     expect(result).toContain("openContribution('packetClaims', 'add', true)");
     expect(result).toContain("openContribution('origins', 'change', true)");
     expect(result).toContain("openContribution('origins', 'add', true)");
     expect(result).toContain("openContribution('nutrition', 'add')");
     expect(result).toContain("openContribution('ingredients', 'add')");
-    expect(result).toContain("openContribution('origins', 'add')");
     expect(result).toContain("openContribution('packetClaims', 'add')");
+    expect(result).toContain("animationType=\"fade\"");
+    expect(modal).toContain('animationType="fade"');
+    expect(modal).toContain("presentationStyle=\"fullScreen\"");
     expect(result).toContain('Add nutrition');
     expect(result).toContain('Add ingredients');
     expect(result).toContain('Add product origins');
@@ -204,7 +207,7 @@ describe('consumer surface journeys', () => {
     expect(PACKET_INFORMATION_ADD).toBe('Add packet information');
     expect(modal).toContain('packetRowVisible');
     expect(modal).toContain('originRowsForJourney');
-    expect(modal).toContain("header: 'Packet information'");
+    expect(modal).toContain("header: 'Packet Claims'");
     expect(modal).toContain('PACKET_REVIEW_PROMPT');
     expect(modal).toContain('PACKET_REVIEW_YES');
     expect(modal).toContain('PACKET_REVIEW_CHANGE');

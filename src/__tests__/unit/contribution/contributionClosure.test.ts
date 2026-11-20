@@ -332,7 +332,7 @@ describe('contribution correction closure', () => {
     expect(result).toContain('projectOriginConsumerLines');
     expect(result).not.toContain('formatGovernedOriginFactLine');
     expect(modal).toContain("header: 'Product Origins'");
-    expect(modal).toContain("header: 'Packet information'");
+    expect(modal).toContain("header: 'Packet Claims'");
     expect(modal).not.toContain('Packet claims and certifications');
     expect(modal).not.toContain('More than one origin');
     expect(modal).toContain('Enter ingredients');

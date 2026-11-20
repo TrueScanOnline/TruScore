@@ -1706,7 +1706,28 @@ function ResultScreenContent() {
     setContributionFormFirst(formFirst);
     setContributionEntryIntent(entryIntent);
     setContributionChoice(null);
+    setProductInformationExpandedCategory(null);
     setPacketContributionVisible(true);
+  };
+
+  /**
+   * FC-03: card edit icons open the branded contribution modal directly.
+   * Only when Add and Change are both live for that category does the branded
+   * choice surface appear — never the old bottom-rising sheet as the default.
+   */
+  const openCardContribution = (
+    destinations: ContributionEntryContext | ContributionEntryContext[],
+    choiceKey: 'nutrition' | 'origins' | 'packet'
+  ) => {
+    if (!isGuidedContributionSubmitEnabled()) return;
+    const wanted = Array.isArray(destinations) ? destinations : [destinations];
+    const rows = freshVoluntaryOffer().filter((row) => wanted.includes(row.destination));
+    if (rows.length === 0) return;
+    if (rows.length === 1) {
+      openContribution(rows[0].destination, rows[0].journey, true);
+      return;
+    }
+    setContributionChoice(choiceKey);
   };
 
   const refreshAgreementSnapshot = useCallback(async () => {
@@ -2649,16 +2670,7 @@ function ResultScreenContent() {
             onShare={() => handleShare('nutrition')}
             onEdit={
               voluntaryOffer.some((row) => row.destination === 'nutrition' || row.destination === 'ingredients')
-                ? () => {
-                    if (
-                      !freshVoluntaryOffer().some(
-                        (row) => row.destination === 'nutrition' || row.destination === 'ingredients'
-                      )
-                    ) {
-                      return;
-                    }
-                    setContributionChoice('nutrition');
-                  }
+                ? () => openCardContribution(['nutrition', 'ingredients'], 'nutrition')
                 : undefined
             }
             shareContext={{
@@ -2701,16 +2713,7 @@ function ResultScreenContent() {
                   }}
                   onEdit={
                     voluntaryOffer.some((row) => row.destination === 'nutrition' || row.destination === 'ingredients')
-                      ? () => {
-                          if (
-                            !freshVoluntaryOffer().some(
-                              (row) => row.destination === 'nutrition' || row.destination === 'ingredients'
-                            )
-                          ) {
-                            return;
-                          }
-                          setContributionChoice('nutrition');
-                        }
+                      ? () => openCardContribution(['nutrition', 'ingredients'], 'nutrition')
                       : undefined
                   }
                   onShareIngredients={() => handleShare('ingredients')}
@@ -2774,10 +2777,7 @@ function ResultScreenContent() {
             <View style={styles.cardHeaderRight}>
               {voluntaryOffer.some((row) => row.destination === 'origins') ? (
                 <TouchableOpacity
-                  onPress={() => {
-                    if (!freshVoluntaryOffer().some((row) => row.destination === 'origins')) return;
-                    setContributionChoice('origins');
-                  }}
+                  onPress={() => openCardContribution('origins', 'origins')}
                   accessibilityRole="button"
                   accessibilityLabel="Change or add product origins"
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -2875,7 +2875,7 @@ function ResultScreenContent() {
             <TouchableOpacity
               onPress={() => {
                 if (!freshProductInformationMenu().some((row) => row.key === 'add-origins' && !row.formFirst)) return;
-                openContribution('origins', 'add');
+                openContribution('origins', 'add', true);
               }}
               activeOpacity={0.7}
               style={[styles.certificationsUpdateButton, { borderColor: emerald.action }]}
@@ -2924,10 +2924,7 @@ function ResultScreenContent() {
             <View style={styles.cardHeaderRight}>
               {voluntaryOffer.some((row) => row.destination === 'packetClaims') ? (
                 <TouchableOpacity
-                  onPress={() => {
-                    if (!freshVoluntaryOffer().some((row) => row.destination === 'packetClaims')) return;
-                    setContributionChoice('packet');
-                  }}
+                  onPress={() => openCardContribution('packetClaims', 'packet')}
                   accessibilityRole="button"
                   accessibilityLabel="Change or add packet information"
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -3289,14 +3286,15 @@ function ResultScreenContent() {
         visible={contributionChoice != null}
         transparent
         animationType="fade"
+        presentationStyle="overFullScreen"
         onRequestClose={() => {
           setProductInformationExpandedCategory(null);
           setContributionChoice(null);
         }}
       >
-        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <View style={{ flex: 1, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 18 }}>
           <TouchableOpacity
-            style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.35)' }}
+            style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
             activeOpacity={1}
             onPress={() => {
               setProductInformationExpandedCategory(null);
@@ -3305,7 +3303,17 @@ function ResultScreenContent() {
             accessibilityRole="button"
             accessibilityLabel="Close"
           />
-          <View style={{ backgroundColor: colors.card, padding: 20, gap: 14, maxHeight: '78%' }}>
+          <View
+            style={{
+              backgroundColor: colors.card,
+              padding: 20,
+              gap: 14,
+              maxHeight: '86%',
+              borderRadius: 20,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: emerald.line,
+            }}
+          >
             {contributionChoice === 'productInformation' ? (
               <>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
