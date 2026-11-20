@@ -169,7 +169,7 @@ describe('Score Highlights contribution invitations', () => {
     expect(offer.heading).toBeNull();
   });
 
-  it('offers Add packet information and the no-claims action while Claims opportunity is live', () => {
+  it('offers Add packet claims and the no-claims action while Claims opportunity is live', () => {
     const unassessed = highlightContributionOffer(
       product({
         packet: 'unassessed_or_incomplete',
@@ -189,7 +189,7 @@ describe('Score Highlights contribution invitations', () => {
     );
     const assessed = highlightContributionOffer(product({ packet: 'assessed' }), 'Ethics', settled);
     expect(unassessed.links.map((link) => ({ label: link.label, kind: link.kind, entryIntent: link.entryIntent }))).toEqual([
-      { label: 'Add packet information', kind: 'add', entryIntent: undefined },
+      { label: 'Add packet claims >', kind: 'add', entryIntent: undefined },
       {
         label: CLAIMS_PACKET_ABSENCE_PILLAR_LABEL,
         kind: 'absence',
@@ -467,7 +467,7 @@ describe('Score Highlights contribution invitations', () => {
     });
     expect(absence?.label).toBe(CLAIMS_PACKET_ABSENCE_PILLAR_LABEL);
     expect(absence?.entryIntent).toBe('claims_absence_attestation');
-    expect(add?.label).toBe('Add packet information');
+    expect(add?.label).toBe('Add packet claims >');
     expect(add?.entryIntent).toBeUndefined();
   });
 

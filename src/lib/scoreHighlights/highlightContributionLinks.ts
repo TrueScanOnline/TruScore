@@ -10,10 +10,7 @@
  * not the guided camera journey).
  */
 
-import {
-  ADD_PACKET_INFORMATION,
-  ADD_PRODUCT_ORIGINS,
-} from '../../contribution/consumerSurface';
+import { ADD_PRODUCT_ORIGINS } from '../../contribution/consumerSurface';
 import {
   resultContributionActions,
   type ContributionEntryContext,
@@ -25,6 +22,12 @@ import type { Product } from '../../types/product';
 import type { ScoreHighlightPillar } from './types';
 
 export const HIGHLIGHT_ADD_INFORMATION_HEADING = 'Add information from the pack';
+
+/**
+ * Founder-requested Claims pillar Add label (FC-01, exact wording).
+ * Routes to the existing packetClaims contribution destination — not a new admission path.
+ */
+export const CLAIMS_ADD_PACKET_CLAIMS_PILLAR_LABEL = 'Add packet claims >';
 
 /** Founder-requested Claims pillar absence entry label (exact wording). */
 export const CLAIMS_PACKET_ABSENCE_PILLAR_LABEL = 'There are no claims on the packet';
@@ -187,7 +190,7 @@ export function highlightContributionOffer(
     const claims = publication.claims;
     const packetAssessed = claims.assessmentLanes.packet === 'assessed';
     const links: HighlightContributionLink[] = [];
-    // Claims: Add packet information only while the packet lane is unassessed with a live opportunity.
+    // Claims: Add packet claims only while the packet lane is unassessed with a live opportunity.
     // Never offer Change packet information from the pillar look-through.
     if (
       !packetAssessed &&
@@ -196,7 +199,7 @@ export function highlightContributionOffer(
     ) {
       links.push({
         key: 'packet',
-        label: ADD_PACKET_INFORMATION,
+        label: CLAIMS_ADD_PACKET_CLAIMS_PILLAR_LABEL,
         destination: 'packetClaims',
         journey: 'add',
         kind: 'add',
