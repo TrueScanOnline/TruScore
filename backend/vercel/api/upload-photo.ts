@@ -16,11 +16,12 @@ import { Readable } from 'stream';
 import { v2 as cloudinary } from 'cloudinary';
 import { savePhoto } from '../lib/database';
 import { canonicalBarcodeForStorage } from '../lib/barcodeLookupKeys';
+import { rejectConsumerPhotoUploadIfPolicyActive } from '../lib/mvpContributionInputPolicy';
 
 function handleCORS(res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Rveel-Founder-Admin');
 }
 
 /**
@@ -116,6 +117,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
+    // Consumer photo upload blocked under MVP; ops admin header only on this legacy route.
+    // B1 contribution photos use Evidence Authority authorize-evidence-image (Bearer + allowlist).
+    const photoPolicy = rejectConsumerPhotoUploadIfPolicyActive({
+      adminHeader: req.headers['x-rveel-founder-admin'],
+      founderAdminToken: process.env.RVEEL_FOUNDER_ADMIN_TOKEN,
+    });
+    if (!photoPolicy.ok) {
+      return res.status(photoPolicy.status).json({
+        success: false,
+        error: photoPolicy.error,
+        policyVersion: photoPolicy.policyVersion,
+      });
+    }
+
     const { barcode, imageType, imageBase64, mimeType, userId } = req.body;
 
     if (!barcode || !imageBase64) {

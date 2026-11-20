@@ -506,6 +506,17 @@ async function credentialToken(trace: ContributionTrace | null): Promise<string>
     trace?.mark('credential_end', 'cache_hit');
     return existing;
   }
+  // Founder machine only: seed a normal contributor Bearer from gitignored `.env.local`.
+  // Never place RVEEL_FOUNDER_ADMIN_TOKEN here — allowlist that contributorId server-side.
+  const founderDevToken =
+    typeof __DEV__ !== 'undefined' && __DEV__
+      ? String(process.env.EXPO_PUBLIC_FOUNDER_DEV_CREDENTIAL_TOKEN || '').trim()
+      : '';
+  if (founderDevToken.length >= 32) {
+    await AsyncStorage.setItem(CREDENTIAL_KEY, founderDevToken);
+    trace?.mark('credential_end', 'founder_dev_seed');
+    return founderDevToken;
+  }
   const result = await timedAuthorityFetch(trace, 'issue_credential', (signal) =>
     fetch(authorityUrl(), {
       method: 'POST',
@@ -519,10 +530,14 @@ async function credentialToken(trace: ContributionTrace | null): Promise<string>
     trace?.mark('credential_end', result.outcome === 'ok' ? 'failed' : result.outcome);
     throw new Error('contributor_credential_unavailable');
   }
-  const body = (await result.response.json()) as { token?: string };
+  const body = (await result.response.json()) as { token?: string; contributorId?: string };
   if (!body.token) {
     trace?.mark('credential_end', 'failed');
     throw new Error('contributor_credential_unavailable');
+  }
+  if (typeof __DEV__ !== 'undefined' && __DEV__ && body.contributorId) {
+    // Id only — founder adds it to RVEEL_FOUNDER_CONTRIBUTOR_ALLOWLIST on the server.
+    console.info('[EvidenceAuthority] contributorId for allowlist:', body.contributorId);
   }
   await AsyncStorage.setItem(CREDENTIAL_KEY, body.token);
   trace?.mark('credential_end', 'cache_miss');

@@ -34,6 +34,12 @@ import {
   readPrivateBlob,
 } from '../lib/evidenceImageBlob';
 import { evidenceImageProfile } from '../truescan-src/evidenceImage/profile';
+import {
+  founderAdminAuthorizesMvpPolicyBypass,
+  mvpInputPolicyBypassAuthorized,
+  rejectEvidenceAuthorityActionIfPolicyActive,
+  submitPayloadUsesProhibitedMvpSource,
+} from '../lib/mvpContributionInputPolicy';
 
 function handleCORS(res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -162,6 +168,47 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const contributorId = await service.authenticate(bearer(req));
     serverTraceMark('authenticate_end');
     if (!contributorId) return res.status(401).json({ success: false, error: 'contributor_credential_required' });
+    // MVP input policy after auth so founder contributor allowlist can apply.
+    // Admin header remains ops-only; mobile clients must not embed RVEEL_FOUNDER_ADMIN_TOKEN.
+    {
+      const adminHeader = req.headers['x-rveel-founder-admin'];
+      const founderAdminToken = process.env.RVEEL_FOUNDER_ADMIN_TOKEN;
+      const policyGate = rejectEvidenceAuthorityActionIfPolicyActive({
+        action,
+        adminHeader,
+        founderAdminToken,
+        contributorId,
+        body,
+        submitUsesProhibitedSource:
+          action === 'submit'
+            ? submitPayloadUsesProhibitedMvpSource({
+                sourceBase64: body.sourceBase64,
+                facts: body.facts,
+              })
+            : false,
+      });
+      if (!policyGate.ok) {
+        return res.status(policyGate.status).json({
+          success: false,
+          error: policyGate.error,
+          policyVersion: policyGate.policyVersion,
+        });
+      }
+      if (
+        mvpInputPolicyBypassAuthorized({ adminHeader, founderAdminToken, contributorId }) &&
+        process.env.RVEEL_MVP_PRESELECTED_ONLY !== '0'
+      ) {
+        console.log(
+          JSON.stringify({
+            event: 'founder_mvp_input_bypass',
+            action,
+            contributorId,
+            viaAllowlist: !founderAdminAuthorizesMvpPolicyBypass(adminHeader, founderAdminToken),
+            at: Date.now(),
+          })
+        );
+      }
+    }
     if (action === 'confirm' || action === 'dispute') {
       const versionId = typeof body.versionId === 'string' ? body.versionId : '';
       const result =
