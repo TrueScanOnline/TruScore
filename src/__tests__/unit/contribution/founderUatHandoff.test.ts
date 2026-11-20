@@ -73,16 +73,19 @@ describe('founder UAT system handoff', () => {
       offTransport: transport,
     });
     const contributor = await service.issueCredential();
-    const started = Date.now();
-    const admitted = await service.submit(contributor.contributorId, {
+    // Functional requirement: admission acknowledgement must resolve without awaiting OFF dispatch.
+    // The hung-gate transport proves ordering; a wall-clock ms budget was environment-flaky (177ms vs 150ms)
+    // under Windows Jest CPU load and did not detect a real hold-for-dispatch defect.
+    const admittedPromise = service.submit(contributor.contributorId, {
       idempotencyKey: 'nutrition-ack',
       barcode: BARCODE,
       sourceBytes: packetBytes,
       declaredSha256: packetHash,
       facts: [{ domain: 'ingredients_nutrition', ingredientsText: 'Wholegrain oats, water' }],
     });
-    const acknowledgementMs = Date.now() - started;
-    expect(acknowledgementMs).toBeLessThan(150);
+    await Promise.resolve();
+    expect(transport).not.toHaveBeenCalled();
+    const admitted = await admittedPromise;
     expect(admitted.status).toBe('admitted');
     expect(admitted.snapshot?.prevailing).toHaveLength(1);
     expect(admitted.snapshot?.offDispatch[0].status).toBe('pending');

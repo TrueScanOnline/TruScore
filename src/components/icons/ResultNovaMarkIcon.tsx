@@ -1,6 +1,6 @@
 /**
  * Shared NOVA mark icon for the Product Result Processing Level row.
- * NOVA 3 uses the jar-and-spoon pictogram; other groups keep Ionicons.
+ * NOVA 3 uses the preserve-jar-with-lid-off pictogram; other groups keep Ionicons.
  */
 
 import React from 'react';
