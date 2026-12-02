@@ -27,13 +27,16 @@ function authorityScope(): string {
   return `${env}:${origin}`;
 }
 
-/**
- * A credential is only valid at the authority that issued it. The unscoped v1 key is never read:
- * its issuer is unknown.
- */
+/** A credential is only valid at the authority that issued it. */
 function credentialKey(): string {
   return `@rveel_evidence_contributor_credential_v2:${authorityScope()}`;
 }
+/**
+ * Unscoped credential from builds before scoping. Its issuer is unknown, so it is only offered to
+ * a read-only check and adopted when this authority accepts it. It holds the device's contributor
+ * identity, so it is never deleted.
+ */
+const LEGACY_CREDENTIAL_KEY = '@rveel_evidence_contributor_credential_v1';
 /** Raw bytes per request. Base64 of this stays inside one Vercel body. */
 export const EVIDENCE_ASSET_CHUNK_BYTES = 256 * 1024;
 /** A stalled authority request becomes durable outbox state instead of an open wait. */
@@ -540,6 +543,11 @@ async function credentialToken(trace: ContributionTrace | null): Promise<string>
     trace?.mark('credential_end', 'founder_dev_seed');
     return founderDevToken;
   }
+  const adopted = await adoptLegacyCredential();
+  if (adopted) {
+    trace?.mark('credential_end', 'cache_hit');
+    return adopted;
+  }
   const result = await timedAuthorityFetch(trace, 'issue_credential', (signal) =>
     fetch(authorityUrl(), {
       method: 'POST',
@@ -565,6 +573,23 @@ async function credentialToken(trace: ContributionTrace | null): Promise<string>
   await AsyncStorage.setItem(credentialKey(), body.token);
   trace?.mark('credential_end', 'cache_miss');
   return body.token;
+}
+
+async function adoptLegacyCredential(): Promise<string | null> {
+  const legacy = await AsyncStorage.getItem(LEGACY_CREDENTIAL_KEY);
+  if (!legacy) return null;
+  // The agreement read authenticates the Bearer before it validates the query, so 400 means accepted.
+  const probe = await timedAuthorityFetch(null, 'issue_credential', (signal) =>
+    fetch(`${getBackendUrl().replace(/\/$/, '')}/api/community-agreement?barcode=&cardGroup=`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${legacy}` },
+      signal,
+    })
+  );
+  if (probe.status === null || probe.status >= 500) throw new Error('contributor_credential_unavailable');
+  if (probe.status !== 400 && (probe.status < 200 || probe.status >= 300)) return null;
+  await AsyncStorage.setItem(credentialKey(), legacy);
+  return legacy;
 }
 
 async function postAuthority(
