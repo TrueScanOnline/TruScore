@@ -2963,6 +2963,15 @@ function ResultScreenContent() {
                 </TouchableOpacity>
               ) : null}
               <TouchableOpacity
+                onPress={() => handleShare('packetClaims')}
+                style={styles.shareButton}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityRole="button"
+                accessibilityLabel="Share packet claims"
+              >
+                <Ionicons name="share-outline" size={20} color={emerald.action} />
+              </TouchableOpacity>
+              <TouchableOpacity
                 onPress={() => setPacketClaimsExplainerVisible(true)}
                 accessibilityRole="button"
                 accessibilityLabel="More information about packet claims"
