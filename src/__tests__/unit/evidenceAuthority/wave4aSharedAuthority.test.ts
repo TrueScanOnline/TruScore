@@ -936,10 +936,12 @@ describe('Wave 4A shared evidence authority', () => {
     const first = await transmitSessionToAuthority('session-1');
     expect(first.admitted).toBe(false);
     expect(first.pendingOutbox).toBe(true);
+    // The 5xx submit is replayed once in the same send, with the same key, before it is parked.
+    expect(keys).toEqual([keys[0], keys[0]]);
     failSubmit = false;
     await retryUnsentEvidenceSubmissions();
-    const second = keys[1];
-    expect(second).toBe(keys[0]);
+    expect(keys).toHaveLength(3);
+    expect(keys[2]).toBe(keys[0]);
     memory.set(PACKET_SESSION_STORAGE_KEY, JSON.stringify([session]));
     const corrected = { ...session.units[0], statement: 'High protein corrected' };
     expect(unitRevision(corrected)).not.toBe(unitRevision(session.units[0]));
@@ -951,10 +953,11 @@ describe('Wave 4A shared evidence authority', () => {
     const later = await transmitSessionToAuthority('session-1');
     expect(later.admitted).toBe(true);
     expect(later.admittedUnitIds).toEqual(['unit-a', 'unit-b']);
-    expect(keys[2]).not.toBe(keys[0]);
+    expect(keys).toHaveLength(4);
+    expect(keys[3]).not.toBe(keys[0]);
     const again = await transmitSessionToAuthority('session-1');
     expect(again.admitted).toBe(false);
-    expect(keys).toHaveLength(3);
+    expect(keys).toHaveLength(4);
   });
 
   it('lets only the uploading contributor cite a finalized asset for its product', async () => {
