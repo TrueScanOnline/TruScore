@@ -31,3 +31,17 @@ Living list of intended changes for the next UAT build. Each row is one accepted
 | FM-03R attestation tests | `d9c2e14852cf4de594deeb391662a35fdbc95b95` | on `build/w5-founders-native-20261114` |
 | FM-03R Claims absence UI typecheck fix | `532c1c82960cc16f18c06355713b4a371f511e86` | on `build/w5-founders-native-20261114` |
 | FM-01/02/03/03R founder evidence record `docs/uat/FOUNDER_MODIFICATIONS_20261115.md` | see HEAD after evidence commit on `build/w5-founders-native-20261114` | on `build/w5-founders-native-20261114` |
+
+## Active baseline from 3 December 2026: `restart/w5-unified-live-dev-20261203`
+
+Source and runtime record: `docs/uat/RVEEL_W5_UNIFIED_LIVE_DEV_BASELINE_20261203.md`. Ancestry is B0 `c113ce6`, then B1 `87ace50`, then the rows below. The Account Tab (`108aa18`) is excluded.
+
+| Change | SHA | On `restart/w5-unified-live-dev-20261203` |
+| --- | --- | --- |
+| FM-01 NOVA 3 jar lid-off pictogram | `c9816ea753d773e7aff3c74885dba3e517ebbe20` | yes (in B1) |
+| B1 pre-Account restoration point | `87ace5056b28a2e3bd572fdaa0d61815e8f7b88a` | yes |
+| FC-01 Claims pillar Add packet claims wording | `848a9c6e2a6d657a9d3500cb808ebb4e6f80cd7b` | yes |
+| FC-03 branded contribution modal without bottom sheet | `4861263c28ea859f3cedf4087ab540178367b135` | yes |
+| Contribution: surface authority policy rejection reasons | `f992a18a7be8ff91ff7acb0c2366c21ac69cbba3` | yes |
+| NOVA 3 comment and handoff ordering test | `9de41bd286e3e2f6c0b1d4460837be1900557fb1` | yes |
+| Founder contributor allowlist for MVP input pathways | `a2814bedde3794b8385f8a30a8c5733a36dcd5c5` | yes |
