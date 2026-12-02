@@ -2243,6 +2243,16 @@ function ResultScreenContent() {
         setClaimsAbsenceAttestationState('idle');
         setClaimsAbsenceAttestationError(null);
         setScoreHighlightsRequest(null);
+        if (result.snapshot) {
+          presentContributionCelebration(
+            admissionSubmissionKey({
+              barcode: getPrimaryBarcode(liveBarcode),
+              snapshotGeneratedAt: result.snapshot.generatedAt,
+              journey: 'add',
+            }),
+            'admitted_visible'
+          );
+        }
         return;
       }
       setClaimsAbsenceAttestationState('failed');
