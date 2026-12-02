@@ -1096,7 +1096,7 @@ export default function PacketContributionModal({
         onSharedEvidenceFailed?.();
         return;
       }
-      const transmitted = await transmitSessionToAuthority(session.sessionId, trace, ceased);
+      const transmitted = await transmitSessionToAuthority(session.sessionId, trace, ceased, created);
       if (transmitted.pendingImage) {
         const parked = targeted.some((asset) => asset.imagePhase === 'parked_after_interrupted_resume');
         setPartialNotice(parked ? 'This photo needs attention.' : 'Preparing photo…');

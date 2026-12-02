@@ -6,6 +6,8 @@ import { retryParkedEvidenceSubmission, retryUnsentEvidenceSubmissions } from '.
 import { __setSessionPersistenceForTests } from '../../../packetContribution/sessionStore';
 
 const OUTBOX_KEY = '@rveel_evidence_outbox_v1';
+const BACKEND = 'https://authority.example';
+const SCOPE = `production:${BACKEND}`;
 
 describe('interrupted resume classification', () => {
   test('retries once when the previous launch left the first attempt', () => {
@@ -42,6 +44,8 @@ describe('submission resume guard', () => {
 
   beforeEach(() => {
     memory.clear();
+    process.env.EXPO_PUBLIC_BACKEND_URL = BACKEND;
+    process.env.EXPO_PUBLIC_EVIDENCE_AUTHORITY_ENV = 'production';
     __setSessionPersistenceForTests(null);
     (AsyncStorage.getItem as jest.Mock).mockImplementation(async (key: string) => memory.get(key) ?? null);
     (AsyncStorage.setItem as jest.Mock).mockImplementation(async (key: string, value: string) => {
@@ -52,6 +56,31 @@ describe('submission resume guard', () => {
 
   afterEach(() => {
     __setSessionPersistenceForTests(null);
+    delete process.env.EXPO_PUBLIC_BACKEND_URL;
+    delete process.env.EXPO_PUBLIC_EVIDENCE_AUTHORITY_ENV;
+  });
+
+  test('a batch without an authority, or for another authority, is never retried', async () => {
+    const row = {
+      sessionId: 'ses_photo',
+      barcode: '9300675000000',
+      unitRefs: [{ unitId: 'unit-1', revision: 'rev' }],
+      status: 'unsent',
+      createdAt: 1,
+    };
+    memory.set(
+      OUTBOX_KEY,
+      JSON.stringify([
+        { ...row, idempotencyKey: 'legacy' },
+        { ...row, idempotencyKey: 'uat', authority: 'uat:https://uat.example' },
+        { ...row, idempotencyKey: 'parked-legacy', interruptedResume: { step: 'submission', attempt: 2, interruptedAt: 9 } },
+      ])
+    );
+    const before = memory.get(OUTBOX_KEY);
+    await retryUnsentEvidenceSubmissions();
+    await retryParkedEvidenceSubmission('parked-legacy');
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(memory.get(OUTBOX_KEY)).toBe(before);
   });
 
   test('retries a submission once after the first interrupted launch', async () => {
@@ -65,6 +94,7 @@ describe('submission resume guard', () => {
           unitRefs: [{ unitId: 'unit-1', revision: 'rev' }],
           status: 'unsent',
           createdAt: 1,
+          authority: SCOPE,
           resumeInProgress: { step: 'submission', attempt: 1, startedAt: 2, launchId: 'ln_previous' },
         },
       ])
@@ -88,6 +118,7 @@ describe('submission resume guard', () => {
           unitRefs: [{ unitId: 'unit-1', revision: 'rev' }],
           status: 'unsent',
           createdAt: 1,
+          authority: SCOPE,
           resumeInProgress: { step: 'submission', attempt: 2, startedAt: 2, launchId: 'ln_previous' },
         },
       ])
@@ -113,6 +144,7 @@ describe('submission resume guard', () => {
           unitRefs: [{ unitId: 'unit-1', revision: 'rev' }],
           status: 'unsent',
           createdAt: 1,
+          authority: SCOPE,
           interruptedResume: { step: 'submission', attempt: 2, interruptedAt: 9 },
         },
       ])
@@ -136,6 +168,7 @@ describe('submission resume guard', () => {
           unitRefs: [{ unitId: 'unit-1', revision: 'rev' }],
           status: 'unsent',
           createdAt: 1,
+          authority: SCOPE,
           interruptedResume: { step: 'submission', attempt: 2, interruptedAt: 9 },
         },
       ])
@@ -175,6 +208,7 @@ describe('submission resume guard', () => {
           unitRefs: [{ unitId: 'unit-1', revision: 'rev' }],
           status: 'unsent',
           createdAt: 1,
+          authority: SCOPE,
         },
       ])
     );

@@ -142,6 +142,42 @@ describe('submit replay after a lost authority response (CF-06)', () => {
     expect(notice).not.toMatch(/UAT/);
   });
 
+  test('a scoped send transmits only the units reviewed for it, never older drafts in the session', async () => {
+    const stale = {
+      ...reviewedSession().units[0],
+      unitId: 'stale-ingredients',
+      domain: 'ingredients_nutrition' as const,
+      section: 'ingredients' as const,
+      statement: 'stale draft text',
+      originClaimType: undefined,
+      originCountry: undefined,
+      support: { coverage: 'whole_image' as const, sourceAssetId: 'manual-text:stale-ingredients' },
+    };
+    const withStale = reviewedSession();
+    withStale.units = [stale, ...withStale.units];
+    storage.set(PACKET_SESSION_STORAGE_KEY, JSON.stringify([withStale]));
+    const finalisedUnits: string[] = [];
+    const submittedUnits: string[] = [];
+    (global.fetch as jest.Mock).mockImplementation(async (_url: string, init?: { body?: string }) => {
+      if (!init?.body) return { ok: true, status: 200, json: async () => ({ authorityEnv: 'production' }) };
+      const body = JSON.parse(init.body) as Record<string, unknown>;
+      if (body.action === 'issue-credential') return { ok: true, status: 200, json: async () => ({ token: 't' }) };
+      if (body.action === 'finalize-manual-text') {
+        finalisedUnits.push(String(body.unitId));
+        return { ok: true, status: 200, json: async () => ({ ok: true, assetId: `asset-${body.unitId}` }) };
+      }
+      if (body.action === 'submit') {
+        submittedUnits.push(...((body.facts as Array<{ unitId?: string }>) || []).map((fact) => String(fact.unitId)));
+        return { ok: true, status: 200, json: async () => admittedOutcome };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    });
+    const transmitted = await transmitSessionToAuthority('replay-session', undefined, undefined, ['unit-origin']);
+    expect(transmitted.admitted).toBe(true);
+    expect(finalisedUnits).toEqual(['unit-origin']);
+    expect(submittedUnits).toEqual(['unit-origin']);
+  });
+
   test('a finalisation refusal reason is surfaced instead of the generic saved notice', async () => {
     const keys = mockAuthority([], { status: 403, error: 'mvp_preselected_only_evidence_action_forbidden' });
     const transmitted = await transmitSessionToAuthority('replay-session');

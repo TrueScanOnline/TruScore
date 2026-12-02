@@ -20,14 +20,19 @@ import { classifyInterruptedResume, resumeMarkerFor } from '../evidenceImage/res
 import type { EvidenceResumeMarker, InterruptedResumeRecord } from '../packetContribution/types';
 
 const OUTBOX_KEY = '@rveel_evidence_outbox_v1';
-/**
- * A credential is only valid at the authority that issued it, so the cache is keyed by authority
- * environment and backend origin. The unscoped v1 key is never read: its issuer is unknown.
- */
-function credentialKey(): string {
+/** The authority a credential or outbox row belongs to: environment plus backend origin. */
+function authorityScope(): string {
   const env = expectedAuthorityEnv() ?? 'unset';
   const origin = getBackendUrl().replace(/\/$/, '').toLowerCase();
-  return `@rveel_evidence_contributor_credential_v2:${env}:${origin}`;
+  return `${env}:${origin}`;
+}
+
+/**
+ * A credential is only valid at the authority that issued it. The unscoped v1 key is never read:
+ * its issuer is unknown.
+ */
+function credentialKey(): string {
+  return `@rveel_evidence_contributor_credential_v2:${authorityScope()}`;
 }
 /** Raw bytes per request. Base64 of this stays inside one Vercel body. */
 export const EVIDENCE_ASSET_CHUNK_BYTES = 256 * 1024;
@@ -95,6 +100,11 @@ type OutboxItem = {
   ceasedSubjectKeys?: string[];
   resumeInProgress?: EvidenceResumeMarker;
   interruptedResume?: InterruptedResumeRecord;
+  /**
+   * authorityScope() when the batch was created. A row is only ever sent to that authority;
+   * rows without it predate scoping and are never sent.
+   */
+  authority?: string;
 };
 
 export type SubmissionResumeAttention = {
@@ -252,7 +262,10 @@ async function patchOutbox(
 }
 
 export async function listUnsentSubmissions(): Promise<OutboxItem[]> {
-  return (await readOutbox()).filter((item) => item.status === 'unsent' && item.unitRefs?.length);
+  const scope = authorityScope();
+  return (await readOutbox()).filter(
+    (item) => item.status === 'unsent' && item.unitRefs?.length && item.authority === scope
+  );
 }
 
 function provenanceFor(
@@ -643,16 +656,21 @@ async function finalizeManualTextAsset(
   return body.assetId;
 }
 
+/**
+ * `unitIds` limits the batch to the units the consumer reviewed for this send. Without it every
+ * reviewed, unacknowledged unit in the session is eligible.
+ */
 export async function transmitSessionToAuthority(
   sessionId: string,
   trace?: ContributionTrace,
-  ceasedSubjectKeys?: string[]
+  ceasedSubjectKeys?: string[],
+  unitIds?: readonly string[]
 ): Promise<AuthorityTransmitResult> {
   const none: AuthorityTransmitResult = { admitted: false, admittedUnitIds: [], pendingOutbox: false, snapshot: null };
   const active = trace ?? beginRetryTrace();
   noteTransmitEnter(active);
   try {
-    return await transmitSession(sessionId, active, none, ceasedSubjectKeys);
+    return await transmitSession(sessionId, active, none, ceasedSubjectKeys, unitIds);
   } finally {
     noteTransmitLeave(active);
     active.flush('transmit_leave');
@@ -704,10 +722,12 @@ async function transmitSession(
   sessionId: string,
   trace: ContributionTrace,
   none: AuthorityTransmitResult,
-  ceasedSubjectKeys?: string[]
+  ceasedSubjectKeys?: string[],
+  unitIds?: readonly string[]
 ): Promise<AuthorityTransmitResult> {
   const session = await getSession(sessionId);
   if (!session) return none;
+  const scope = authorityScope();
   const items = await readOutbox();
   const acknowledged = new Set(
     items
@@ -715,8 +735,12 @@ async function transmitSession(
       .flatMap((item) => item.unitRefs || [])
       .map((ref) => `${ref.unitId}:${ref.revision}`)
   );
+  const wanted = unitIds ? new Set(unitIds) : null;
   const pendingUnits = session.units.filter(
-    (unit) => unit.status === 'reviewed' && !acknowledged.has(`${unit.unitId}:${unitRevision(unit)}`)
+    (unit) =>
+      unit.status === 'reviewed' &&
+      (!wanted || wanted.has(unit.unitId)) &&
+      !acknowledged.has(`${unit.unitId}:${unitRevision(unit)}`)
   );
   if (pendingUnits.length === 0) return none;
   // Authority env guard before readiness/outbox so unset/mismatch fail closed (no false retryable outbox).
@@ -729,7 +753,13 @@ async function transmitSession(
   }
   trace.setDomains(sendable.map((unit) => unit.domain));
   const unitRefs = sendable.map((unit) => ({ unitId: unit.unitId, revision: unitRevision(unit) }));
-  let item = items.find((row) => row.sessionId === sessionId && row.status === 'unsent' && sameRefs(row.unitRefs || [], unitRefs));
+  let item = items.find(
+    (row) =>
+      row.sessionId === sessionId &&
+      row.status === 'unsent' &&
+      row.authority === scope &&
+      sameRefs(row.unitRefs || [], unitRefs)
+  );
   if (!item) {
     item = {
       idempotencyKey: randomKey(),
@@ -739,6 +769,7 @@ async function transmitSession(
       ceasedSubjectKeys: ceasedSubjectKeys && ceasedSubjectKeys.length > 0 ? ceasedSubjectKeys : undefined,
       status: 'unsent',
       createdAt: Date.now(),
+      authority: scope,
     };
     items.push(item);
     await writeOutbox(items);
@@ -878,8 +909,12 @@ async function submitOnce(
 }
 
 export async function listSubmissionResumeAttention(): Promise<SubmissionResumeAttention[]> {
+  const scope = authorityScope();
   return (await readOutbox())
-    .filter((item) => item.status === 'unsent' && item.interruptedResume?.step === 'submission')
+    .filter(
+      (item) =>
+        item.status === 'unsent' && item.interruptedResume?.step === 'submission' && item.authority === scope
+    )
     .map((item) => ({
       idempotencyKey: item.idempotencyKey,
       sessionId: item.sessionId,
@@ -890,17 +925,24 @@ export async function listSubmissionResumeAttention(): Promise<SubmissionResumeA
 
 /** One manual send after automatic resume has parked the batch. The outbox row and its refs stay. */
 export async function retryParkedEvidenceSubmission(idempotencyKey: string): Promise<void> {
-  const item = (await readOutbox()).find((row) => row.idempotencyKey === idempotencyKey && row.interruptedResume);
+  const scope = authorityScope();
+  const item = (await readOutbox()).find(
+    (row) => row.idempotencyKey === idempotencyKey && row.interruptedResume && row.authority === scope
+  );
   if (!item) return;
   await patchOutbox(idempotencyKey, {
     interruptedResume: null,
     resumeInProgress: resumeMarkerFor('submission', 1, Date.now()),
   });
   try {
-    await transmitSessionToAuthority(item.sessionId);
+    await transmitSessionToAuthority(item.sessionId, undefined, item.ceasedSubjectKeys, batchUnitIds(item));
   } finally {
     await patchOutbox(idempotencyKey, { resumeInProgress: null });
   }
+}
+
+function batchUnitIds(item: OutboxItem): string[] {
+  return (item.unitRefs || []).map((ref) => ref.unitId);
 }
 
 let submissionRetrying = false;
@@ -925,10 +967,9 @@ async function retryUnsentEvidenceSubmissionsOnce(): Promise<void> {
     });
     runnable.push(item);
   }
-  const sessionIds = [...new Set(runnable.map((item) => item.sessionId))];
   try {
-    for (const sessionId of sessionIds) {
-      await transmitSessionToAuthority(sessionId);
+    for (const item of runnable) {
+      await transmitSessionToAuthority(item.sessionId, undefined, item.ceasedSubjectKeys, batchUnitIds(item));
     }
   } finally {
     for (const item of runnable) {
