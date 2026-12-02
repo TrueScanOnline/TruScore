@@ -1104,7 +1104,7 @@ export default function PacketContributionModal({
         return;
       }
       if (!transmitted.admitted) {
-        setPartialNotice(contributionTransportFailureNotice());
+        setPartialNotice(contributionTransportFailureNotice(transmitted.failureReason));
         onSharedEvidenceFailed?.();
         return;
       }

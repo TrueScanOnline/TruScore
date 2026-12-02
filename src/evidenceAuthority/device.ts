@@ -103,6 +103,8 @@ export type AuthorityTransmitResult = {
   /** Reviewed facts are held until the private image is verified. This is not admission. */
   pendingImage?: boolean;
   snapshot: SharedEvidenceSnapshot | null;
+  /** Authority error code or refusal status, for truthful consumer notices. Never a secret. */
+  failureReason?: string;
 };
 
 function randomKey(): string {
@@ -627,16 +629,7 @@ async function finalizeManualTextAsset(
     certificationId: draft.certificationId,
     observedWording: draft.observedWording,
   }, trace, 'finalize_manual_text');
-  if (!response.ok) {
-    let reason = 'manual_text_not_finalized';
-    try {
-      const errBody = (await response.json()) as { error?: string; reason?: string };
-      reason = errBody.error || errBody.reason || reason;
-    } catch {
-      /* keep default */
-    }
-    throw new Error(reason);
-  }
+  if (!response.ok) throw new Error(await authorityErrorCode(response, 'manual_text_not_finalized'));
   const body = (await response.json()) as { assetId?: string };
   if (!body.assetId) throw new Error('manual_text_not_finalized');
   return body.assetId;
@@ -783,7 +776,7 @@ async function transmitSession(
       return { ...none, pendingOutbox: true };
     }
     trace.mark('submit_request_begin');
-    const response = await postAuthority(token, {
+    const submitBody = {
       action: 'submit',
       idempotencyKey: item.idempotencyKey,
       barcode: session.barcode,
@@ -791,12 +784,19 @@ async function transmitSession(
       ...(item.ceasedSubjectKeys && item.ceasedSubjectKeys.length > 0
         ? { ceasedSubjectKeys: item.ceasedSubjectKeys }
         : {}),
-    }, trace, 'submit');
-    if (!response.ok) {
-      trace.mark('snapshot_received', 'http_error');
-      return { ...none, pendingOutbox: true };
+    };
+    let attempt = await submitOnce(token, submitBody, trace);
+    if (!('body' in attempt) && attempt.retryable) {
+      // The authority may have admitted before the response was lost. It returns the stored
+      // outcome for a repeated idempotency key, so one replay reports what actually happened.
+      trace.mark('submit_replay_begin');
+      attempt = await submitOnce(token, submitBody, trace);
     }
-    const body = (await response.json()) as { outcome?: SubmissionOutcome };
+    if (!('body' in attempt)) {
+      trace.mark('snapshot_received', 'http_error');
+      return { ...none, pendingOutbox: true, failureReason: attempt.failureReason };
+    }
+    const body = attempt.body;
     const snapshot = body.outcome?.snapshot ?? null;
     const admittedUnitIds = body.outcome?.admittedUnitIds || [];
     if (body.outcome?.status === 'admitted' && admittedUnitIds.length > 0 && snapshot) {
@@ -824,10 +824,48 @@ async function transmitSession(
       await writeOutbox(items);
     }
     trace.mark('snapshot_received', 'refused');
-    return { admitted: false, admittedUnitIds: [], pendingOutbox: item.status === 'unsent', snapshot };
-  } catch {
+    return {
+      admitted: false,
+      admittedUnitIds: [],
+      pendingOutbox: item.status === 'unsent',
+      snapshot,
+      failureReason: body.outcome?.status,
+    };
+  } catch (error) {
     trace.mark('submit_failed', 'failed');
-    return { ...none, pendingOutbox: true };
+    return { ...none, pendingOutbox: true, failureReason: error instanceof Error ? error.message : undefined };
+  }
+}
+
+type SubmitAttempt =
+  | { body: { outcome?: SubmissionOutcome } }
+  | { failureReason: string; retryable: boolean };
+
+async function authorityErrorCode(response: Response, fallback: string): Promise<string> {
+  try {
+    const errBody = (await response.json()) as { error?: string; reason?: string };
+    return errBody.error || errBody.reason || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+async function submitOnce(
+  token: string,
+  submitBody: Record<string, unknown>,
+  trace: ContributionTrace
+): Promise<SubmitAttempt> {
+  try {
+    const response = await postAuthority(token, submitBody, trace, 'submit');
+    if (!response.ok) {
+      return {
+        failureReason: await authorityErrorCode(response, 'submit_http_error'),
+        retryable: response.status >= 500,
+      };
+    }
+    return { body: (await response.json()) as { outcome?: SubmissionOutcome } };
+  } catch (error) {
+    return { failureReason: error instanceof Error ? error.message : 'submit_failed', retryable: true };
   }
 }
 

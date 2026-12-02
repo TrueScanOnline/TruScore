@@ -20,13 +20,13 @@ export const CONTRIBUTION_NOTICE_SAVED =
 export function contributionAuthorityFailureNotice(reason?: string | null): string {
   const code = (reason || '').trim();
   if (code === 'mvp_preselected_only_photo_upload_forbidden') {
-    return 'This UAT server no longer accepts contribution photos. Your draft stays on this device.';
+    return 'Rveel is not accepting contribution photos from this device yet. Your draft stays on this device.';
   }
   if (
     code === 'mvp_preselected_only_evidence_action_forbidden' ||
     code === 'mvp_preselected_only_evidence_submit_forbidden'
   ) {
-    return 'This UAT server rejected this contribution under its current input policy. Your draft stays on this device.';
+    return 'Rveel is not accepting this kind of contribution from this device yet. Your draft stays on this device.';
   }
   if (code === 'manual_text_not_finalized' || code.startsWith('manual_text_')) {
     return 'The contribution could not be finalised with the authority. Your draft stays on this device.';
