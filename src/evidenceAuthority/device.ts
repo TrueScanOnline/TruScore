@@ -20,7 +20,15 @@ import { classifyInterruptedResume, resumeMarkerFor } from '../evidenceImage/res
 import type { EvidenceResumeMarker, InterruptedResumeRecord } from '../packetContribution/types';
 
 const OUTBOX_KEY = '@rveel_evidence_outbox_v1';
-const CREDENTIAL_KEY = '@rveel_evidence_contributor_credential_v1';
+/**
+ * A credential is only valid at the authority that issued it, so the cache is keyed by authority
+ * environment and backend origin. The unscoped v1 key is never read: its issuer is unknown.
+ */
+function credentialKey(): string {
+  const env = expectedAuthorityEnv() ?? 'unset';
+  const origin = getBackendUrl().replace(/\/$/, '').toLowerCase();
+  return `@rveel_evidence_contributor_credential_v2:${env}:${origin}`;
+}
 /** Raw bytes per request. Base64 of this stays inside one Vercel body. */
 export const EVIDENCE_ASSET_CHUNK_BYTES = 256 * 1024;
 /** A stalled authority request becomes durable outbox state instead of an open wait. */
@@ -503,7 +511,7 @@ export async function postContributorAction(
 
 async function credentialToken(trace: ContributionTrace | null): Promise<string> {
   trace?.mark('credential_begin');
-  const existing = await AsyncStorage.getItem(CREDENTIAL_KEY);
+  const existing = await AsyncStorage.getItem(credentialKey());
   if (existing) {
     trace?.mark('credential_end', 'cache_hit');
     return existing;
@@ -515,7 +523,7 @@ async function credentialToken(trace: ContributionTrace | null): Promise<string>
       ? String(process.env.EXPO_PUBLIC_FOUNDER_DEV_CREDENTIAL_TOKEN || '').trim()
       : '';
   if (founderDevToken.length >= 32) {
-    await AsyncStorage.setItem(CREDENTIAL_KEY, founderDevToken);
+    await AsyncStorage.setItem(credentialKey(), founderDevToken);
     trace?.mark('credential_end', 'founder_dev_seed');
     return founderDevToken;
   }
@@ -541,7 +549,7 @@ async function credentialToken(trace: ContributionTrace | null): Promise<string>
     // Id only — founder adds it to RVEEL_FOUNDER_CONTRIBUTOR_ALLOWLIST on the server.
     console.info('[EvidenceAuthority] contributorId for allowlist:', body.contributorId);
   }
-  await AsyncStorage.setItem(CREDENTIAL_KEY, body.token);
+  await AsyncStorage.setItem(credentialKey(), body.token);
   trace?.mark('credential_end', 'cache_miss');
   return body.token;
 }
