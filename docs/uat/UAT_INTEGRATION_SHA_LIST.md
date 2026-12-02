@@ -45,3 +45,20 @@ Source and runtime record: `docs/uat/RVEEL_W5_UNIFIED_LIVE_DEV_BASELINE_20261203
 | Contribution: surface authority policy rejection reasons | `f992a18a7be8ff91ff7acb0c2366c21ac69cbba3` | yes |
 | NOVA 3 comment and handoff ordering test | `9de41bd286e3e2f6c0b1d4460837be1900557fb1` | yes |
 | Founder contributor allowlist for MVP input pathways | `a2814bedde3794b8385f8a30a8c5733a36dcd5c5` | yes |
+
+## Founder feature restoration from 3 December 2026: `fix/w5-restore-founder-features-20261203`
+
+Branched from `7b8a39f00cc0a93712c24c536fce4196830ded7c` (unified live development baseline). Tag `w5-restore-founder-features-20261203`. Not merged into the baseline or the integration branch; awaiting external review. No native build was made from this branch.
+
+| Change | SHA | On `fix/w5-restore-founder-features-20261203` |
+| --- | --- | --- |
+| Contribution: a lost submit response is replayed once with the same key, and the authority refusal reason reaches the consumer notice | `787c2ddfba821a6100b870e83eef46ed3e681e45` | yes |
+| Community Agreement: Agree eligibility is separate from Correct availability (from `31e7e44`) | `093a3584e6282ade7838b087072202a5967f5388` | yes |
+| Share: Packet Claims share card (from `31e7e44`) | `ec9682f8918b60b26db6bd5006ff5f4635f42d5d` | yes |
+| Claims: an admitted FM-03R absence attestation celebrates once | `e8808123dd180af502809da27aa07d45cd72d953` | yes |
+| Evidence Authority: the cached contributor credential is scoped to its issuing authority | `f14e10006a6022c43bf315c9a179b013c3c31a26` | yes |
+| Evidence Authority: a send carries only the reviewed batch, and outbox rows retry only at their own authority | `9335e81fa13a159a7204287ef01f4a3b4a37f3d8` | yes |
+| Evidence Authority: a device updated from an unscoped build keeps its contributor identity when the authority accepts it | `6ca21b6c3f0ed3a230edeff929108e6954d5bedc` | yes |
+| Test: the unsent batch retry control re-proved with the in-send 5xx replay | `5b2453ba502e7f0371f249ee8da837ef1dfdf1fa` | yes |
+
+Server-side change outside Git: production `RVEEL_FOUNDER_CONTRIBUTOR_ALLOWLIST` gained the emulator founder contributor `rveel_808e9d6833967723` (two existing ids kept), and the production deployment was redeployed from the same source (`dpl_8bxggwJwdM1mpGxPDd4A3AunRpXi` to `truscoreapi-621wi7f18`). Nothing was added to any `EXPO_PUBLIC_*` value.
