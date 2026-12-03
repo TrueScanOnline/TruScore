@@ -6,6 +6,10 @@
 export const PRODUCT_ORIGINS_EMPTY_STATE =
   'This product does not currently have any product origins that we can find. If there are any stated on the packet, you can add them now.';
 
+/** Share card and share text: the recipient cannot add anything from a shared image or message. */
+export const PRODUCT_ORIGINS_SHARE_EMPTY_STATE =
+  'This product does not currently have any product origins that we can find.';
+
 export const PRODUCT_ORIGINS_LIMITED_CONFIDENCE =
   'We have not been able to verify the Product Origins as entered by the community, therefore we have labeled it "Limited confidence".';
 

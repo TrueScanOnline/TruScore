@@ -13,6 +13,9 @@ import {
 export const PACKET_CLAIMS_EMPTY_STATE =
   'This product does not currently have any claims that we can find. If there are any stated on the packet, you can add them now.';
 
+/** Share card and share text: the recipient cannot add anything from a shared image or message. */
+export const PACKET_CLAIMS_SHARE_EMPTY_STATE = 'This product does not currently have any claims that we can find.';
+
 export const PACKET_CLAIMS_MORE_INFORMATION =
   'Packet claims are claims made by the manufacturer that are usually printed on the packaging to help promote their product. If there are claims stated on the packaging then please enter them for everyone to see.';
 

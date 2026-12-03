@@ -238,3 +238,29 @@ describe('share landing renderer ignores legacy scores and ctx', () => {
     expect(html).toContain('openInApp(true)');
   });
 });
+
+describe('share landing keeps the recipient on the page when Rveel is not installed', () => {
+  function script(html: string): string {
+    const match = html.match(/<script>([\s\S]*)<\/script>/);
+    if (!match) throw new Error('landing script missing');
+    return match[1];
+  }
+
+  it('never navigates to a store from script', () => {
+    const js = script(render());
+    expect(js).not.toContain('browser_fallback_url');
+    expect(js).not.toContain('package=');
+    expect(js).not.toContain('play.google.com');
+    expect(js).not.toContain('apps.apple.com');
+    expect(js).not.toMatch(/playStoreLink|appStoreLink/);
+  });
+
+  it('offers installation only as clearly labelled store links the recipient taps', () => {
+    const html = render();
+    expect(html).toContain('id="installHeading">Install Rveel</p>');
+    expect(html).toMatch(
+      /<section class="cta-stack" aria-labelledby="installHeading">[\s\S]*href="https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.truescan\.foodscanner">Get it on Google Play<\/a>[\s\S]*<\/section>/
+    );
+    expect(script(html)).toContain("Rveel did not open. If it is not installed yet, use Install Rveel below.");
+  });
+});

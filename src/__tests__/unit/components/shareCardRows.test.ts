@@ -1,4 +1,10 @@
-import { highlightShareRows, nutritionShareRows, originShareRows } from '../../../components/shareCardRows';
+import {
+  highlightShareRows,
+  nutritionShareRows,
+  originShareRows,
+  originShareText,
+} from '../../../components/shareCardRows';
+import { PRODUCT_ORIGINS_SHARE_EMPTY_STATE } from '../../../components/productOriginsCardCopy';
 import type { Product } from '../../../types/product';
 
 function product(overrides: Partial<Product> = {}): Product {
@@ -54,5 +60,10 @@ describe('share card marks', () => {
     expect(rows).toEqual([
       expect.objectContaining({ kind: 'origin', statement: 'Product of', country: 'New Zealand' }),
     ]);
+  });
+
+  it('does not invite a share recipient to add origins they cannot add from the card', () => {
+    expect(originShareRows(product())).toEqual([{ kind: 'text', text: PRODUCT_ORIGINS_SHARE_EMPTY_STATE }]);
+    expect(originShareText(product())).not.toMatch(/add them|you can add/i);
   });
 });

@@ -267,8 +267,11 @@ function renderShareLandingHtml(input) {
 
     <div class="cta-stack">
       <a class="btn btn-green btn-block btn-glow" id="openApp" href="${escapeHtmlAttr(deepLink)}">Open this product in Rveel</a>
-      ${storeButtons}
     </div>
+    <section class="cta-stack" aria-labelledby="installHeading">
+      <p class="eyebrow" id="installHeading">Install Rveel</p>
+      ${storeButtons}
+    </section>
     <p class="teaser-fine">Already have Rveel? We\u2019ll open this exact barcode. If not, grab the app and scan with confidence.</p>
   </main>
   <footer class="site-footer">
@@ -289,8 +292,6 @@ function renderShareLandingHtml(input) {
   <script>
     const barcode = ${JSON.stringify(barcode)};
     const deepLink = ${JSON.stringify(deepLink)};
-    const playStoreLink = ${JSON.stringify(playStoreLink)};
-    const appStoreLink = ${JSON.stringify(appStoreLink)};
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
     const isAndroid = /Android/.test(navigator.userAgent);
     const overlay = document.getElementById('loadingOverlay');
@@ -317,20 +318,25 @@ function renderShareLandingHtml(input) {
         return;
       }
       showOpening();
-      if (isAndroid) {
-        const intentUrl = 'intent://barcode/' + encodeURIComponent(barcode) + '#Intent;scheme=truescan;package=com.truescan.foodscanner;S.browser_fallback_url=' + encodeURIComponent(playStoreLink) + ';end';
-        window.location.href = intentUrl;
-        setTimeout(function () {
-          if (!document.hidden && !fromAuto) window.location.href = playStoreLink;
-          else if (!document.hidden) hideOpening();
-        }, fromAuto ? 1400 : 1800);
-        return;
-      }
-      window.location.href = deepLink;
+      // The intent names no package and no fallback URL; either makes Chrome open the store when the app is missing.
+      window.location.href = isAndroid
+        ? 'intent://barcode/' + encodeURIComponent(barcode) + '#Intent;scheme=truescan;end'
+        : deepLink;
       setTimeout(function () {
-        if (!document.hidden && !fromAuto && appStoreLink) window.location.href = appStoreLink;
-        else hideOpening();
+        if (document.hidden) return;
+        hideOpening();
+        if (!fromAuto) showNotInstalled();
       }, fromAuto ? 1400 : 1800);
+    }
+
+    function showNotInstalled() {
+      if (!openBtn || document.getElementById('notInstalled')) return;
+      const note = document.createElement('p');
+      note.className = 'meta';
+      note.id = 'notInstalled';
+      note.setAttribute('role', 'status');
+      note.textContent = 'Rveel did not open. If it is not installed yet, use Install Rveel below.';
+      openBtn.insertAdjacentElement('afterend', note);
     }
 
     if (openBtn) {

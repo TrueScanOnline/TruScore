@@ -15,11 +15,11 @@ import { getNutritionShareBurnData } from '../utils/nutritionShareCopy';
 import { displayCertificationName } from '../certifications/resolveCertification';
 import { PACKET_ABSENCE_PRODUCT_STATE } from '../contribution/resultContributionActions';
 import {
-  PACKET_CLAIMS_EMPTY_STATE,
+  PACKET_CLAIMS_SHARE_EMPTY_STATE,
   packetClaimsRecognisedMarks,
   packetLineWithdrawn,
 } from './packetClaimsCardCopy';
-import { PRODUCT_ORIGINS_EMPTY_STATE, productOriginsCardShowsEmptyState } from './productOriginsCardCopy';
+import { PRODUCT_ORIGINS_SHARE_EMPTY_STATE, productOriginsCardShowsEmptyState } from './productOriginsCardCopy';
 import { ordinaryLinesBesideRecognisedCertifications } from '../certifications/resolveCertification';
 
 export type ShareNutrientLevelLabel = 'Low' | 'Mid' | 'High';
@@ -131,7 +131,7 @@ export function originShareRows(product: Product, country?: string): ShareCardRo
   const presentation = productOriginsCardPresentation(product);
   const lines = projectOriginConsumerLines(presentation.facts);
   if (productOriginsCardShowsEmptyState({ offCountry: presentation.offCountry, consumerLineCount: lines.length })) {
-    return [{ kind: 'text', text: PRODUCT_ORIGINS_EMPTY_STATE }];
+    return [{ kind: 'text', text: PRODUCT_ORIGINS_SHARE_EMPTY_STATE }];
   }
   const rows: ShareCardRow[] = [];
   if (presentation.offCountry) {
@@ -149,7 +149,7 @@ export function originShareRows(product: Product, country?: string): ShareCardRo
   if (rows.length === 0 && country?.trim()) {
     rows.push({ kind: 'origin', statement: '', country: country.trim(), support: [], packWording: '' });
   }
-  return rows.length > 0 ? rows : [{ kind: 'text', text: PRODUCT_ORIGINS_EMPTY_STATE }];
+  return rows.length > 0 ? rows : [{ kind: 'text', text: PRODUCT_ORIGINS_SHARE_EMPTY_STATE }];
 }
 
 export function originShareText(product: Product, country?: string): string {
@@ -201,7 +201,7 @@ export function packetClaimsShareRows(product: Product): ShareCardRow[] {
     return [{ kind: 'text', text: PACKET_ABSENCE_PRODUCT_STATE }];
   }
   if (lines.length === 0) {
-    return [{ kind: 'text', text: PACKET_CLAIMS_EMPTY_STATE }];
+    return [{ kind: 'text', text: PACKET_CLAIMS_SHARE_EMPTY_STATE }];
   }
   return lines.map((text) => ({ kind: 'text' as const, text }));
 }

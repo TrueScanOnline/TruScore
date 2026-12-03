@@ -1,7 +1,10 @@
 import { packetClaimsShareRows, packetClaimsShareText } from '../../../components/shareCardRows';
 import { ShareContentBuilder } from '../../../features/sharing/services/ShareContentBuilder';
 import { shareStoryHeading } from '../../../components/shareStoryHeading';
-import { PACKET_CLAIMS_EMPTY_STATE } from '../../../components/packetClaimsCardCopy';
+import {
+  PACKET_CLAIMS_EMPTY_STATE,
+  PACKET_CLAIMS_SHARE_EMPTY_STATE,
+} from '../../../components/packetClaimsCardCopy';
 import { PACKET_ABSENCE_PRODUCT_STATE } from '../../../contribution/resultContributionActions';
 import type { Product } from '../../../types/product';
 
@@ -28,9 +31,11 @@ describe('Packet Claims share (CF-03)', () => {
     expect(content.message).toContain('High Fibre');
   });
 
-  it('uses empty-state and absence copy from the Result card projection', () => {
+  it('uses share empty-state and absence copy from the Result card projection', () => {
     const empty = { barcode: '1', certifications: [], rveelGovernedPacketClaims: [] } as Product;
-    expect(packetClaimsShareRows(empty)[0]).toEqual({ kind: 'text', text: PACKET_CLAIMS_EMPTY_STATE });
+    expect(packetClaimsShareRows(empty)[0]).toEqual({ kind: 'text', text: PACKET_CLAIMS_SHARE_EMPTY_STATE });
+    expect(packetClaimsShareText(empty)).not.toMatch(/add them|you can add/i);
+    expect(PACKET_CLAIMS_EMPTY_STATE).toContain(PACKET_CLAIMS_SHARE_EMPTY_STATE);
     const absence = {
       barcode: '1',
       certifications: [],
