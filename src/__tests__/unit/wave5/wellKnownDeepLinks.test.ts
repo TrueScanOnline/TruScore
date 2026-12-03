@@ -1,3 +1,5 @@
+import * as fs from 'fs';
+import * as path from 'path';
 import handler, {
   ANDROID_SHA256_CERT_FINGERPRINTS,
   APPLE_TEAM_ID,
@@ -34,6 +36,14 @@ describe('production app association files', () => {
     for (const fp of statement.target.sha256_cert_fingerprints) {
       expect(fp).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
     }
+  });
+
+  it('keeps the static /.well-known/assetlinks.json (served ahead of the function) identical', () => {
+    const staticFile = fs.readFileSync(
+      path.join(__dirname, '../../../../backend/vercel/public/.well-known/assetlinks.json'),
+      'utf8'
+    );
+    expect(JSON.parse(staticFile)).toEqual(call('assetlinks').body);
   });
 
   it('serves the real Apple Team ID rather than a placeholder', () => {
