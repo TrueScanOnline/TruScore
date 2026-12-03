@@ -1,9 +1,26 @@
 /**
  * Single serverless function for iOS AASA + Android Digital Asset Links (Hobby plan function count).
  * Rewrites from /.well-known/* and /api/.well-known/* (see vercel.json).
+ *
+ * Identities are hardcoded, not read from env: Windows Vercel-CLI env CR/LF contamination broke DAL before.
  */
 
 import { VercelRequest, VercelResponse } from '@vercel/node';
+
+export const ANDROID_PACKAGE_NAME = 'com.truescan.foodscanner';
+
+/**
+ * EAS-managed Android keystore for com.truescan.foodscanner (signs every EAS internal and store build).
+ * If Google Play App Signing re-signs store installs, its App signing key SHA-256 (Play Console >
+ * App integrity) must be added here before Play-installed apps can verify.
+ */
+export const ANDROID_SHA256_CERT_FINGERPRINTS = [
+  '49:B3:A0:FB:32:36:8D:76:79:BF:62:72:E0:3B:20:BC:2D:6F:A9:22:BD:FE:72:7B:7D:A9:BF:EA:46:2A:39:62',
+] as const;
+
+/** TeamIdentifier on the App Store provisioning profile that signs the TestFlight builds. */
+export const APPLE_TEAM_ID = 'TUWF3MFYRF';
+export const IOS_BUNDLE_IDENTIFIER = 'com.truescan.foodscanner';
 
 export default function handler(req: VercelRequest, res: VercelResponse) {
   const kind = typeof req.query.kind === 'string' ? req.query.kind : '';
@@ -11,14 +28,12 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
   if (kind === 'apple') {
     res.setHeader('Content-Type', 'application/json');
 
-    const TEAM_ID = process.env.APPLE_TEAM_ID || 'TEAM_ID';
-
     const aasa = {
       applinks: {
         apps: [],
         details: [
           {
-            appID: `${TEAM_ID}.com.truescan.foodscanner`,
+            appID: `${APPLE_TEAM_ID}.${IOS_BUNDLE_IDENTIFIER}`,
             paths: ['/barcode/*', '/barcode/*/*'],
           },
         ],
@@ -32,22 +47,13 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
   if (kind === 'assetlinks') {
     res.setHeader('Content-Type', 'application/json');
 
-    /**
-     * TEMPORARY testing arrangement (founder-authorised 2026-11-13):
-     * Debug APK fingerprint for local/emulator App Link verification only.
-     * NOT permanent production trust — replace with Play App Signing SHA-256 or remove.
-     * Hardcoded to avoid Windows Vercel-CLI env CR/LF contamination that broke DAL.
-     */
-    const SHA256_FINGERPRINT =
-      'FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C';
-
     const assetlinks = [
       {
         relation: ['delegate_permission/common.handle_all_urls'],
         target: {
           namespace: 'android_app',
-          package_name: 'com.truescan.foodscanner',
-          sha256_cert_fingerprints: [SHA256_FINGERPRINT],
+          package_name: ANDROID_PACKAGE_NAME,
+          sha256_cert_fingerprints: [...ANDROID_SHA256_CERT_FINGERPRINTS],
         },
       },
     ];
