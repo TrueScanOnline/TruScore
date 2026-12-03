@@ -22,6 +22,8 @@ import OnboardingLegalAcceptanceStep from '../src/components/productLegal/Onboar
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
+/** Skip sits in normal flow below the safe-area inset; absolute positioning ignores that inset. */
+const SKIP_ROW_HEIGHT = 48;
 
 const slides = [
   {
@@ -172,11 +174,19 @@ export default function OnboardingScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top']}>
       {/* Skip remaining onboarding and go to Scan (bypasses legal step — same as before) */}
-      <TouchableOpacity style={styles.skipButton} onPress={handleSkip}>
-        <Text style={[styles.skipButtonText, { color: colors.textSecondary }]}>
-          {t('onboarding.skipIntro')}
-        </Text>
-      </TouchableOpacity>
+      <View style={styles.skipRow}>
+        <TouchableOpacity
+          style={styles.skipButton}
+          onPress={handleSkip}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel={t('onboarding.skipIntro')}
+        >
+          <Text style={[styles.skipButtonText, { color: colors.textSecondary }]}>
+            {t('onboarding.skipIntro')}
+          </Text>
+        </TouchableOpacity>
+      </View>
 
       {/* Slides */}
       <ScrollView
@@ -254,12 +264,19 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  skipRow: {
+    height: SKIP_ROW_HEIGHT,
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+  },
   skipButton: {
-    position: 'absolute',
-    top: 8,
-    right: 20,
-    zIndex: 10,
-    padding: 12,
+    minHeight: SKIP_ROW_HEIGHT,
+    minWidth: SKIP_ROW_HEIGHT,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   skipButtonText: {
     fontSize: 16,
@@ -273,7 +290,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 40,
-    paddingTop: 120,
+    paddingTop: 120 - SKIP_ROW_HEIGHT,
   },
   slideContent: {
     alignItems: 'center',
