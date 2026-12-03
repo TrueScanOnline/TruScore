@@ -33,6 +33,7 @@ import {
   SCORE_HIGHLIGHTS_HEADING,
   consumerPillarLabel,
   governanceFromPublication,
+  noIndividualFindingsCopy,
   selectContextualContributionPrompts,
   type FiredAdjustment,
   type ScoreHighlightL3Route,
@@ -257,9 +258,9 @@ export default function ScoreHighlightsLookThroughModal({
             {current.kind === 'pillar' ? (
               <>
                 {/*
-                  Where contextual prompts exist they alone carry the pillar state; where neither an
-                  eligible Highlight nor a contextual prompt qualifies, the body stays empty. No
-                  parallel empty-state sentence is rendered in either case.
+                  Where contextual prompts exist they alone carry the pillar state. The neutral line
+                  appears only when there is no Highlight, prompt or contribution action at all, and
+                  states the absence of findings without judging the product.
                 */}
                 <ScoreHighlightsList
                   stories={pillarStories}
@@ -267,6 +268,16 @@ export default function ScoreHighlightsLookThroughModal({
                   showHeading={false}
                   appearance="emerald"
                 />
+                {pillarStories.length === 0 &&
+                contextualPrompts.length === 0 &&
+                contributionLinks.length === 0 ? (
+                  <Text
+                    style={[styles.contextPromptBody, styles.noFindings, { color: emerald.muted }]}
+                    accessibilityLiveRegion="polite"
+                  >
+                    {noIndividualFindingsCopy(current.pillar)}
+                  </Text>
+                ) : null}
                 {contextualPrompts.length > 0 && (
                   <View style={[styles.contextArea, { borderTopColor: emerald.line }]}>
                     {contextualPrompts.map((prompt) => (
@@ -441,6 +452,9 @@ const styles = StyleSheet.create({
   contextPromptBody: {
     fontSize: 14,
     lineHeight: 21,
+  },
+  noFindings: {
+    paddingVertical: 8,
   },
   detail: {
     gap: 12,

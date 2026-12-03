@@ -38,6 +38,7 @@ export {
 export {
   ACTIVE_CONSUMER_PILLAR_LABELS,
   consumerPillarLabel,
+  noIndividualFindingsCopy,
 } from './consumerPillarLabels';
 
 export {

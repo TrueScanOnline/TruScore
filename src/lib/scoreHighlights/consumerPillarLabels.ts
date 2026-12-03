@@ -22,6 +22,14 @@ export function consumerPillarLabel(pillar: ScoreHighlightPillar): string {
   return CONSUMER_PILLAR_LABEL[pillar] ?? pillar;
 }
 
+/**
+ * Pillar look-through line when there is no Highlight, prompt or contribution action.
+ * Must stay a statement about what can be shown, never an assessment of the product.
+ */
+export function noIndividualFindingsCopy(pillar: ScoreHighlightPillar): string {
+  return `There are no individual findings to show for ${consumerPillarLabel(pillar)} on this product.`;
+}
+
 /** Every consumer pillar label currently active in-app, in locked render order. */
 export const ACTIVE_CONSUMER_PILLAR_LABELS: readonly string[] = [
   CONSUMER_PILLAR_LABEL.Body,
