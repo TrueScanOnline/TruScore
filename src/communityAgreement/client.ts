@@ -74,13 +74,30 @@ export function agreementControlsVisible(
   return true;
 }
 
+export type AgreementRead =
+  | { kind: 'answered'; body: CommunityAgreementGetResponse }
+  /** The authority answered with a refusal that repeating the same read will not change. */
+  | { kind: 'refused'; status: number }
+  /** No answer: offline, aborted, timed out, rate limited or a server fault. */
+  | { kind: 'unanswered' };
+
 export async function fetchCommunityAgreement(input: {
   barcode: string;
   cardGroup: CommunityAgreementGroup;
   withCredential?: boolean;
   signal?: AbortSignal;
 }): Promise<CommunityAgreementGetResponse | null> {
-  if (!isCommunityAgreementsEnabled()) return null;
+  const read = await readCommunityAgreement(input);
+  return read.kind === 'answered' ? read.body : null;
+}
+
+export async function readCommunityAgreement(input: {
+  barcode: string;
+  cardGroup: CommunityAgreementGroup;
+  withCredential?: boolean;
+  signal?: AbortSignal;
+}): Promise<AgreementRead> {
+  if (!isCommunityAgreementsEnabled()) return { kind: 'refused', status: 0 };
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (input.withCredential) {
     try {
@@ -96,11 +113,56 @@ export async function fetchCommunityAgreement(input: {
   url.searchParams.set('variantKey', COMMUNITY_AGREEMENT_EMPTY_VARIANT);
   try {
     const response = await fetch(url.toString(), { method: 'GET', headers, signal: input.signal });
-    if (!response.ok) return null;
-    return (await response.json()) as CommunityAgreementGetResponse;
+    if (response.ok) {
+      return { kind: 'answered', body: (await response.json()) as CommunityAgreementGetResponse };
+    }
+    if (response.status === 408 || response.status === 429 || response.status >= 500) {
+      return { kind: 'unanswered' };
+    }
+    return { kind: 'refused', status: response.status };
   } catch {
-    return null;
+    return { kind: 'unanswered' };
   }
+}
+
+/** Waits between unanswered agreement reads; the last delay repeats until the read is cancelled. */
+export const AGREEMENT_READ_RETRY_DELAYS_MS = [1500, 4000, 10000, 20000, 30000] as const;
+
+function waitUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) return resolve();
+    const timer = setTimeout(done, ms);
+    function done() {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', done);
+      resolve();
+    }
+    signal.addEventListener('abort', done);
+  });
+}
+
+/**
+ * Reads agreement state until the authority answers or refuses, or the caller aborts. An
+ * unanswered read is retried rather than leaving the controls hidden until a rescan.
+ */
+export async function fetchCommunityAgreementUntilAnswered(
+  input: { barcode: string; cardGroup: CommunityAgreementGroup; signal: AbortSignal },
+  read: typeof readCommunityAgreement = readCommunityAgreement
+): Promise<CommunityAgreementGetResponse | null> {
+  for (let attempt = 0; !input.signal.aborted; attempt += 1) {
+    const result = await read({
+      barcode: input.barcode,
+      cardGroup: input.cardGroup,
+      withCredential: true,
+      signal: input.signal,
+    });
+    if (input.signal.aborted) return null;
+    if (result.kind === 'answered') return result.body;
+    if (result.kind === 'refused') return null;
+    const delays = AGREEMENT_READ_RETRY_DELAYS_MS;
+    await waitUnlessAborted(delays[Math.min(attempt, delays.length - 1)], input.signal);
+  }
+  return null;
 }
 
 export type AgreeOutcome =

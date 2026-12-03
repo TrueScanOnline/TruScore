@@ -11,6 +11,7 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   Animated,
+  AppState,
   Pressable,
   StyleSheet,
   Text,
@@ -18,11 +19,12 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import NetInfo from '@react-native-community/netinfo';
 import { useTheme } from '../../theme';
 import { resultEmeraldTone, resultPresentation } from '../../theme/resultPresentation';
 import {
   agreementControlsVisible,
-  fetchCommunityAgreement,
+  fetchCommunityAgreementUntilAnswered,
   localAgreementEligibility,
   submitCommunityAgreement,
 } from '../../communityAgreement/client';
@@ -103,8 +105,7 @@ export default function CommunityAgreementBar({
   const reducedMotion = usePrefersReducedMotion();
   const agreeScale = useRef(new Animated.Value(1)).current;
 
-  const local = localAgreementEligibility(group, product, snapshot);
-  const [remoteCount, setRemoteCount] = useState<number | null>(null);
+  const local = localAgreementEligibility(group, product, snapshot);  const [remoteCount, setRemoteCount] = useState<number | null>(null);
   const [remoteRevisionId, setRemoteRevisionId] = useState<string>('');
   const [remoteEligible, setRemoteEligible] = useState(false);
   const [hasAgreed, setHasAgreed] = useState(false);
@@ -114,21 +115,49 @@ export default function CommunityAgreementBar({
   const barcode = product?.barcode;
   const agreeAccent = darkMode ? emerald.action : AGREEMENT_ACCENT;
 
+  const [readGeneration, setReadGeneration] = useState(0);
+  const loadedRevisionRef = useRef('');
+
+  useEffect(() => {
+    const reread = () => setReadGeneration((n) => n + 1);
+    let wasConnected: boolean | null = null;
+    const unsubscribeNet = NetInfo.addEventListener((state) => {
+      const connected = state.isConnected === true && state.isInternetReachable !== false;
+      if (connected && wasConnected === false) reread();
+      wasConnected = connected;
+    });
+    const appState = AppState.addEventListener('change', (next) => {
+      if (next === 'active') reread();
+    });
+    return () => {
+      unsubscribeNet();
+      appState.remove();
+    };
+  }, []);
+
   useEffect(() => {
     // MVP: WP09 off — never fetch counts or credentials.
     if (!featureEnabled || !barcode || !local.eligible || surfaceEnabled !== true) {
+      loadedRevisionRef.current = '';
       setRemoteEligible(false);
       setRemoteCount(null);
       return;
     }
-    let cancelled = false;
+    if (loadedRevisionRef.current !== local.revisionId) {
+      loadedRevisionRef.current = local.revisionId;
+      setRemoteEligible(false);
+      setRemoteCount(null);
+      setHasAgreed(false);
+      setError(null);
+    }
+    const abort = new AbortController();
     (async () => {
-      const remote = await fetchCommunityAgreement({
+      const remote = await fetchCommunityAgreementUntilAnswered({
         barcode,
         cardGroup: group,
-        withCredential: true,
+        signal: abort.signal,
       });
-      if (cancelled) return;
+      if (abort.signal.aborted) return;
       if (!remote) {
         setRemoteEligible(false);
         setRemoteCount(null);
@@ -140,9 +169,9 @@ export default function CommunityAgreementBar({
       setHasAgreed(remote.hasAgreed === true);
     })();
     return () => {
-      cancelled = true;
+      abort.abort();
     };
-  }, [featureEnabled, barcode, group, local.eligible, local.revisionId, surfaceEnabled]);
+  }, [featureEnabled, barcode, group, local.eligible, local.revisionId, surfaceEnabled, readGeneration]);
 
   const playAgreeConfirmation = useCallback(() => {
     if (reducedMotion) {
