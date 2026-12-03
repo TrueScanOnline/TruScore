@@ -228,6 +228,20 @@
         "buildType": "apk"
       }
     },
+    "internal-acceptance-android": {
+      "extends": "uat-founders-android",
+      "distribution": "internal",
+      "autoIncrement": false,
+      "env": {
+        "EXPO_PUBLIC_EVIDENCE_AUTHORITY_ENV": "production",
+        "EXPO_PUBLIC_BACKEND_URL": "https://truscoreapi.vercel.app",
+        "EXPO_PUBLIC_SHARE_WEB_ORIGIN": "https://truscoreapi.vercel.app",
+        "RVEEL_ANDROID_VERSION_CODE": "39"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
     "uat-founders-ios": {
       "extends": "uat-dynamic-signals-ios",
       "environment": "preview",
