@@ -3,7 +3,10 @@
  * This does not select, admit, or score claims.
  */
 
-import { displayCertificationName } from '../certifications/resolveCertification';
+import {
+  displayCertificationName,
+  ordinaryLinesBesideRecognisedCertifications,
+} from '../certifications/resolveCertification';
 import { deriveEvidenceFacts } from '../evidenceAuthority/subjects';
 import {
   ETHICS_ORGANIC_TAG_ALLOWLIST,
@@ -69,6 +72,77 @@ export function packetClaimsRecognisedMarks<T extends { tag?: string; name?: str
     if (hierarchy.has(tag)) return true;
     return currentTags.has(tag);
   });
+}
+
+export type PacketClaimsCardPresentation<T extends { tag?: string; name?: string; id?: string }> = {
+  visibleClaims: Array<{ evidenceId: string; exactWording: string }>;
+  visibleCertifications: string[];
+  recognisedMarks: T[];
+  /** Claim wordings and certification names the card actually shows, in card order. */
+  recordedLines: string[];
+  hasClaims: boolean;
+  hasCertifications: boolean;
+  showGroupHeadings: boolean;
+  showClaimsPanel: boolean;
+  showEmptyState: boolean;
+  absenceEstablished: boolean;
+};
+
+/**
+ * The Packet Claims card and the Claims pillar look-through both read this projection.
+ * Withdrawn lines stay out. A certification already shown as a mark is not repeated as text.
+ */
+export function presentPacketClaimsCard<T extends { tag?: string; name?: string; id?: string }>(input: {
+  claims: readonly { evidenceId: string; exactWording: string }[];
+  governedCertificationNames: readonly string[];
+  certifications: readonly T[];
+  labelHierarchy?: string[];
+  withdrawnSubjectKeys?: readonly string[];
+  absenceEstablished: boolean;
+}): PacketClaimsCardPresentation<T> {
+  const recognisedCertificationNames = input.certifications.map((cert) => displayCertificationName(cert));
+  const visibleClaims = input.claims.filter(
+    (claim) =>
+      !packetLineWithdrawn('claim', claim.exactWording, input.withdrawnSubjectKeys) &&
+      ordinaryLinesBesideRecognisedCertifications([claim.exactWording], recognisedCertificationNames).length > 0
+  );
+  const visibleCertifications = ordinaryLinesBesideRecognisedCertifications(
+    [...input.governedCertificationNames],
+    recognisedCertificationNames
+  ).filter((name) => !packetLineWithdrawn('certification', name, input.withdrawnSubjectKeys));
+  const recognisedMarks = packetClaimsRecognisedMarks({
+    marks: [...input.certifications],
+    labelHierarchy: input.labelHierarchy,
+    governedCertificationNames: visibleCertifications,
+    withdrawnSubjectKeys: input.withdrawnSubjectKeys,
+  });
+  const hasCertifications = recognisedMarks.length > 0 || visibleCertifications.length > 0;
+  const hasClaims = visibleClaims.length > 0;
+  const recordedLines = [
+    ...recognisedMarks.map((mark) => displayCertificationName(mark)),
+    ...visibleCertifications,
+    ...visibleClaims.map((claim) => claim.exactWording),
+  ];
+  return {
+    visibleClaims: visibleClaims.map((claim) => ({
+      evidenceId: claim.evidenceId,
+      exactWording: claim.exactWording,
+    })),
+    visibleCertifications,
+    recognisedMarks,
+    recordedLines,
+    hasClaims,
+    hasCertifications,
+    showGroupHeadings: hasCertifications && hasClaims,
+    showClaimsPanel: hasCertifications || hasClaims,
+    showEmptyState: packetClaimsCardShowsEmptyState({
+      recognisedMarkCount: recognisedMarks.length,
+      certificationLineCount: visibleCertifications.length,
+      claimLineCount: visibleClaims.length,
+      absenceEstablished: input.absenceEstablished,
+    }),
+    absenceEstablished: input.absenceEstablished,
+  };
 }
 
 /** True only when the card would otherwise show no claim, certification, or admitted absence. */

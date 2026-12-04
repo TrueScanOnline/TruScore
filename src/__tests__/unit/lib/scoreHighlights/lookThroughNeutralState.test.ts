@@ -42,12 +42,14 @@ describe('look-through neutral state', () => {
     expect(selectContextualContributionPrompts('Ethics', BASE_ONLY_LEDGER)).toEqual([]);
   });
 
-  it('renders only when there is no story, prompt or contribution action', () => {
+  it('keeps the generic line behind the look-through model, not in place of recorded packet statements', () => {
     const at = MODAL_SOURCE.indexOf('{noIndividualFindingsCopy(current.pillar)}');
     expect(at).toBeGreaterThan(0);
-    const guard = MODAL_SOURCE.slice(MODAL_SOURCE.lastIndexOf('{pillarStories.length === 0', at), at);
-    expect(guard).toContain('pillarStories.length === 0');
-    expect(guard).toContain('contextualPrompts.length === 0');
-    expect(guard).toContain('contributionLinks.length === 0');
+    expect(MODAL_SOURCE).toContain('showGenericEmptyFindings');
+    expect(MODAL_SOURCE).toContain('packetStatements');
+    expect(MODAL_SOURCE).toContain('noScoreChangingHighlights');
+    const generic = MODAL_SOURCE.slice(MODAL_SOURCE.lastIndexOf('showGenericEmptyFindings', at), at);
+    expect(generic).toContain('showGenericEmptyFindings');
+    expect(generic).not.toContain('Packet statements on record');
   });
 });

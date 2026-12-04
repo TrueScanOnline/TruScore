@@ -42,6 +42,15 @@ export {
 } from './consumerPillarLabels';
 
 export {
+  CLAIMS_NO_SCORE_CHANGING_HIGHLIGHTS,
+  CLAIMS_PACKET_STATEMENTS_HEADING,
+  CLAIMS_PACKET_STATEMENTS_NOTE,
+  CLAIMS_SCORE_DETERMINATION_HEADING,
+  buildClaimsLookThrough,
+  type ClaimsLookThroughModel,
+} from './claimsLookThroughCopy';
+
+export {
   contextualContributionPromptsByPillar,
   governanceFromPublication,
   selectContextualContributionPrompts,

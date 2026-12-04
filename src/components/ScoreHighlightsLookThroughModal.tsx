@@ -31,6 +31,7 @@ import { resultEmeraldTone } from '../theme/resultPresentation';
 import ScoreHighlightsList from './ScoreHighlightsList';
 import {
   SCORE_HIGHLIGHTS_HEADING,
+  buildClaimsLookThrough,
   consumerPillarLabel,
   governanceFromPublication,
   noIndividualFindingsCopy,
@@ -105,6 +106,13 @@ interface ScoreHighlightsLookThroughModalProps {
    * When omitted, in-app L3 affordances are not offered.
    */
   onOpenInAppL3?: (route: Extract<ScoreHighlightL3Route, { kind: 'in_app' }>, story: ScoreHighlightStory) => void;
+  /**
+   * Packet lines already shown on the Packet Claims card. Recorded wording only.
+   * Not turned into Score Highlights.
+   */
+  packetStatements?: readonly string[];
+  /** Admitted packet-absence sentence. Suppressed when a positive packet line is present. */
+  packetAbsenceLine?: string | null;
 }
 
 function frameFromRequest(request: ScoreHighlightsLookThroughRequest): Frame {
@@ -135,6 +143,8 @@ export default function ScoreHighlightsLookThroughModal({
   claimsAbsenceAttestationState = 'idle',
   claimsAbsenceAttestationError = null,
   onOpenInAppL3,
+  packetStatements = [],
+  packetAbsenceLine = null,
 }: ScoreHighlightsLookThroughModalProps) {
   const { darkMode } = useTheme();
   const emerald = resultEmeraldTone(!!darkMode);
@@ -198,6 +208,34 @@ export default function ScoreHighlightsLookThroughModal({
     });
   }, [current, firedAdjustments, userContributionRouteLive, publication]);
 
+  const claimsLookThrough = useMemo(() => {
+    if (!current || current.kind !== 'pillar') return null;
+    const claims = publication?.claims;
+    return buildClaimsLookThrough({
+      pillar: current.pillar,
+      publicationStatus: current.pillar === 'Ethics' ? claims?.publicationStatus ?? null : null,
+      publishedScore: current.pillar === 'Ethics' ? pillarScores?.Ethics ?? null : null,
+      ethicsAdjustmentValues: (firedAdjustments ?? [])
+        .filter((row) => row.pillar === 'Ethics')
+        .map((row) => row.value),
+      highlightCount: pillarStories.length,
+      packetStatements: current.pillar === 'Ethics' ? packetStatements : [],
+      absenceLine: current.pillar === 'Ethics' ? packetAbsenceLine : null,
+      contextualPromptCount: contextualPrompts.length,
+      contributionLinkCount: contributionLinks.length,
+    });
+  }, [
+    current,
+    publication,
+    pillarScores,
+    firedAdjustments,
+    pillarStories.length,
+    packetStatements,
+    packetAbsenceLine,
+    contextualPrompts.length,
+    contributionLinks.length,
+  ]);
+
   if (!visible || !current) return null;
 
   const pillarScore =
@@ -258,19 +296,71 @@ export default function ScoreHighlightsLookThroughModal({
             {current.kind === 'pillar' ? (
               <>
                 {/*
-                  Where contextual prompts exist they alone carry the pillar state. The neutral line
-                  appears only when there is no Highlight, prompt or contribution action at all, and
-                  states the absence of findings without judging the product.
+                  Claims explains the published score and the packet lines already on the card.
+                  The generic empty line remains only when a pillar has no highlight, prompt,
+                  contribution action, packet line, or published score explanation.
                 */}
+                {claimsLookThrough?.scoreDetermination ? (
+                  <View style={styles.contextPrompt}>
+                    <Text style={[styles.contextPromptTitle, { color: emerald.ink }]}>
+                      {claimsLookThrough.scoreHeading}
+                    </Text>
+                    <Text style={[styles.contextPromptBody, { color: emerald.muted }]}>
+                      {claimsLookThrough.scoreDetermination}
+                    </Text>
+                  </View>
+                ) : null}
+                {claimsLookThrough && claimsLookThrough.packetStatements.length > 0 ? (
+                  <View
+                    style={[
+                      styles.contextPrompt,
+                      claimsLookThrough.scoreDetermination ? styles.sectionFollow : null,
+                    ]}
+                  >
+                    <Text style={[styles.contextPromptTitle, { color: emerald.ink }]}>
+                      {claimsLookThrough.packetHeading}
+                    </Text>
+                    <Text style={[styles.contextPromptBody, { color: emerald.muted }]}>
+                      {claimsLookThrough.packetNote}
+                    </Text>
+                    {claimsLookThrough.packetStatements.map((statement) => (
+                      <Text
+                        key={statement}
+                        style={[styles.packetStatement, { color: emerald.ink }]}
+                      >
+                        {statement}
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
+                {claimsLookThrough?.absenceLine ? (
+                  <Text
+                    style={[
+                      styles.contextPromptBody,
+                      claimsLookThrough.scoreDetermination || claimsLookThrough.packetStatements.length > 0
+                        ? styles.sectionFollow
+                        : null,
+                      { color: emerald.ink },
+                    ]}
+                  >
+                    {claimsLookThrough.absenceLine}
+                  </Text>
+                ) : null}
                 <ScoreHighlightsList
                   stories={pillarStories}
                   onSelectStory={handleSelectStory}
                   showHeading={false}
                   appearance="emerald"
                 />
-                {pillarStories.length === 0 &&
-                contextualPrompts.length === 0 &&
-                contributionLinks.length === 0 ? (
+                {claimsLookThrough?.noScoreChangingHighlights ? (
+                  <Text
+                    style={[styles.contextPromptBody, styles.noFindings, { color: emerald.muted }]}
+                    accessibilityLiveRegion="polite"
+                  >
+                    {claimsLookThrough.noScoreChangingHighlights}
+                  </Text>
+                ) : null}
+                {claimsLookThrough?.showGenericEmptyFindings ? (
                   <Text
                     style={[styles.contextPromptBody, styles.noFindings, { color: emerald.muted }]}
                     accessibilityLiveRegion="polite"
@@ -455,6 +545,15 @@ const styles = StyleSheet.create({
   },
   noFindings: {
     paddingVertical: 8,
+  },
+  sectionFollow: {
+    marginTop: 16,
+  },
+  packetStatement: {
+    fontSize: 15,
+    fontWeight: '600',
+    lineHeight: 22,
+    marginTop: 6,
   },
   detail: {
     gap: 12,

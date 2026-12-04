@@ -57,9 +57,9 @@ import { PACKET_CLAIMS_CARD_TITLE } from '../../src/claims/packetClaimReceiver';
 import {
   PACKET_CLAIMS_EMPTY_STATE,
   PACKET_CLAIMS_MORE_INFORMATION,
-  packetClaimsCardShowsEmptyState,
   packetClaimsRecognisedMarks,
   packetLineWithdrawn,
+  presentPacketClaimsCard,
 } from '../../src/components/packetClaimsCardCopy';
 import { useAlertsStore } from '../../src/store/useAlertsStore';
 import BannerAlertsCard from '../../src/components/BannerAlertsCard';
@@ -1874,6 +1874,19 @@ function ResultScreenContent() {
     });
   }, [product]);
 
+  const packetClaimsPresentation = useMemo(
+    () =>
+      presentPacketClaimsCard({
+        claims: product?.rveelGovernedPacketClaims || [],
+        governedCertificationNames: product?.rveelGovernedCertifications || [],
+        certifications: product?.certifications || [],
+        labelHierarchy: product?.labels_hierarchy,
+        withdrawnSubjectKeys: product?.rveelWithdrawnPacketSubjectKeys,
+        absenceEstablished: product?.rveelPacketAbsenceEstablished === true,
+      }),
+    [product]
+  );
+
   // OPTIMIZED: Progressive loading - show product as soon as available
   // Only show full loading spinner if we don't have any product data yet
   if (loading && !product && !progressiveProduct) {
@@ -2992,36 +3005,16 @@ function ResultScreenContent() {
             </View>
           </View>
           {(() => {
-            const recognisedCertificationNames = (product.certifications || []).map((cert) =>
-              displayCertificationName(cert)
-            );
-            const withdrawnSubjectKeys = product.rveelWithdrawnPacketSubjectKeys;
-            const visibleClaims = (product.rveelGovernedPacketClaims || []).filter(
-              (claim) =>
-                !packetLineWithdrawn('claim', claim.exactWording, withdrawnSubjectKeys) &&
-                ordinaryLinesBesideRecognisedCertifications([claim.exactWording], recognisedCertificationNames)
-                  .length > 0
-            );
-            const visibleCertifications = ordinaryLinesBesideRecognisedCertifications(
-              product.rveelGovernedCertifications || [],
-              recognisedCertificationNames
-            ).filter((name) => !packetLineWithdrawn('certification', name, withdrawnSubjectKeys));
-            const recognisedMarks = packetClaimsRecognisedMarks({
-              marks: product.certifications || [],
-              labelHierarchy: product.labels_hierarchy,
-              governedCertificationNames: visibleCertifications,
-              withdrawnSubjectKeys,
-            });
-            const hasCertifications = recognisedMarks.length > 0 || visibleCertifications.length > 0;
-            const hasClaims = visibleClaims.length > 0;
-            const showGroupHeadings = hasCertifications && hasClaims;
-            const showEmptyState = packetClaimsCardShowsEmptyState({
-              recognisedMarkCount: recognisedMarks.length,
-              certificationLineCount: visibleCertifications.length,
-              claimLineCount: visibleClaims.length,
-              absenceEstablished: product.rveelPacketAbsenceEstablished === true,
-            });
-            const showClaimsPanel = recognisedMarks.length > 0 || visibleCertifications.length > 0 || visibleClaims.length > 0;
+            const {
+              visibleClaims,
+              visibleCertifications,
+              recognisedMarks,
+              hasCertifications,
+              hasClaims,
+              showGroupHeadings,
+              showEmptyState,
+              showClaimsPanel,
+            } = packetClaimsPresentation;
             return (
               <>
                 {showEmptyState ? (
@@ -3293,6 +3286,10 @@ function ResultScreenContent() {
         claimsAbsenceAttestationState={claimsAbsenceAttestationState}
         claimsAbsenceAttestationError={claimsAbsenceAttestationError}
         onOpenInAppL3={openInAppScoreHighlightL3}
+        packetStatements={packetClaimsPresentation.recordedLines}
+        packetAbsenceLine={
+          packetClaimsPresentation.absenceEstablished ? PACKET_ABSENCE_PRODUCT_STATE : null
+        }
       />
 
       <AboutTheseAdditivesModal
