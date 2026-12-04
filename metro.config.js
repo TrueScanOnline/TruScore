@@ -15,5 +15,30 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return context.resolveRequest(context, moduleName, platform);
 };
 
+// Expo Go asks for a multipart Metro response. On this Windows Node server that
+// response is Transfer-Encoding: chunked, and OkHttp's chunk parser fails with
+// "Expected leading [0-9a-fA-F] character but was 0xd" while reading it. The
+// same bundle served as one Content-Length body is accepted. Dropping the
+// multipart preference keeps Expo Go on that single-body path. EAS builds do
+// not use this dev server.
+const existingEnhanceMiddleware = config.server?.enhanceMiddleware;
+config.server = config.server ?? {};
+config.server.enhanceMiddleware = (middleware, server) => {
+  const next = existingEnhanceMiddleware
+    ? existingEnhanceMiddleware(middleware, server)
+    : middleware;
+  return (req, res, innerNext) => {
+    const accept = req.headers?.accept;
+    if (typeof accept === 'string' && accept.toLowerCase().includes('multipart/mixed')) {
+      const retained = accept
+        .split(',')
+        .map((part) => part.trim())
+        .filter((part) => part && !part.toLowerCase().startsWith('multipart/mixed'));
+      req.headers.accept = retained.length > 0 ? retained.join(', ') : '*/*';
+    }
+    return next(req, res, innerNext);
+  };
+};
+
 module.exports = config;
 
