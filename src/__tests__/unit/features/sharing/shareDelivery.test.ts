@@ -68,7 +68,7 @@ describe('real-phone share handoff', () => {
       .join('\n');
     expect(opened).toContain('https://truscoreapi.vercel.app/barcode/9400547009879');
     expect(opened).toContain('Tomatoes Mexican Style');
-    expect(opened).toContain('Open in Rveel');
+    expect(opened).toContain('See what Rveel shows for this product.');
   });
 
   test('sms puts the HTTPS product link in the message body', async () => {
@@ -79,7 +79,7 @@ describe('real-phone share handoff', () => {
       .map((call) => decodeURIComponent(String(call[0])))
       .join('\n');
     expect(opened).toContain('https://truscoreapi.vercel.app/barcode/9400547009879');
-    expect(opened).toContain('Open in Rveel');
+    expect(opened).toContain('See what Rveel shows for this product.');
   });
 
   test('a missing card falls back to text that includes facts and the link', async () => {

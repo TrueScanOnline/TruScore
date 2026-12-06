@@ -1,40 +1,39 @@
 import { buildReceiverCaption } from '../../../../features/sharing/receiverCaption';
 
 describe('receiver caption', () => {
-  test('puts the sender note once, then the product, the section, and one link', () => {
+  test('SH-14 compact caption: note, product·context, curiosity line, one URL', () => {
     const caption = buildReceiverCaption({
       note: 'Worth a look',
       productName: 'Tomatoes Mexican Style',
       section: 'Nutrition',
-      summary: 'Per 100 g\nEnergy 22 kcal',
-      url: 'https://truescan.app/barcode/9400547009879?ctx=nutrition',
-      includeSummary: false,
+      summary: 'Per 100 g\nEnergy 22 kcal\nBody 11/25',
+      url: 'https://truscoreapi.vercel.app/barcode/9400547009879?ctx=nutrition&src=native&ref=sh_x',
     });
     expect(caption).toBe(
       [
         'Worth a look',
         '',
-        'Tomatoes Mexican Style',
-        'Nutrition',
+        'Tomatoes Mexican Style · Nutrition',
         'See what Rveel shows for this product.',
         '',
-        'Open in Rveel',
-        'https://truescan.app/barcode/9400547009879?ctx=nutrition',
+        'https://truscoreapi.vercel.app/barcode/9400547009879?ctx=nutrition&src=native&ref=sh_x',
       ].join('\n')
     );
-    expect(caption.match(/truescan\.app/g)).toHaveLength(1);
+    expect(caption).not.toContain('Open in Rveel');
+    expect(caption).not.toContain('Body 11/25');
+    expect(caption.match(/truscoreapi\.vercel\.app/g)).toHaveLength(1);
   });
 
-  test('includes the shared facts when the card image is not attached', () => {
+  test('omits score and packet lists even when a summary is supplied', () => {
     const caption = buildReceiverCaption({
-      productName: 'Tomatoes Mexican Style',
-      section: 'Nutrition',
-      summary: 'Per 100 g\nEnergy 22 kcal',
-      url: 'https://truescan.app/barcode/9400547009879',
+      productName: "Barker’s THREE BERRY jam",
+      section: 'Packet Claims',
+      summary: 'No added preservatives\nClaims 15/25',
+      url: 'https://truscoreapi.vercel.app/barcode/9414732208565?ctx=packetClaims',
       includeSummary: true,
     });
-    expect(caption).toContain('Per 100 g');
-    expect(caption).toContain('Energy 22 kcal');
-    expect(caption).not.toContain("Thought you'd find this interesting");
+    expect(caption).toContain("Barker’s THREE BERRY jam · Packet Claims");
+    expect(caption).not.toContain('No added preservatives');
+    expect(caption).not.toContain('15/25');
   });
 });

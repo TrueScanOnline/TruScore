@@ -236,17 +236,14 @@ export class ShareContentBuilder {
     universalLink: string,
     productName: string
   ): ShareContent {
-    const body = packetClaimsShareText(product);
-    const title = `Packet Claims: ${productName}`;
-    const message =
-      `${title}\n\n` +
-      `${body}\n\n` +
-      `🔍 Tap to view full details in ${appName}`;
+    void product;
+    const title = `${productName} · Packet Claims`;
+    const message = `${title}\nSee what Rveel shows for this product.\n\n${universalLink}`;
     return {
       title,
       message,
       url: universalLink,
-      hashtags: ['PacketClaims', 'RveelScore'],
+      hashtags: [],
     };
   }
 

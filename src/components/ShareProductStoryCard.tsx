@@ -112,6 +112,9 @@ export const ShareProductStoryCard = forwardRef<View, ShareProductStoryCardProps
   ) => {
     const isAdditivesShare =
       Boolean(additiveShare) && (shareType === 'additives' || shareType === 'additive');
+    const isPacketClaimsShare = shareType === 'packetClaims';
+    /** Packet Claims / additives: do not lead with overall UnRevealed? / score chrome. */
+    const showScorePanel = !isAdditivesShare && !isPacketClaimsShare;
     const scoreChrome = scoreState.neutral
       ? RVEEL_SCORE_UNAVAILABLE_NEUTRAL_COLOR
       : scoreColor || brandColor;
@@ -122,7 +125,8 @@ export const ShareProductStoryCard = forwardRef<View, ShareProductStoryCardProps
     const trimmedNote = (note || '').trim();
     const detailLines = (details || []).map((line) => line.trim()).filter((line) => line.length > 0);
     const markedRows = detailRows && detailRows.length > 0 ? detailRows : null;
-    const pillarLines = scoreState.neutral || isAdditivesShare ? [] : pillars || [];
+    const pillarLines =
+      scoreState.neutral || isAdditivesShare || isPacketClaimsShare ? [] : pillars || [];
     const layoutBox = LAYOUT_BOX[layoutVariant] || LAYOUT_BOX.default;
     const rootLayoutStyle = {
       width: layoutBox.width,
@@ -298,20 +302,29 @@ export const ShareProductStoryCard = forwardRef<View, ShareProductStoryCardProps
               onError={() => setFailedKey(imageKey)}
             />
           ) : (
-            <Text style={[styles.placeholder, { color: textSecondary }]}>📦</Text>
+            <View style={[styles.brandedPlaceholder, { backgroundColor: brandColor }]}>
+              <RveelLockup tone="light" height={28} />
+              <Text style={styles.brandedPlaceholderLabel}>Product photo unavailable</Text>
+            </View>
           )}
         </View>
         <Text style={[styles.title, { color: textColor }]} numberOfLines={2}>
           {productName}
         </Text>
-        <View style={[styles.scorePanel, { backgroundColor: panelColor }]}>
-          <Text style={[styles.scoreLabel, { color: scoreState.neutral ? scoreChrome : textSecondary }]}>
-            {scoreState.caption}
-          </Text>
-          {!scoreState.neutral && scoreState.valueText ? (
-            <Text style={[styles.scoreValue, { color: scoreChrome }]}>{scoreState.valueText}</Text>
-          ) : null}
-        </View>
+        {showScorePanel ? (
+          <View style={[styles.scorePanel, { backgroundColor: panelColor }]}>
+            <Text style={[styles.scoreLabel, { color: scoreState.neutral ? scoreChrome : textSecondary }]}>
+              {scoreState.caption}
+            </Text>
+            {!scoreState.neutral && scoreState.valueText ? (
+              <Text style={[styles.scoreValue, { color: scoreChrome }]}>{scoreState.valueText}</Text>
+            ) : null}
+          </View>
+        ) : isPacketClaimsShare ? (
+          <View style={[styles.scorePanel, { backgroundColor: panelColor }]}>
+            <Text style={[styles.scoreLabel, { color: brandColor }]}>Packet Claims</Text>
+          </View>
+        ) : null}
         {pillarLines.length > 0 ? (
           <View style={styles.pillarGrid}>
             {pillarLines.map((pillar) => (
@@ -447,6 +460,20 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
     height: '100%',
+  },
+  brandedPlaceholder: {
+    flex: 1,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    padding: 16,
+  },
+  brandedPlaceholderLabel: {
+    color: '#E7FFF8',
+    fontSize: 13,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   placeholder: {
     fontSize: 56,

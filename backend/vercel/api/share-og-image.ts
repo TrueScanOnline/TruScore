@@ -5,7 +5,7 @@
  */
 
 import { VercelRequest, VercelResponse } from '@vercel/node';
-import { renderShareOgPng } from '../lib/shareOgRaster';
+import { renderShareOgPng, SHARE_OG_ASSET_VERSION } from '../lib/shareOgRaster';
 import { absoluteImageUrl, normalizeShareContext, pickQueryString } from '../lib/shareLandingMeta';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -67,10 +67,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
 
     res.setHeader('Content-Type', raster.mime);
-    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=600');
+    res.setHeader('Cache-Control', 'public, max-age=120, s-maxage=300');
     res.setHeader('X-Rveel-Og-Width', String(raster.width));
     res.setHeader('X-Rveel-Og-Height', String(raster.height));
     res.setHeader('X-Rveel-Publication', 'public_teaser_only');
+    res.setHeader('X-Rveel-Og-Asset', SHARE_OG_ASSET_VERSION);
     res.setHeader('Content-Length', String(raster.bytes.length));
     if (req.method === 'HEAD') return res.status(200).end();
     return res.status(200).send(raster.bytes);

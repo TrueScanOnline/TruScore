@@ -60,6 +60,9 @@ export function buildPublicationFingerprint(args: {
   return `${settled}|${args.scoreCaption}|${args.scoreValueText ?? 'null'}`;
 }
 
+/** Keep in sync with backend/vercel/lib/shareOgRaster.ts SHARE_OG_ASSET_VERSION. */
+export const SHARE_OG_ASSET_VERSION = 'sh14a';
+
 export function buildPublicOgPreviewUrl(args: {
   origin: string;
   barcode: string;
@@ -68,7 +71,7 @@ export function buildPublicOgPreviewUrl(args: {
   const origin = args.origin.replace(/\/+$/, '');
   const ctx = encodeURIComponent(args.shareContext || 'truScore');
   const barcode = encodeURIComponent(args.barcode);
-  return `${origin}/api/share-og-image?barcode=${barcode}&ctx=${ctx}`;
+  return `${origin}/api/share-og-image?barcode=${barcode}&ctx=${ctx}&v=${SHARE_OG_ASSET_VERSION}`;
 }
 
 export function buildPreparedSharePayload(args: {

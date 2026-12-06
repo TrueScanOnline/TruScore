@@ -74,7 +74,7 @@ export function renderShareLandingHtml(input: ShareLandingInput): string {
   const androidIntentPath = `barcode/${encodeURIComponent(barcode)}${canonicalQs ? `?${canonicalQs}` : ''}`;
   const ogImageUrl = `${origin}/api/share-og-image?barcode=${encodeURIComponent(barcode)}${
     passthrough.ctx ? `&ctx=${encodeURIComponent(passthrough.ctx)}` : ''
-  }`;
+  }&v=sh14a`;
 
   const productNamePlain =
     productData?.product_name || productData?.product_name_en || 'Shared product';

@@ -107,13 +107,15 @@ export default function ShareModal({
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const [step, setStep] = useState<ShareStep>('prepare');
-  const [shareMethod, setShareMethod] = useState<PreparedShareMethod>('link');
+  const [shareMethod, setShareMethod] = useState<PreparedShareMethod>('image');
   const [sharing, setSharing] = useState(false);
   const [preparingReview, setPreparingReview] = useState(false);
   const [noteExpanded, setNoteExpanded] = useState(false);
   const [customMessage, setCustomMessage] = useState('');
   const [imageLayoutVariant, setImageLayoutVariant] = useState<ShareCardLayoutVariant>('default');
   const [prepared, setPrepared] = useState<PreparedSharePayload | null>(null);
+  const [showFullLink, setShowFullLink] = useState(false);
+  const [showFullImage, setShowFullImage] = useState(false);
   const [shareSessionId, setShareSessionId] = useState(() => newShareSessionId());
   const shareSessionIdRef = useRef(shareSessionId);
   shareSessionIdRef.current = shareSessionId;
@@ -160,9 +162,11 @@ export default function ShareModal({
     if (!visible) return;
     setCustomMessage((initialCustomMessage ?? '').trim());
     setStep('prepare');
-    setShareMethod('link');
+    setShareMethod('image');
     setImageLayoutVariant('default');
     setPrepared(null);
+    setShowFullLink(false);
+    setShowFullImage(false);
     setNoteExpanded(Boolean((initialCustomMessage ?? '').trim()));
     setPreparingReview(false);
     handoffLockRef.current = false;
@@ -430,9 +434,7 @@ export default function ShareModal({
           note: note || undefined,
           productName: productDisplayName,
           section: storyHeading,
-          summary: pathSummary,
           url: httpsUrl,
-          includeSummary: true,
         });
         const payload = buildPreparedSharePayload({
           share_id,
@@ -658,35 +660,6 @@ export default function ShareModal({
 
         <Pressable
           accessibilityRole="radio"
-          accessibilityState={{ selected: shareMethod === 'link' }}
-          accessibilityLabel={t('shareModal.methodLinkTitle')}
-          onPress={() => {
-            setShareMethod('link');
-            invalidatePrepared();
-          }}
-          style={[
-            styles.methodCard,
-            {
-              borderColor: shareMethod === 'link' ? emerald.action : emerald.line,
-              backgroundColor: emerald.card,
-            },
-          ]}
-        >
-          <View style={styles.methodRow}>
-            <Ionicons
-              name={shareMethod === 'link' ? 'radio-button-on' : 'radio-button-off'}
-              size={22}
-              color={emerald.action}
-            />
-            <View style={styles.methodCopy}>
-              <Text style={[styles.methodTitle, { color: emerald.ink }]}>{t('shareModal.methodLinkTitle')}</Text>
-              <Text style={[styles.methodDesc, { color: emerald.muted }]}>{t('shareModal.methodLinkDesc')}</Text>
-            </View>
-          </View>
-        </Pressable>
-
-        <Pressable
-          accessibilityRole="radio"
           accessibilityState={{ selected: shareMethod === 'image' }}
           accessibilityLabel={t('shareModal.methodImageTitle')}
           onPress={() => {
@@ -710,6 +683,35 @@ export default function ShareModal({
             <View style={styles.methodCopy}>
               <Text style={[styles.methodTitle, { color: emerald.ink }]}>{t('shareModal.methodImageTitle')}</Text>
               <Text style={[styles.methodDesc, { color: emerald.muted }]}>{t('shareModal.methodImageDesc')}</Text>
+            </View>
+          </View>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="radio"
+          accessibilityState={{ selected: shareMethod === 'link' }}
+          accessibilityLabel={t('shareModal.methodLinkTitle')}
+          onPress={() => {
+            setShareMethod('link');
+            invalidatePrepared();
+          }}
+          style={[
+            styles.methodCard,
+            {
+              borderColor: shareMethod === 'link' ? emerald.action : emerald.line,
+              backgroundColor: emerald.card,
+            },
+          ]}
+        >
+          <View style={styles.methodRow}>
+            <Ionicons
+              name={shareMethod === 'link' ? 'radio-button-on' : 'radio-button-off'}
+              size={22}
+              color={emerald.action}
+            />
+            <View style={styles.methodCopy}>
+              <Text style={[styles.methodTitle, { color: emerald.ink }]}>{t('shareModal.methodLinkTitle')}</Text>
+              <Text style={[styles.methodDesc, { color: emerald.muted }]}>{t('shareModal.methodLinkDesc')}</Text>
             </View>
           </View>
         </Pressable>
@@ -841,14 +843,6 @@ export default function ShareModal({
         >
           {prepared.method === 'link' ? (
             <>
-              <Text style={[styles.sectionLabel, { color: emerald.ink }]}>{t('shareModal.reviewCaptionTitle')}</Text>
-              <View style={[styles.reviewBlock, { backgroundColor: emerald.card, borderColor: emerald.line }]}>
-                <Text style={[styles.captionText, { color: emerald.ink }]}>{prepared.caption}</Text>
-              </View>
-              <Text style={[styles.sectionLabel, { color: emerald.ink }]}>{t('shareModal.linkPreviewLabel')}</Text>
-              <Text selectable style={[styles.linkUrl, { color: emerald.action }]}>
-                {prepared.https_url}
-              </Text>
               <Text style={[styles.sectionLabel, { color: emerald.ink }]}>{t('shareModal.reviewOgTitle')}</Text>
               <View style={[styles.ogFrame, { backgroundColor: emerald.card, borderColor: emerald.line }]}>
                 <Image
@@ -858,6 +852,26 @@ export default function ShareModal({
                   accessibilityLabel={t('shareModal.reviewOgTitle')}
                 />
               </View>
+              <Text style={[styles.sectionLabel, { color: emerald.ink }]}>{t('shareModal.reviewCaptionTitle')}</Text>
+              <View style={[styles.reviewBlock, { backgroundColor: emerald.card, borderColor: emerald.line }]}>
+                <Text style={[styles.captionText, { color: emerald.ink }]}>{prepared.caption}</Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setShowFullLink((v) => !v)}
+                accessibilityRole="button"
+                accessibilityLabel={t('shareModal.viewFullLink')}
+                style={styles.copySecondary}
+              >
+                <Ionicons name={showFullLink ? 'chevron-up' : 'link-outline'} size={18} color={emerald.action} />
+                <Text style={[styles.copySecondaryText, { color: emerald.action }]}>
+                  {showFullLink ? t('shareModal.hideFullLink') : t('shareModal.viewFullLink')}
+                </Text>
+              </TouchableOpacity>
+              {showFullLink ? (
+                <Text selectable style={[styles.linkUrl, { color: emerald.action }]}>
+                  {prepared.https_url}
+                </Text>
+              ) : null}
               <Text style={[styles.notice, { color: emerald.muted }]}>{t('shareModal.reviewLinkNotice')}</Text>
             </>
           ) : (
@@ -868,18 +882,30 @@ export default function ShareModal({
                   source={{ uri: prepared.image_uri }}
                   style={[
                     styles.reviewImage,
-                    prepared.layout_variant === 'story'
-                      ? { aspectRatio: 9 / 16 }
-                      : prepared.layout_variant === 'feed_portrait'
-                        ? { aspectRatio: 4 / 5 }
-                        : prepared.layout_variant === 'square'
-                          ? { aspectRatio: 1 }
-                          : { aspectRatio: 3 / 4 },
+                    showFullImage
+                      ? { aspectRatio: undefined, minHeight: 520 }
+                      : prepared.layout_variant === 'story'
+                        ? { aspectRatio: 9 / 16, maxHeight: 420 }
+                        : prepared.layout_variant === 'feed_portrait'
+                          ? { aspectRatio: 4 / 5, maxHeight: 420 }
+                          : prepared.layout_variant === 'square'
+                            ? { aspectRatio: 1, maxHeight: 360 }
+                            : { aspectRatio: 3 / 4, maxHeight: 420 },
                   ]}
                   contentFit="contain"
                   accessibilityLabel={t('shareModal.reviewImageTitle')}
                 />
               ) : null}
+              <TouchableOpacity
+                onPress={() => setShowFullImage((v) => !v)}
+                accessibilityRole="button"
+                style={styles.copySecondary}
+              >
+                <Ionicons name="expand-outline" size={18} color={emerald.action} />
+                <Text style={[styles.copySecondaryText, { color: emerald.action }]}>
+                  {showFullImage ? t('shareModal.hideFullImage') : t('shareModal.viewFullImage')}
+                </Text>
+              </TouchableOpacity>
               <Text style={[styles.notice, { color: emerald.muted }]}>{t('shareModal.reviewImageNotice')}</Text>
               {prepared.note ? (
                 <Text style={[styles.notice, { color: emerald.muted }]}>{t('shareModal.reviewNoteNotInImage')}</Text>

@@ -22,6 +22,7 @@
 | SH-11 | Receiver acceptance | AMBER | PARTIAL / NOT TESTED receive | `SHARE2_RECIPIENT_VISUAL_ACCEPTANCE.md` |
 | SH-12 | Metrics/tracking extension | GREEN | IMPLEMENTED | this tracker + recipient acceptance |
 | SH-13 | Prepare / Review & Share UX | GREEN | IMPLEMENTED | `ShareModal.tsx`, `preparedSharePayload.ts`, `evidence/sh13-*.png` |
+| SH-14 | WhatsApp recipient / OG rendering | GREEN | IMPLEMENTED | fonts in resvg; compact caption; Packet Claims card hierarchy |
 
 ## Acceptance rule
 

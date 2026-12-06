@@ -70,7 +70,7 @@ export class ShareService {
             return sent;
           }
         }
-        optimizedContent.message = buildReceiverCaption({ ...captionInput, includeSummary: true });
+        optimizedContent.message = buildReceiverCaption({ ...captionInput });
       } else if (options.customMessage && options.customMessage.trim()) {
         optimizedContent.message = `${options.customMessage.trim()}\n\n${optimizedContent.message}`;
       }

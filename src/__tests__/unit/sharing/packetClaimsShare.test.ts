@@ -28,7 +28,9 @@ describe('Packet Claims share (CF-03)', () => {
       item: 'packetClaims',
     });
     expect(content.title).toMatch(/Packet Claims/);
-    expect(content.message).toContain('High Fibre');
+    // SH-14: outbound caption stays compact; claim lines travel on the share card image.
+    expect(content.message).toContain('See what Rveel shows for this product.');
+    expect(content.message).not.toContain('High Fibre');
   });
 
   it('uses share empty-state and absence copy from the Result card projection', () => {

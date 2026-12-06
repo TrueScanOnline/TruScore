@@ -49,7 +49,8 @@
                                                  },
                       "api/share-og-image.ts":  {
                                                    "maxDuration":  30,
-                                                   "memory":  1024
+                                                   "memory":  1024,
+                                                   "includeFiles": "fonts/**"
                                                }
                   },
     "rewrites":  [

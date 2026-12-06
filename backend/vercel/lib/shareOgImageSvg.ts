@@ -65,10 +65,13 @@ export function buildShareOgImageSvg(input: {
       ? escapeHtmlAttr(img)
       : '';
 
+  const font = 'Inter, Outfit, sans-serif';
   const photoBlock = imgSafe
     ? `<image href="${imgSafe}" x="72" y="168" width="320" height="320" preserveAspectRatio="xMidYMid meet" />`
     : `<rect x="72" y="168" width="320" height="320" rx="28" fill="#D7EDE6"/>
-       <text x="232" y="340" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="72" fill="#6A8F84">▣</text>`;
+       <circle cx="232" cy="300" r="54" fill="#10957E"/>
+       <text x="232" y="314" text-anchor="middle" font-family="${font}" font-size="36" font-weight="700" fill="#FFFFFF">R</text>
+       <text x="232" y="390" text-anchor="middle" font-family="${font}" font-size="22" fill="#5F7F74">Rveel</text>`;
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${SHARE_OG_WIDTH}" height="${SHARE_OG_HEIGHT}" viewBox="0 0 ${SHARE_OG_WIDTH} ${SHARE_OG_HEIGHT}" role="img" aria-label="Rveel share preview">
@@ -83,17 +86,17 @@ export function buildShareOgImageSvg(input: {
   <rect x="40" y="40" width="1120" height="550" rx="36" fill="#F4FBF8"/>
   <rect x="40" y="40" width="1120" height="88" rx="36" fill="#10957E"/>
   <rect x="40" y="92" width="1120" height="36" fill="#10957E"/>
-  <text x="72" y="98" font-family="Segoe UI, Arial, sans-serif" font-size="36" font-weight="700" fill="#FFFFFF">Rveel</text>
-  <text x="1128" y="98" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="700" fill="#E7FFF8">${contextEsc}</text>
+  <text x="72" y="98" font-family="${font}" font-size="36" font-weight="700" fill="#FFFFFF">Rveel</text>
+  <text x="1128" y="98" text-anchor="end" font-family="${font}" font-size="28" font-weight="700" fill="#E7FFF8">${contextEsc}</text>
   <rect x="72" y="168" width="320" height="320" rx="28" fill="#E1ECE8"/>
   ${photoBlock}
-  <text x="440" y="230" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" fill="#10957E">${contextEsc}</text>
-  ${brandEsc ? `<text x="440" y="280" font-family="Segoe UI, Arial, sans-serif" font-size="28" fill="#5F7F74">${brandEsc}</text>` : ''}
-  <text x="440" y="${brandEsc ? 340 : 300}" font-family="Segoe UI, Arial, sans-serif" font-size="44" font-weight="800" fill="#10241F">${nameEsc}</text>
-  <text x="440" y="420" font-family="Segoe UI, Arial, sans-serif" font-size="24" fill="#5F7F74">Barcode ${barcode}</text>
+  <text x="440" y="230" font-family="${font}" font-size="26" font-weight="700" fill="#10957E">${contextEsc}</text>
+  ${brandEsc ? `<text x="440" y="280" font-family="${font}" font-size="28" fill="#5F7F74">${brandEsc}</text>` : ''}
+  <text x="440" y="${brandEsc ? 340 : 300}" font-family="${font}" font-size="44" font-weight="700" fill="#10241F">${nameEsc}</text>
+  <text x="440" y="420" font-family="${font}" font-size="24" fill="#5F7F74">Barcode ${barcode}</text>
   <rect x="440" y="460" width="620" height="64" rx="18" fill="#10957E"/>
-  <text x="750" y="502" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="700" fill="#FFFFFF">Explore this product in Rveel</text>
-  <text x="72" y="560" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#6A8F84">Teaser only — scores stay in the app. Information may change.</text>
+  <text x="750" y="502" text-anchor="middle" font-family="${font}" font-size="28" font-weight="700" fill="#FFFFFF">Explore this product in Rveel</text>
+  <text x="72" y="560" font-family="${font}" font-size="18" fill="#6A8F84">Teaser only — scores stay in the app. Information may change.</text>
 </svg>`;
 }
 

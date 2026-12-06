@@ -102,7 +102,11 @@
     "reviewNoteNotInImage": "Your personal note is not included in this image handoff.",
     "reviewPrepareFailed": "Could not prepare this share. Try again.",
     "reviewStaleTitle": "Product assessment changed",
-    "reviewStaleBody": "Return to Prepare and review again before sharing."
+    "reviewStaleBody": "Return to Prepare and review again before sharing.",
+    "viewFullLink": "View full link",
+    "hideFullLink": "Hide full link",
+    "viewFullImage": "View full image",
+    "hideFullImage": "Compact image preview"
   },
   "onboarding": {
     "title": "Welcome to Rveel",

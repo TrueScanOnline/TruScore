@@ -1,9 +1,10 @@
 /**
- * SHARE 2.0 closure — rasterise public OG SVG to PNG bytes (resvg-wasm).
- * Public response is real image/png — not SVG renamed.
+ * SHARE 2.0 / SH-14 — rasterise public OG SVG to PNG bytes (resvg-wasm).
+ * Explicit font buffers are required on Vercel (no system Segoe/Arial).
  */
 
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
+import * as path from 'path';
 import {
   SHARE_OG_HEIGHT,
   SHARE_OG_WIDTH,
@@ -13,7 +14,11 @@ import {
 
 const MAX_IMAGE_BYTES = 1_500_000;
 
+/** Bump when OG artwork changes so crawlers can refetch without new product URLs. */
+export const SHARE_OG_ASSET_VERSION = 'sh14a';
+
 let wasmReady: Promise<void> | null = null;
+let fontBuffers: Uint8Array[] | null = null;
 
 async function ensureWasm(): Promise<void> {
   if (!wasmReady) {
@@ -27,10 +32,31 @@ async function ensureWasm(): Promise<void> {
   await wasmReady;
 }
 
+function loadFontBuffers(): Uint8Array[] {
+  if (fontBuffers) return fontBuffers;
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const fs = require('fs') as typeof import('fs');
+  const dir = path.join(__dirname, '..', 'fonts');
+  const files = ['Inter-Regular.otf', 'Outfit-SemiBold.ttf'];
+  const loaded: Uint8Array[] = [];
+  for (const name of files) {
+    const full = path.join(dir, name);
+    if (!fs.existsSync(full)) {
+      throw new Error(`OG font missing: ${name}`);
+    }
+    loaded.push(new Uint8Array(fs.readFileSync(full)));
+  }
+  if (loaded.length === 0) {
+    throw new Error('No OG fonts available for resvg');
+  }
+  fontBuffers = loaded;
+  return loaded;
+}
+
 export async function fetchSafeProductImageDataUri(url: string | null | undefined): Promise<string | null> {
   if (!url || !/^https:\/\//i.test(url.trim())) return null;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 2500);
+  const timer = setTimeout(() => controller.abort(), 8000);
   try {
     const res = await fetch(url.trim(), {
       signal: controller.signal,
@@ -63,6 +89,7 @@ export async function renderShareOgPng(input: {
   ctx?: string;
 }): Promise<{ bytes: Buffer; width: number; height: number; mime: 'image/png' }> {
   await ensureWasm();
+  const fonts = loadFontBuffers();
   const embedded = await fetchSafeProductImageDataUri(input.productImageUrl);
   const svg = buildShareOgImageSvg({
     barcode: input.barcode,
@@ -75,6 +102,12 @@ export async function renderShareOgPng(input: {
 
   const resvg = new Resvg(svg, {
     fitTo: { mode: 'width', value: SHARE_OG_WIDTH },
+    font: {
+      fontBuffers: fonts,
+      defaultFontFamily: 'Inter',
+      sansSerifFamily: 'Inter',
+      defaultFontSize: 24,
+    },
   });
   const rendered = resvg.render();
   const bytes = Buffer.from(rendered.asPng());
@@ -85,6 +118,20 @@ export async function renderShareOgPng(input: {
   }
   if (bytes.length > 1_200_000) {
     throw new Error('OG PNG too large for social preview');
+  }
+
+  // Pixel sanity: non-trivial non-white content (text/brand must paint something).
+  const rgba = rendered.pixels;
+  let coloured = 0;
+  for (let i = 0; i < rgba.length; i += 16) {
+    const r = rgba[i];
+    const g = rgba[i + 1];
+    const b = rgba[i + 2];
+    const a = rgba[i + 3];
+    if (a > 200 && (r < 240 || g < 240 || b < 240)) coloured += 1;
+  }
+  if (coloured < 500) {
+    throw new Error('OG PNG appears empty after rasterisation');
   }
 
   return {
