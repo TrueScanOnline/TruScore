@@ -7,8 +7,9 @@
 ## 1. Final branch and SHA
 
 - Branch: `feat/w5-share2-viral-growth-20261207`
-- Tip (pre-doc SHA refresh): `5b96ccb` (+ tracker update commit)
-- Workstream SHAs: SH-00 `416884c` · SH-01 `55c9455` · SH-02 `25440a2` · SH-04/05 `5b96ccb`
+- Tip: `8e687aa55160fe36a5704eb49816ea787acf1158`
+- Workstream SHAs: SH-00 `416884c` · SH-01 `55c9455` · SH-02 `25440a2` · SH-04/05 `5b96ccb` · tracker `8e687aa`
+- Remote: pushed to `origin/feat/w5-share2-viral-growth-20261207` (no force-push)
 
 ## 2. SH-01 … SH-06 status
 

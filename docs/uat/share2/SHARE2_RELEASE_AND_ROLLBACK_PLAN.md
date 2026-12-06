@@ -3,6 +3,7 @@
 ## Source control
 
 - Feature branch: `feat/w5-share2-viral-growth-20261207`
+- Candidate tip: `8e687aa55160fe36a5704eb49816ea787acf1158`
 - Rollback SHA (pre-SHARE2): `c9c1612d4ed410fb22ca14c6200fdcb433edd0a0`
 - Do not force-push. Do not merge Account Tab. Do not move preserve tags.
 
