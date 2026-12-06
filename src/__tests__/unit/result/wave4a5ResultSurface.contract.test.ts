@@ -90,8 +90,8 @@ describe('Wave 4A.5 Result surface', () => {
       '<PalmOilCard',
       'isMvpPricingUiEnabled()',
       'isMvpAllergensUiEnabled()',
-      'result.scanAnother',
       '<ProductDisclaimerCard />',
+      'result.scanAnother',
     ];
     for (const marker of order) {
       cursor = indexAfter(result, marker, cursor);

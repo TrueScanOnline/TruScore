@@ -3234,12 +3234,16 @@ function ResultScreenContent() {
         )}
 
 
-        {/* Scan Another Product — bottom of page */}
+        <ProductDisclaimerCard />
+
+        {/* Scan Another Product — below Disclaimer, outside that card */}
         <View style={styles.scanAnotherFooter}>
           <TouchableOpacity
             style={[styles.scanAnotherButton, { backgroundColor: resultPresentation.emerald.action.light }]}
             onPress={() => navigateToScanHome(navigation)}
             activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={t('result.scanAnother') || 'Scan Another Product'}
           >
             <Ionicons name="barcode-outline" size={20} color="#fff" />
             <Text style={styles.scanAnotherButtonText}>
@@ -3248,9 +3252,7 @@ function ResultScreenContent() {
           </TouchableOpacity>
         </View>
 
-        <ProductDisclaimerCard />
-
-        {/* Small clearance so the Disclaimer is not flush with the tab bar. */}
+        {/* Clearance so Scan Another Product is not covered by the tab bar. */}
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
@@ -4054,8 +4056,8 @@ const styles = StyleSheet.create({
   },
   scanAnotherFooter: {
     marginHorizontal: 16,
-    marginTop: 12,
-    marginBottom: 4,
+    marginTop: 16,
+    marginBottom: 8,
   },
   scanAnotherButton: {
     flexDirection: 'row',
@@ -4948,7 +4950,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   bottomSpacer: {
-    height: 8,
+    height: 24,
   },
   insightsHeader: {
     flexDirection: 'row',
