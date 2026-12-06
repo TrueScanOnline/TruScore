@@ -3,8 +3,11 @@
 ## Source control
 
 - Feature branch: `feat/w5-share2-viral-growth-20261207`
-- Candidate tip: `8e687aa55160fe36a5704eb49816ea787acf1158`
+- Release ID: `SHARE2-CANDIDATE-20261207` (do not re-pin tip SHA in docs after every commit)
+- Integrity checkpoint: `95f43a5`
 - Rollback SHA (pre-SHARE2): `c9c1612d4ed410fb22ca14c6200fdcb433edd0a0`
+- Vercel production (landing): `dpl_5d2j1Z7zUPCXQW2Ggqmioq2aQuXe`
+- Vercel rollback: `https://truscoreapi-mkhkl9y7d-leightons-projects-d328c774.vercel.app`
 - Do not force-push. Do not merge Account Tab. Do not move preserve tags.
 
 ## Deploy surfaces
