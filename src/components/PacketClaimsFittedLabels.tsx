@@ -1,12 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import {
-  PACKET_CLAIM_LABEL_MAX_FONT_SIZE,
-  packetClaimLabelFontSize,
-  packetClaimLabelLineHeight,
-} from './packetClaimsLabelFit';
-
-const MARK_GAP = 10;
+import { Ionicons } from '@expo/vector-icons';
 
 export type PacketClaimLabelRow = {
   key: string;
@@ -24,74 +18,46 @@ export type PacketClaimHeadingRow = {
 
 type Row = PacketClaimLabelRow | PacketClaimHeadingRow;
 
+/**
+ * Packet Claims statement rows.
+ * Presentation only: logos come from the governed mark resolver; text-only rows
+ * use a neutral claim icon and never imply certification.
+ */
 export default function PacketClaimsFittedLabels({
   rows,
   color,
+  chipBackground,
+  chipBorder,
+  iconColor,
 }: {
   rows: Row[];
   color: string;
+  chipBackground: string;
+  chipBorder: string;
+  iconColor: string;
 }) {
-  const labels = rows.filter((row): row is PacketClaimLabelRow => row.kind === 'label');
-  const [contentWidth, setContentWidth] = useState(0);
-  const [reserved, setReserved] = useState<Record<string, number>>({});
-  const labelKey = labels.map((row) => `${row.key}:${row.text}`).join('\n');
-
-  useEffect(() => {
-    setReserved({});
-  }, [labelKey]);
-
-  const fontSize =
-    contentWidth > 0
-      ? packetClaimLabelFontSize({
-          contentWidth,
-          lines: labels.map((row) => ({
-            letterCount: row.text.length,
-            reservedWidth: reserved[row.key] ?? (row.mark ? 50 : 0),
-          })),
-        })
-      : PACKET_CLAIM_LABEL_MAX_FONT_SIZE;
-
   return (
-    <View
-      style={styles.block}
-      onLayout={(event) => {
-        const width = event.nativeEvent.layout.width;
-        setContentWidth((current) => (current === width ? current : width));
-      }}
-    >
+    <View style={styles.block}>
       {rows.map((row) =>
         row.kind === 'heading' ? (
           <Text key={row.key} style={[styles.heading, { color: row.color }]}>
             {row.text}
           </Text>
         ) : (
-          <View key={row.key} style={styles.row}>
+          <View
+            key={row.key}
+            style={[styles.chip, { backgroundColor: chipBackground, borderColor: chipBorder }]}
+            accessibilityRole="text"
+            accessibilityLabel={row.text}
+          >
             {row.mark ? (
-              <View
-                style={reserved[row.key] === 0 ? styles.collapsedMark : styles.mark}
-                onLayout={(event) => {
-                  const width = event.nativeEvent.layout.width;
-                  const next = width > 0 ? width + MARK_GAP : 0;
-                  setReserved((current) => (current[row.key] === next ? current : { ...current, [row.key]: next }));
-                }}
-              >
-                {row.mark}
+              <View style={styles.mark}>{row.mark}</View>
+            ) : (
+              <View style={[styles.neutralMark, { backgroundColor: iconColor + '22' }]}>
+                <Ionicons name="shield-checkmark-outline" size={18} color={iconColor} />
               </View>
-            ) : null}
-            <Text
-              numberOfLines={1}
-              ellipsizeMode="clip"
-              style={[
-                styles.label,
-                {
-                  color,
-                  fontSize,
-                  lineHeight: packetClaimLabelLineHeight(fontSize),
-                },
-              ]}
-            >
-              {row.text}
-            </Text>
+            )}
+            <Text style={[styles.label, { color }]}>{row.text}</Text>
           </View>
         )
       )}
@@ -103,33 +69,45 @@ const styles = StyleSheet.create({
   block: {
     alignSelf: 'stretch',
     width: '100%',
-    gap: 12,
+    gap: 10,
   },
-  row: {
+  chip: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     alignSelf: 'stretch',
     maxWidth: '100%',
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    gap: 12,
   },
   mark: {
-    marginRight: MARK_GAP,
+    marginTop: 1,
     flexShrink: 0,
   },
-  collapsedMark: {
-    width: 0,
-    marginRight: 0,
-    overflow: 'hidden',
+  neutralMark: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
   label: {
     flex: 1,
     flexShrink: 1,
+    fontSize: 15,
+    lineHeight: 22,
     fontWeight: '700',
     textAlign: 'left',
   },
   heading: {
     alignSelf: 'stretch',
-    fontSize: 15,
+    fontSize: 13,
     fontWeight: '700',
+    letterSpacing: 0.2,
     textAlign: 'left',
+    marginTop: 4,
   },
 });
