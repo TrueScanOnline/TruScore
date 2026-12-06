@@ -1,0 +1,22 @@
+SHARE 2.0 OG raster closure — 2026-12-07
+
+Production deployment ID: dpl_8j2xSh9DMPnjRo74Bgtykuc82bvF
+URL: https://truscoreapi-lb2kihju9-leightons-projects-d328c774.vercel.app
+Aliased: https://truscoreapi.vercel.app
+Source SHA at deploy: 5c39c61a8ce98480940ade8cdd7387fd1bfce5b4
+
+Live check (packetClaims):
+  GET /api/share-og-image?barcode=9414732208565&ctx=packetClaims
+  HTTP 200
+  Content-Type: image/png
+  Content-Length: 161874
+  Cache-Control: public, max-age=300
+  X-Rveel-Og-Width: 1200
+  X-Rveel-Og-Height: 630
+  X-Rveel-Publication: public_teaser_only
+  Magic bytes: 89 50 4E 47 (PNG)
+  IHDR: 1200 x 630
+
+Landing meta confirms og:image:type=image/png and HTTPS og:image URL.
+
+Prior failed sharp/JPEG deploy rolled back; resvg-wasm PNG path is the live correction.
