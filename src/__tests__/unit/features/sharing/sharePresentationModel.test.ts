@@ -72,24 +72,26 @@ describe('SH-08 public OG SVG source', () => {
   });
 });
 
-describe('SH-08 public OG JPEG raster', () => {
-  it('returns real JPEG magic bytes at 1200x630', async () => {
-    // Lazy require so unit tests do not fail when sharp is only in backend/vercel.
+describe('SH-08 public OG PNG raster', () => {
+  it('returns real PNG magic bytes at 1200x630', async () => {
+    // Lazy require — module lives under backend/vercel with resvg-wasm.
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { renderShareOgJpeg } = require('../../../../../backend/vercel/lib/shareOgRaster');
-    const out = await renderShareOgJpeg({
+    const { renderShareOgPng } = require('../../../../../backend/vercel/lib/shareOgRaster');
+    const out = await renderShareOgPng({
       barcode: '9414732208565',
       productName: "Barker's THREE BERRY jam",
       brand: 'ANATHOTH FARM',
       ctx: 'packetClaims',
       productImageUrl: null,
     });
-    expect(out.mime).toBe('image/jpeg');
+    expect(out.mime).toBe('image/png');
     expect(out.width).toBe(1200);
     expect(out.height).toBe(630);
-    expect(out.bytes[0]).toBe(0xff);
-    expect(out.bytes[1]).toBe(0xd8);
+    expect(out.bytes[0]).toBe(0x89);
+    expect(out.bytes[1]).toBe(0x50);
+    expect(out.bytes[2]).toBe(0x4e);
+    expect(out.bytes[3]).toBe(0x47);
     expect(out.bytes.length).toBeGreaterThan(2000);
-    expect(out.bytes.length).toBeLessThan(900_000);
-  }, 20000);
+    expect(out.bytes.length).toBeLessThan(1_200_000);
+  }, 30000);
 });

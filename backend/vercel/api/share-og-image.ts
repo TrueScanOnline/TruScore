@@ -1,12 +1,11 @@
 /**
- * Branded public OG/share preview image (JPEG raster).
+ * Branded public OG/share preview image (PNG raster).
  * Route: /api/share-og-image?barcode=&ctx=
- * SVG is an internal render source only — public response is image/jpeg.
+ * SVG is an internal render source only — public response is image/png.
  */
 
 import { VercelRequest, VercelResponse } from '@vercel/node';
-import { SHARE_OG_HEIGHT, SHARE_OG_WIDTH } from '../lib/shareOgImageSvg';
-import { renderShareOgJpeg } from '../lib/shareOgRaster';
+import { renderShareOgPng } from '../lib/shareOgRaster';
 import { absoluteImageUrl, normalizeShareContext, pickQueryString } from '../lib/shareLandingMeta';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -59,7 +58,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const raster = await renderShareOgJpeg({
+    const raster = await renderShareOgPng({
       barcode,
       productName,
       brand,
@@ -80,7 +79,3 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(500).json({ error: 'Preview image unavailable' });
   }
 }
-
-// Keep constants referenced for deploy-time clarity
-void SHARE_OG_WIDTH;
-void SHARE_OG_HEIGHT;
