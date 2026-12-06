@@ -323,15 +323,66 @@ export default function ScoreHighlightsLookThroughModal({
                     <Text style={[styles.contextPromptBody, { color: emerald.muted }]}>
                       {claimsLookThrough.packetNote}
                     </Text>
-                    {claimsLookThrough.packetStatements.map((statement) => (
-                      <Text
-                        key={statement}
-                        style={[styles.packetStatement, { color: emerald.ink }]}
-                      >
-                        {statement}
-                      </Text>
-                    ))}
+                    <View style={styles.packetStatementList}>
+                      {claimsLookThrough.packetStatements.map((statement) => (
+                        <View
+                          key={statement}
+                          style={[
+                            styles.packetStatementChip,
+                            {
+                              backgroundColor: darkMode ? 'rgba(255,255,255,0.06)' : emerald.chevronCircle,
+                              borderColor: emerald.line,
+                            },
+                          ]}
+                          accessibilityRole="text"
+                          accessibilityLabel={statement}
+                        >
+                          <View
+                            style={[
+                              styles.packetStatementIcon,
+                              { backgroundColor: darkMode ? 'rgba(142,216,196,0.18)' : '#FFFFFF' },
+                            ]}
+                          >
+                            <Ionicons
+                              name="shield-checkmark-outline"
+                              size={16}
+                              color={emerald.action}
+                            />
+                          </View>
+                          <Text style={[styles.packetStatement, { color: emerald.ink }]}>
+                            {statement}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
                   </View>
+                ) : null}
+                {current.pillar === 'Ethics' &&
+                publication?.claims.publicationStatus === 'rated' &&
+                publication.claims.confidence ? (
+                  <Text
+                    style={[
+                      styles.contextPromptBody,
+                      styles.sectionFollow,
+                      { color: emerald.muted },
+                    ]}
+                    accessibilityRole="text"
+                    accessibilityLabel={
+                      publication.claims.confidence === 'high'
+                        ? 'Claims confidence High'
+                        : publication.claims.confidence === 'moderate'
+                          ? 'Claims confidence Moderate'
+                          : 'Claims confidence Limited'
+                    }
+                  >
+                    Claims confidence:{' '}
+                    {publication.claims.confidence === 'high'
+                      ? 'High'
+                      : publication.claims.confidence === 'moderate'
+                        ? 'Moderate'
+                        : 'Limited'}
+                    . This is the Claims pillar confidence, not Overall confidence.
+                  </Text>
                 ) : null}
                 {claimsLookThrough?.absenceLine ? (
                   <Text
@@ -549,11 +600,32 @@ const styles = StyleSheet.create({
   sectionFollow: {
     marginTop: 16,
   },
+  packetStatementList: {
+    marginTop: 8,
+    gap: 8,
+  },
+  packetStatementChip: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    gap: 10,
+  },
+  packetStatementIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
   packetStatement: {
+    flex: 1,
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '700',
     lineHeight: 22,
-    marginTop: 6,
   },
   detail: {
     gap: 12,
