@@ -65,6 +65,11 @@ export interface ShareOptions {
    * rendered S25 list. Required when item is `additives` or `additive`.
    */
   additiveShare?: import('./additivesShareContent').AdditiveSharePayload;
+  /**
+   * Opaque share correlation id placed in HTTPS `ref` (SHARE 2.0).
+   * Not PII; used to connect sender → landing → app open when authorised.
+   */
+  linkAttributionId?: string;
 }
 
 export interface ShareResult {

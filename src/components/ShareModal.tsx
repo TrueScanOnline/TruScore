@@ -26,7 +26,7 @@ import { useTheme } from '../theme';
 import { resultEmeraldTone, resultPresentation, type ResultPillarKey } from '../theme/resultPresentation';
 import { publishedOverallVisualScore } from '../utils/truScorePresentation';
 import { getNutritionShareBurnData } from '../utils/nutritionShareCopy';
-import { buildShareUrl, formatShareLinkLabel } from '../utils/shareUrl';
+import { buildShareUrl, formatShareLinkLabel, type ShareLinkSource } from '../utils/shareUrl';
 import { ShareService } from '../features/sharing/services/ShareService';
 import { ShareContentBuilder } from '../features/sharing/services/ShareContentBuilder';
 import { ShareOptions, SharePlatform, ShareableItem } from '../features/sharing/types';
@@ -50,7 +50,7 @@ import type { AdditiveSharePayload } from '../features/sharing/additivesShareCon
 import {
   appendShareRepresentationRecord,
   buildShareRepresentationRecord,
-  formatAssessmentAsAtLabel,
+  formatCardCreatedOnLabel,
 } from '../features/sharing/shareRepresentationRecord';
 import { newShareSessionId, recordShare2Event } from '../utils/shareFunnelTelemetry';
 
@@ -123,8 +123,10 @@ export default function ShareModal({
   const [sharing, setSharing] = useState(false);
   const [selectedPlatform, setSelectedPlatform] = useState<SharePlatform | null>(null);
   const [customMessage, setCustomMessage] = useState('');
-  const shareSessionIdRef = useRef<string>(newShareSessionId());
-  const assessmentAsAtLabel = useMemo(() => formatAssessmentAsAtLabel(), []);
+  const [shareSessionId, setShareSessionId] = useState(() => newShareSessionId());
+  const shareSessionIdRef = useRef(shareSessionId);
+  shareSessionIdRef.current = shareSessionId;
+  const cardCreatedOnLabel = useMemo(() => formatCardCreatedOnLabel(), [shareSessionId]);
   const storyCardRef = useRef<View>(null);
   const imageSettleRef = useRef<ShareImageGate | null>(null);
   const shareVisibleRef = useRef(false);
@@ -158,12 +160,23 @@ export default function ShareModal({
       buildShareUrl(product.barcode, {
         context: shareType,
         source: 'copy',
+        ref: shareSessionId,
         utmSource: 'app',
         utmMedium: 'share',
         utmCampaign: shareType,
       }),
-    [product, shareType]
+    [product, shareType, shareSessionId]
   );
+
+  const buildActionShareUrl = (source: ShareLinkSource) =>
+    buildShareUrl(product.barcode, {
+      context: shareType,
+      source,
+      ref: shareSessionIdRef.current,
+      utmSource: 'app',
+      utmMedium: 'share',
+      utmCampaign: shareType,
+    });
 
   const nutritionBurnData = useMemo(
     () => (shareType === 'nutrition' ? getNutritionShareBurnData(product.nutriments) : null),
@@ -197,10 +210,11 @@ export default function ShareModal({
   useEffect(() => {
     if (!visible) return;
     setCustomMessage((initialCustomMessage ?? '').trim());
-    shareSessionIdRef.current = newShareSessionId();
+    const sid = newShareSessionId();
+    setShareSessionId(sid);
     void recordShare2Event({
       event: 'share_preview_opened',
-      share_id: shareSessionIdRef.current,
+      share_id: sid,
       barcode: product.barcode,
       share_context: shareType,
     });
@@ -218,16 +232,26 @@ export default function ShareModal({
         : publishedScore == null
           ? 'nr'
           : 'rated';
+    const share_url = buildActionShareUrl(
+      args.intent === 'image'
+        ? 'image'
+        : args.intent === 'copy'
+          ? 'copy'
+          : ((args.platform as ShareLinkSource | undefined) || 'native')
+    );
     const record = buildShareRepresentationRecord({
       share_id,
       barcode: product.barcode,
       share_context: shareType,
       publication_status,
       published_overall_score_if_authorised: publishedScore,
-      share_url: copyLinkUrl,
+      share_url,
+      link_attribution_id: share_id,
       payload_kind: args.intent,
       platform_intent: args.platform || args.intent,
       image_bytes_retained: false,
+      generated_asset_sha256: null,
+      application_commit_sha: null,
       generated_asset_variant: args.has_image ? 'default_png' : null,
     });
     await appendShareRepresentationRecord(record);
@@ -294,12 +318,13 @@ export default function ShareModal({
         intent: 'link',
         platform: 'native',
       });
+      const linkUrl = buildActionShareUrl('native');
       const caption = buildReceiverCaption({
         note: customMessage.trim() || undefined,
         productName: productDisplayName,
         section: storyHeading,
         summary: pathSummary,
-        url: copyLinkUrl,
+        url: linkUrl,
         includeSummary: true,
       });
       void recordShare2Event({
@@ -323,7 +348,7 @@ export default function ShareModal({
       const result = await Share.share({
         message: caption,
         title: t('shareModal.shareProductLinkTitle'),
-        url: copyLinkUrl,
+        url: linkUrl,
       });
       const outcome =
         result.action === Share.sharedAction
@@ -475,6 +500,7 @@ export default function ShareModal({
         country: country || undefined,
         publicationSettled,
         additiveShare: additiveShare ?? undefined,
+        linkAttributionId: share_id,
       };
 
       void recordShare2Event({
@@ -668,7 +694,7 @@ export default function ShareModal({
     onImageSettled: markImageSettled,
     additiveShare: isAdditivesContext ? additiveShare : null,
     lineColor: emerald.line,
-    assessmentAsAtLabel,
+    assessmentAsAtLabel: cardCreatedOnLabel,
   };
 
   return (

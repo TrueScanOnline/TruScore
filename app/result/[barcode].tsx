@@ -212,6 +212,7 @@ import { ManualProductData } from '../../src/types/manualProduct';
 import { getProductPageAlertsInsights } from '../../src/utils/productInfoCardVisibility';
 import { crashReporter } from '../../src/utils/crashReporter';
 import { getPrimaryBarcode } from '../../src/utils/barcodeNormalization';
+import { markInboundShareResultLoaded } from '../../src/utils/shareInboundAttribution';
 import { shouldPreserveSettledResultOnLoadMiss } from '../../src/utils/resultPublicationLoadGuard';
 import {
   bumpProductLoadGeneration,
@@ -749,6 +750,12 @@ function ResultScreenContent() {
     setShareModalVisible(false);
     setShareInitialMessage('');
   }, [barcode]);
+
+  useEffect(() => {
+    if (!product) return;
+    if (getPrimaryBarcode(product.barcode) !== getPrimaryBarcode(barcode)) return;
+    void markInboundShareResultLoaded(getPrimaryBarcode(barcode) || barcode);
+  }, [product, barcode]);
 
   useEffect(() => {
     return subscribeEvidenceAdmission((admittedBarcode, snapshot) => {

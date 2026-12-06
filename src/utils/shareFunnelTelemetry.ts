@@ -112,15 +112,9 @@ export function buildShare2Event(input: {
   privacy_class?: Share2PrivacyClass;
 }): Share2FunnelEvent {
   const ts = new Date().toISOString();
-  const dedupe_key = [
-    input.event,
-    input.share_id,
-    input.barcode || '',
-    input.platform || '',
-    input.intent || '',
-    input.outcome || '',
-    ts.slice(0, 16),
-  ].join('|');
+  // Per-event uniqueness: do not collapse legitimate repeats via a minute window.
+  const event_uid = `ev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  const dedupe_key = event_uid;
   return {
     event: input.event,
     event_version: SHARE2_EVENT_SCHEMA_VERSION,

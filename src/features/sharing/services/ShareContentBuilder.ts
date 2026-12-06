@@ -32,6 +32,7 @@ export class ShareContentBuilder {
       context: item,
       source:
         platform && platform !== 'native' && platform !== 'moreApps' ? platform : undefined,
+      ref: options.linkAttributionId,
       utmSource: 'app',
       utmMedium: 'share',
       utmCampaign: item,

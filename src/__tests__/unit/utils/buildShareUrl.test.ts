@@ -50,6 +50,17 @@ describe('buildShareUrl', () => {
     expect(u).toContain('utm_medium=share');
     expect(u).toContain('utm_campaign=recall');
   });
+
+  it('embeds opaque share correlation ref for funnel continuity', () => {
+    delete process.env.EXPO_PUBLIC_SHARE_WEB_ORIGIN;
+    const u = buildShareUrl('9414732208565', {
+      context: 'packetClaims',
+      source: 'copy',
+      ref: 'sh_m1_abc123def456',
+    });
+    expect(u).toContain('ref=sh_m1_abc123def456');
+    expect(u).toContain('ctx=packetClaims');
+  });
 });
 
 describe('parseShareQueryParams', () => {
@@ -60,5 +71,19 @@ describe('parseShareQueryParams', () => {
         src: 'copy',
       })
     ).toEqual({ ctx: 'nutrition', src: 'copy', ref: undefined });
+  });
+
+  it('reads opaque ref for share correlation', () => {
+    expect(
+      parseShareQueryParams({
+        ctx: 'packetClaims',
+        src: 'whatsapp',
+        ref: 'sh_m1_abc123def456',
+      })
+    ).toEqual({
+      ctx: 'packetClaims',
+      src: 'whatsapp',
+      ref: 'sh_m1_abc123def456',
+    });
   });
 });

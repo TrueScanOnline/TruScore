@@ -210,6 +210,7 @@ function RootLayout() {
               ctx: parsed.ctx,
               src: parsed.src,
               ref: parsed.ref,
+              coldStart: true,
             });
           }
         }
@@ -236,6 +237,7 @@ function RootLayout() {
           ctx: parsed.ctx,
           src: parsed.src,
           ref: parsed.ref,
+          coldStart: false,
         });
       }
     });

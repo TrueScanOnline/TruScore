@@ -253,6 +253,18 @@ describe('share landing renderer ignores legacy scores and ctx', () => {
     expectNoPublishedScore(additives);
     expect(additives).toContain('Additives discovery: Coca-Cola Original');
   });
+
+  it('forwards opaque share ref into deep links for funnel correlation', () => {
+    const html = render({
+      query: { ctx: 'packetClaims', ref: 'sh_m1_abc123def456', src: 'whatsapp' },
+    });
+    expectNoPublishedScore(html);
+    expect(html).toContain('truescan://barcode/5449000000996?');
+    expect(html).toContain('ref=sh_m1_abc123def456');
+    expect(html).toContain('ctx=packetClaims');
+    expect(html).toContain('androidIntentPath = "barcode/5449000000996?');
+    expect(html).toContain("'intent://' + androidIntentPath");
+  });
 });
 
 describe('share landing keeps the recipient on the page when Rveel is not installed', () => {

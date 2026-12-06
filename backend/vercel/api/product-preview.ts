@@ -38,14 +38,25 @@ function handleShareEventRoute(req: VercelRequest, res: VercelResponse): void | 
     return res.status(400).json({ error: 'Invalid barcode' });
   }
 
+  // Persistence reality (SHARE 2.0): Hobby serverless logs only.
+  // This is NOT a durable store, database row, or legal archive. 204 means the
+  // request was accepted for logging — not that funnel metrics were retained.
+  // Expanding production persistence requires privacy/retention authorisation.
   // eslint-disable-next-line no-console -- intentional serverless telemetry
   console.log(
     '[share-event]',
     JSON.stringify({
+      schema: body?.schema ?? null,
+      event: body?.event ?? null,
+      share_id: typeof body?.share_id === 'string' ? body.share_id.slice(0, 80) : null,
       barcode,
-      platform: body?.platform,
-      itemType: body?.itemType,
-      t: body?.t,
+      platform: body?.platform ?? null,
+      itemType: body?.itemType ?? null,
+      intent: body?.intent ?? null,
+      outcome: body?.outcome ?? null,
+      limitation: body?.limitation ?? null,
+      t: body?.t ?? null,
+      persistence: 'vercel_function_logs_only',
     })
   );
 

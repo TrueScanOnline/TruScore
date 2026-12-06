@@ -47,7 +47,6 @@ export function renderShareLandingHtml(input: ShareLandingInput): string {
   const appStoreReady = /^\d{6,}$/.test(APP_STORE_ID);
   const appStoreLink = appStoreReady ? `https://apps.apple.com/app/id${APP_STORE_ID}` : '';
   const playStoreLink = 'https://play.google.com/store/apps/details?id=com.truescan.foodscanner';
-  const deepLink = `truescan://barcode/${barcode}`;
   const origin = (input.origin || 'https://truscoreapi.vercel.app').replace(/\/$/, '');
 
   const ctxParam = normalizeShareContext(query.ctx);
@@ -65,6 +64,9 @@ export function renderShareLandingHtml(input: ShareLandingInput): string {
   }
   const canonicalQs = canonicalQuery.toString();
   const canonicalPageUrl = `${origin}/barcode/${barcode}${canonicalQs ? `?${canonicalQs}` : ''}`;
+  // Preserve opaque share correlation (`ref`) into the installed-app deep link.
+  const deepLink = `truescan://barcode/${barcode}${canonicalQs ? `?${canonicalQs}` : ''}`;
+  const androidIntentPath = `barcode/${encodeURIComponent(barcode)}${canonicalQs ? `?${canonicalQs}` : ''}`;
 
   const productNamePlain =
     productData?.product_name || productData?.product_name_en || 'Shared product';
@@ -230,11 +232,13 @@ export function renderShareLandingHtml(input: ShareLandingInput): string {
   <script>
     const barcode = ${JSON.stringify(barcode)};
     const deepLink = ${JSON.stringify(deepLink)};
+    const androidIntentPath = ${JSON.stringify(androidIntentPath)};
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
     const isAndroid = /Android/.test(navigator.userAgent);
     const overlay = document.getElementById('loadingOverlay');
     const openBtn = document.getElementById('openApp');
     let triedAuto = false;
+    const botUa = /bot|crawl|spider|slurp|facebookexternalhit|twitterbot|linkedinbot|embedly|quora|pinterest|redditbot|applebot|discordbot|whatsapp|telegram/i.test(navigator.userAgent || '');
 
     function showOpening() {
       if (!overlay) return;
@@ -257,8 +261,9 @@ export function renderShareLandingHtml(input: ShareLandingInput): string {
       }
       showOpening();
       // The intent names no package and no fallback URL; either makes Chrome open the store when the app is missing.
+      // Path retains ctx/src/ref so share_id correlation survives Open App.
       window.location.href = isAndroid
-        ? 'intent://barcode/' + encodeURIComponent(barcode) + '#Intent;scheme=truescan;end'
+        ? 'intent://' + androidIntentPath + '#Intent;scheme=truescan;end'
         : deepLink;
       setTimeout(function () {
         if (document.hidden) return;
@@ -285,7 +290,8 @@ export function renderShareLandingHtml(input: ShareLandingInput): string {
     }
 
     // Mobile: try the exact product deep link first so installed apps skip the teaser.
-    if ((isIOS || isAndroid) && !triedAuto) {
+    // Skip auto-open for known preview crawlers (not a human landing view).
+    if ((isIOS || isAndroid) && !triedAuto && !botUa) {
       triedAuto = true;
       setTimeout(function () { openInApp(true); }, 350);
     }
