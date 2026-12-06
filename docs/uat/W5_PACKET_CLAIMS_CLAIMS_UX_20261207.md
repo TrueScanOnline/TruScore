@@ -7,16 +7,18 @@
 
 Screenshots: `docs/uat/w5-packet-claims-claims-ux-20261207/`
 
+**Final tip SHA:** `dd19d06a65c4bd4fab884cf247c76b9440d120b5`
+
 | ID | Development | Implementation | Emulator | Tests | Commit |
 |---|---|---|---|---|---|
-| PC-01 | Packet Claims card visual redesign | DONE | PASS | PASS | see git log |
-| PC-02 | Packet Claims Add/Change modal redesign | DONE | PASS | PASS | see git log |
-| PC-03 | Change form: no Camera/Gallery; Update information > | DONE | PASS | PASS | see git log |
-| PC-04 | Post-admission refresh and confetti | VERIFY existing | NOT TESTED live mutation | PASS celebration gate | n/a (no scoring change) |
+| PC-01 | Packet Claims card visual redesign | DONE | PASS | PASS | `a9e1817` |
+| PC-02 | Packet Claims Add/Change modal redesign | DONE | PASS | PASS | `f14f970` |
+| PC-03 | Change form: no Camera/Gallery; Update information > | DONE | PASS | PASS | `f14f970` |
+| PC-04 | Post-admission refresh and confetti | VERIFY existing | NOT TESTED live mutation | PASS celebration gate | n/a |
 | CL-01 | Claims score / Rateability regression | VERIFY | PASS 15/25 | PASS | n/a |
-| CL-02 | Claims pillar modal visual redesign | DONE | PASS | PASS | see git log |
+| CL-02 | Claims pillar modal visual redesign | DONE | PASS | PASS | `36aedde` |
 | CL-03 | Claims NR Add / no-claims journeys | VERIFY locked | N/A on Barker’s Rated | PASS eligibility suites | n/a |
-| QA-01 | Automated + emulator acceptance | DONE | PASS presentation | PASS focused regression | tip SHA |
+| QA-01 | Automated + emulator acceptance | DONE | PASS presentation | PASS focused regression | `dd19d06` |
 
 ## PC-01 — Packet Claims card
 
