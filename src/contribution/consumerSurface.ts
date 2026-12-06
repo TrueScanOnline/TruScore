@@ -16,6 +16,14 @@ export const CHANGE_NUTRITION = 'Change nutrition';
 export const CHANGE_INGREDIENTS = 'Change ingredients';
 export const CHANGE_PACKET_INFORMATION = 'Change packet information';
 export const ADD_PACKET_INFORMATION = 'Add packet information';
+/** Packet Claims pencil choice modal — Add action. */
+export const PACKET_CLAIMS_CHOICE_ADD = 'Add packet claims';
+/** Packet Claims pencil choice modal — Change action. */
+export const PACKET_CLAIMS_CHOICE_CHANGE = 'Change existing packet claims';
+export const PACKET_CLAIMS_CHOICE_SUPPORT =
+  'Add information from the packet, or correct information already shown.';
+/** Change journey primary action after Review & Confirm. */
+export const PACKET_CLAIMS_UPDATE_ACTION = 'Update information >';
 export const CHANGE_PRODUCT_ORIGINS = 'Change product origins';
 export const ADD_PRODUCT_ORIGINS = 'Add product origins';
 

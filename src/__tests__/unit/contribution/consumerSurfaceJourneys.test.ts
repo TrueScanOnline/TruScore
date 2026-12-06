@@ -12,6 +12,9 @@ import {
   CHANGE_NUTRITION,
   CHANGE_PACKET_INFORMATION,
   CHANGE_PRODUCT_ORIGINS,
+  PACKET_CLAIMS_CHOICE_ADD,
+  PACKET_CLAIMS_CHOICE_CHANGE,
+  PACKET_CLAIMS_UPDATE_ACTION,
   ceasedOriginsRemovedFromForm,
   originChangeLine,
   originRemovalClosesWithoutReplacement,
@@ -179,10 +182,17 @@ describe('consumer surface journeys', () => {
     const modal = fs.readFileSync(path.join(REPO, 'src/components/PacketContributionModal.tsx'), 'utf8');
     expect(result).toContain(CHANGE_NUTRITION);
     expect(result).toContain(CHANGE_INGREDIENTS);
-    expect(result).toContain(CHANGE_PACKET_INFORMATION);
-    expect(result).toContain(ADD_PACKET_INFORMATION);
+    expect(result).toContain('PACKET_CLAIMS_CHOICE_ADD');
+    expect(result).toContain('PACKET_CLAIMS_CHOICE_CHANGE');
     expect(result).toContain(CHANGE_PRODUCT_ORIGINS);
     expect(result).toContain(ADD_PRODUCT_ORIGINS);
+    expect(PACKET_CLAIMS_CHOICE_ADD).toBe('Add packet claims');
+    expect(PACKET_CLAIMS_CHOICE_CHANGE).toBe('Change existing packet claims');
+    expect(CHANGE_PACKET_INFORMATION).toBe('Change packet information');
+    expect(ADD_PACKET_INFORMATION).toBe('Add packet information');
+    expect(PACKET_CLAIMS_UPDATE_ACTION).toBe('Update information >');
+    expect(modal).toContain('PACKET_CLAIMS_UPDATE_ACTION');
+    expect(modal).toContain('packetMvpHidesPhotoCapture');
     expect(result).not.toContain('Correct nutrition');
     expect(result).not.toContain('Correct ingredients');
     expect(result).not.toContain('Correct product origins');

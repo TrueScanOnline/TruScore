@@ -56,6 +56,7 @@ import {
   originChangeLine,
   originRowsForJourney,
   packetRowVisible,
+  PACKET_CLAIMS_UPDATE_ACTION,
   type ContributionSurfaceMode,
 } from '../contribution/consumerSurface';
 import { countryFlagEmoji } from '../utils/countryFlagEmoji';
@@ -227,6 +228,14 @@ const JOURNEY: Record<
 
 function packetInformationContext(context: ContributionEntryContext): boolean {
   return context === 'packetClaims' || context === 'certifications';
+}
+
+/** MVP Packet Claims add/change: structured wording only. Absence still uses a pack photo. */
+function packetMvpHidesPhotoCapture(
+  context: ContributionEntryContext,
+  intent: string | null | undefined
+): boolean {
+  return packetInformationContext(context) && intent !== 'packet_absence';
 }
 
 function contributionSurface(context: ContributionEntryContext): string {
@@ -515,7 +524,12 @@ export default function PacketContributionModal({
       ),
     [session, displayedPreviews]
   );
-  const showReadPhotos = producer.kind !== 'abstaining' && targeted.length > 0;
+  const hidePacketPhotos = packetMvpHidesPhotoCapture(activeContext, entryIntent);
+  const showReadPhotos = !hidePacketPhotos && producer.kind !== 'abstaining' && targeted.length > 0;
+  const primaryActionLabel =
+    packetInformationContext(activeContext) && surfaceMode === 'change'
+      ? PACKET_CLAIMS_UPDATE_ACTION
+      : JOURNEY[activeContext].submit;
   const packetSuggestions = useMemo(() => searchDiscoveryCatalogue(packetQuery), [packetQuery]);
   const proposals = useMemo(() => {
     if (producer.kind === 'abstaining' || !session) return [];
@@ -1239,11 +1253,15 @@ export default function PacketContributionModal({
               {surfaceMode === 'change' ? 'Change' : 'Add'} · barcode {barcode}
             </Text>
             <Text style={{ color: muted, fontSize: 13, marginTop: 2 }}>
-              {phase === 'capture'
-                ? 'Step 1 of 3 · Evidence'
-                : phase === 'entry'
-                  ? 'Step 2 of 3 · Enter details'
-                  : 'Step 3 of 3 · Review and confirm'}
+              {hidePacketPhotos
+                ? phase === 'review'
+                  ? 'Step 2 of 2 · Review and confirm'
+                  : 'Step 1 of 2 · Enter details'
+                : phase === 'capture'
+                  ? 'Step 1 of 3 · Evidence'
+                  : phase === 'entry'
+                    ? 'Step 2 of 3 · Enter details'
+                    : 'Step 3 of 3 · Review and confirm'}
             </Text>
           </View>
           <TouchableOpacity
@@ -1848,42 +1866,46 @@ export default function PacketContributionModal({
                     </Text>
                   </View>
                 ) : null}
-                <View style={styles.row}>
-                  <TouchableOpacity onPress={captureCamera} style={filledButton} accessibilityRole="button" accessibilityLabel="Camera">
-                    <Text style={styles.buttonText}>Camera</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={captureGallery} style={filledButton} accessibilityRole="button" accessibilityLabel="Gallery">
-                    <Text style={styles.buttonText}>Gallery</Text>
-                  </TouchableOpacity>
-                </View>
-                {permissionNotice ? <Text style={{ color: ink }}>{permissionNotice}</Text> : null}
-                {targeted.filter((asset) => asset.imagePhase !== 'parked_after_interrupted_resume' && evidenceImageStatus(asset)).map((asset) => (
-                  <Text key={asset.assetId} style={{ color: ink }}>{evidenceImageStatus(asset)}</Text>
-                ))}
-                {needsAttention.map((asset) => (
-                  <View key={`packet-attention-${asset.assetId}`}>
-                    <Text style={{ color: ink }}>{evidenceImageStatus(asset)}</Text>
-                    <TouchableOpacity onPress={() => void retryPhoto(asset.assetId)} style={filledButton} accessibilityRole="button">
-                      <Text style={styles.buttonText}>Retry photo</Text>
-                    </TouchableOpacity>
-                  </View>
-                ))}
-                {submissionAttention.map((item) => (
-                  <View key={item.idempotencyKey}>
-                    <Text style={{ color: ink }}>This send needs attention.</Text>
-                    <TouchableOpacity onPress={() => void retrySubmission(item.idempotencyKey)} style={filledButton} accessibilityRole="button">
-                      <Text style={styles.buttonText}>Retry send</Text>
-                    </TouchableOpacity>
-                  </View>
-                ))}
-                {displayedPreviews.map((preview) => (
-                  <View key={preview.tempKey} style={styles.previewRow}>
-                    <Image source={{ uri: preview.uri }} style={styles.thumb} accessibilityLabel="Packet photo" />
-                    <TouchableOpacity onPress={() => retake(preview)} accessibilityRole="button" accessibilityLabel="Remove photo">
-                      <Text style={{ color: action }}>Remove</Text>
-                    </TouchableOpacity>
-                  </View>
-                ))}
+                {!hidePacketPhotos ? (
+                  <>
+                    <View style={styles.row}>
+                      <TouchableOpacity onPress={captureCamera} style={filledButton} accessibilityRole="button" accessibilityLabel="Camera">
+                        <Text style={styles.buttonText}>Camera</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={captureGallery} style={filledButton} accessibilityRole="button" accessibilityLabel="Gallery">
+                        <Text style={styles.buttonText}>Gallery</Text>
+                      </TouchableOpacity>
+                    </View>
+                    {permissionNotice ? <Text style={{ color: ink }}>{permissionNotice}</Text> : null}
+                    {targeted.filter((asset) => asset.imagePhase !== 'parked_after_interrupted_resume' && evidenceImageStatus(asset)).map((asset) => (
+                      <Text key={asset.assetId} style={{ color: ink }}>{evidenceImageStatus(asset)}</Text>
+                    ))}
+                    {needsAttention.map((asset) => (
+                      <View key={`packet-attention-${asset.assetId}`}>
+                        <Text style={{ color: ink }}>{evidenceImageStatus(asset)}</Text>
+                        <TouchableOpacity onPress={() => void retryPhoto(asset.assetId)} style={filledButton} accessibilityRole="button">
+                          <Text style={styles.buttonText}>Retry photo</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                    {submissionAttention.map((item) => (
+                      <View key={item.idempotencyKey}>
+                        <Text style={{ color: ink }}>This send needs attention.</Text>
+                        <TouchableOpacity onPress={() => void retrySubmission(item.idempotencyKey)} style={filledButton} accessibilityRole="button">
+                          <Text style={styles.buttonText}>Retry send</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                    {displayedPreviews.map((preview) => (
+                      <View key={preview.tempKey} style={styles.previewRow}>
+                        <Image source={{ uri: preview.uri }} style={styles.thumb} accessibilityLabel="Packet photo" />
+                        <TouchableOpacity onPress={() => retake(preview)} accessibilityRole="button" accessibilityLabel="Remove photo">
+                          <Text style={{ color: action }}>Remove</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                  </>
+                ) : null}
                 {pending.map((row) => {
                   const claimLabel = row.canonicalName || row.literalWording;
                   return (
@@ -2010,7 +2032,7 @@ export default function PacketContributionModal({
                     <TouchableOpacity key={proposal.id} onPress={() => addLiteralWording(proposal.text, 'machine_proposal', proposal.id)} accessibilityRole="button">
                       <Text style={{ color: action }}>{PACKET_REVIEW_YES} {proposal.text}</Text>
                     </TouchableOpacity>
-                  ) : proposal.resolution?.kind === 'closer_photo' ? (
+                  ) : proposal.resolution?.kind === 'closer_photo' && !hidePacketPhotos ? (
                     <View key={proposal.id}>
                       <Text style={{ color: ink }}>{CLOSER_PHOTO_TITLE}</Text>
                       <Text style={{ color: ink }}>{CLOSER_PHOTO_BODY}</Text>
@@ -2038,8 +2060,13 @@ export default function PacketContributionModal({
                 <Text style={{ color: ink }}>{partialNotice}</Text>
               </View>
             ) : null}
-            <TouchableOpacity onPress={submit} style={filledButton} accessibilityRole="button">
-              <Text style={styles.buttonText}>{journey.submit}</Text>
+            <TouchableOpacity
+              onPress={submit}
+              style={filledButton}
+              accessibilityRole="button"
+              accessibilityLabel={primaryActionLabel}
+            >
+              <Text style={styles.buttonText}>{primaryActionLabel}</Text>
             </TouchableOpacity>
           </View>
         ) : null}

@@ -170,7 +170,12 @@ import {
   nutritionPrefillFromSource,
   originDraftsFromGovernedFacts,
 } from '../../src/contribution/governedDisplayProjection';
-import { packetInformationJourneySeed } from '../../src/contribution/consumerSurface';
+import {
+  packetInformationJourneySeed,
+  PACKET_CLAIMS_CHOICE_ADD,
+  PACKET_CLAIMS_CHOICE_CHANGE,
+  PACKET_CLAIMS_CHOICE_SUPPORT,
+} from '../../src/contribution/consumerSurface';
 import {
   ADD_OR_CORRECT_INFORMATION,
   PRODUCT_INFORMATION_MENU_INSTRUCTION,
@@ -3029,6 +3034,9 @@ function ResultScreenContent() {
                   <View style={[styles.packetClaimsPanel, { backgroundColor: emerald.chevronCircle }]}>
                     <PacketClaimsFittedLabels
                       color={emerald.ink}
+                      chipBackground={darkMode ? 'rgba(255,255,255,0.06)' : '#FFFFFF'}
+                      chipBorder={emerald.line}
+                      iconColor={emerald.action}
                       rows={[
                         ...(showGroupHeadings
                           ? [{ key: 'certifications-heading', kind: 'heading' as const, text: 'Certifications', color: emerald.muted }]
@@ -3523,24 +3531,101 @@ function ResultScreenContent() {
             ) : null}
             {contributionChoice === 'packet' ? (
               <>
-                <TouchableOpacity
-                  onPress={() => {
-                    if (!freshVoluntaryOffer().some((row) => row.key === 'change-packet')) return;
-                    openContribution('packetClaims', 'change', true);
-                  }}
-                  accessibilityRole="button"
-                >
-                  <Text style={{ color: colors.text, fontSize: 18 }}>Change packet information</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => {
-                    if (!freshVoluntaryOffer().some((row) => row.key === 'add-packet')) return;
-                    openContribution('packetClaims', 'add', true);
-                  }}
-                  accessibilityRole="button"
-                >
-                  <Text style={{ color: colors.text, fontSize: 18 }}>Add packet information</Text>
-                </TouchableOpacity>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                  <Text style={{ color: emerald.ink, fontSize: 20, fontWeight: '700', flex: 1 }}>
+                    {PACKET_CLAIMS_CARD_TITLE}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => {
+                      setProductInformationExpandedCategory(null);
+                      setContributionChoice(null);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Close"
+                    style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    <Ionicons name="close" size={24} color={emerald.ink} />
+                  </TouchableOpacity>
+                </View>
+                <Text style={{ color: colors.textSecondary, fontSize: 15, lineHeight: 21 }}>
+                  {PACKET_CLAIMS_CHOICE_SUPPORT}
+                </Text>
+                {voluntaryOffer.some((row) => row.key === 'add-packet') ? (
+                  <TouchableOpacity
+                    onPress={() => {
+                      if (!freshVoluntaryOffer().some((row) => row.key === 'add-packet')) return;
+                      openContribution('packetClaims', 'add', true);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={PACKET_CLAIMS_CHOICE_ADD}
+                    style={{
+                      minHeight: 64,
+                      borderRadius: 16,
+                      borderWidth: StyleSheet.hairlineWidth,
+                      borderColor: emerald.line,
+                      backgroundColor: darkMode ? 'rgba(255,255,255,0.04)' : 'rgba(16,28,54,0.03)',
+                      paddingHorizontal: 14,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 12,
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: 20,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: emerald.chevronCircle,
+                      }}
+                    >
+                      <Ionicons name="add-circle-outline" size={22} color={emerald.action} />
+                    </View>
+                    <Text style={{ color: emerald.ink, fontSize: 17, fontWeight: '700', flex: 1 }}>
+                      {PACKET_CLAIMS_CHOICE_ADD}
+                    </Text>
+                    <Ionicons name="chevron-forward" size={20} color={emerald.action} />
+                  </TouchableOpacity>
+                ) : null}
+                {voluntaryOffer.some((row) => row.key === 'change-packet') ? (
+                  <TouchableOpacity
+                    onPress={() => {
+                      if (!freshVoluntaryOffer().some((row) => row.key === 'change-packet')) return;
+                      openContribution('packetClaims', 'change', true);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={PACKET_CLAIMS_CHOICE_CHANGE}
+                    style={{
+                      minHeight: 64,
+                      borderRadius: 16,
+                      borderWidth: StyleSheet.hairlineWidth,
+                      borderColor: emerald.line,
+                      backgroundColor: darkMode ? 'rgba(255,255,255,0.04)' : 'rgba(16,28,54,0.03)',
+                      paddingHorizontal: 14,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 12,
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: 20,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: emerald.chevronCircle,
+                      }}
+                    >
+                      <Ionicons name="create-outline" size={22} color={emerald.action} />
+                    </View>
+                    <Text style={{ color: emerald.ink, fontSize: 17, fontWeight: '700', flex: 1 }}>
+                      {PACKET_CLAIMS_CHOICE_CHANGE}
+                    </Text>
+                    <Ionicons name="chevron-forward" size={20} color={emerald.action} />
+                  </TouchableOpacity>
+                ) : null}
               </>
             ) : null}
             {contributionChoice === 'origins' ? (

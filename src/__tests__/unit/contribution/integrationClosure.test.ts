@@ -255,8 +255,8 @@ describe('functional-to-consumer integration closure', () => {
     const result = fs.readFileSync(path.join(REPO, 'app/result/[barcode].tsx'), 'utf8');
     const modal = fs.readFileSync(path.join(REPO, 'src/components/PacketContributionModal.tsx'), 'utf8');
     expect(result).toContain('PACKET_INFORMATION_ADD');
-    expect(result).toContain('Change packet information');
-    expect(result).toContain('Add packet information');
+    expect(result).toContain('PACKET_CLAIMS_CHOICE_ADD');
+    expect(result).toContain('PACKET_CLAIMS_CHOICE_CHANGE');
     expect(result).not.toContain('Correct packet claims or certifications');
     expect(result).not.toContain('Add certifications');
     expect(result).not.toContain('Lane A');
