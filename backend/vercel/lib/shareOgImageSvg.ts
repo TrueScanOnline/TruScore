@@ -59,7 +59,11 @@ export function buildShareOgImageSvg(input: {
   const brandEsc = brand ? escapeHtmlText(brand) : '';
   const contextEsc = escapeHtmlText(context);
   const img = input.productImageUrl?.trim();
-  const imgSafe = img && /^https:\/\//i.test(img) ? escapeHtmlAttr(img) : '';
+  // Only allow https or already-sanitised data URIs (never arbitrary schemes).
+  const imgSafe =
+    img && (/^https:\/\//i.test(img) || /^data:image\/(png|jpe?g|webp);base64,/i.test(img))
+      ? escapeHtmlAttr(img)
+      : '';
 
   const photoBlock = imgSafe
     ? `<image href="${imgSafe}" x="72" y="168" width="320" height="320" preserveAspectRatio="xMidYMid meet" />`

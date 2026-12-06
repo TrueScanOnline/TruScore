@@ -1,15 +1,12 @@
 /**
- * Branded public OG/share preview image (SVG).
+ * Branded public OG/share preview image (JPEG raster).
  * Route: /api/share-og-image?barcode=&ctx=
+ * SVG is an internal render source only — public response is image/jpeg.
  */
 
 import { VercelRequest, VercelResponse } from '@vercel/node';
-import {
-  SHARE_OG_HEIGHT,
-  SHARE_OG_WIDTH,
-  assertOgSvgPublicSafe,
-  buildShareOgImageSvg,
-} from '../lib/shareOgImageSvg';
+import { SHARE_OG_HEIGHT, SHARE_OG_WIDTH } from '../lib/shareOgImageSvg';
+import { renderShareOgJpeg } from '../lib/shareOgRaster';
 import { absoluteImageUrl, normalizeShareContext, pickQueryString } from '../lib/shareLandingMeta';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -52,7 +49,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         image_url?: string;
         trust_score?: unknown;
       };
-      // Public contract: ignore any score fields even if a buggy payload includes them.
       void data.trust_score;
       productName = data.product_name || data.product_name_en || null;
       brand = data.brands ? String(data.brands).split(',')[0].trim() : null;
@@ -62,21 +58,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     console.error('[share-og-image] preview fetch failed', error);
   }
 
-  const svg = buildShareOgImageSvg({
-    barcode,
-    productName,
-    brand,
-    productImageUrl,
-    ctx,
-  });
-  assertOgSvgPublicSafe(svg);
+  try {
+    const raster = await renderShareOgJpeg({
+      barcode,
+      productName,
+      brand,
+      productImageUrl,
+      ctx,
+    });
 
-  // Cache by barcode+ctx only — attribution params must not fork public visuals.
-  res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=600');
-  res.setHeader('X-Rveel-Og-Width', String(SHARE_OG_WIDTH));
-  res.setHeader('X-Rveel-Og-Height', String(SHARE_OG_HEIGHT));
-  res.setHeader('X-Rveel-Publication', 'public_teaser_only');
-  if (req.method === 'HEAD') return res.status(200).end();
-  return res.status(200).send(svg);
+    res.setHeader('Content-Type', raster.mime);
+    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=600');
+    res.setHeader('X-Rveel-Og-Width', String(raster.width));
+    res.setHeader('X-Rveel-Og-Height', String(raster.height));
+    res.setHeader('X-Rveel-Publication', 'public_teaser_only');
+    res.setHeader('Content-Length', String(raster.bytes.length));
+    if (req.method === 'HEAD') return res.status(200).end();
+    return res.status(200).send(raster.bytes);
+  } catch (error) {
+    console.error('[share-og-image] raster failed', error);
+    return res.status(500).json({ error: 'Preview image unavailable' });
+  }
 }
+
+// Keep constants referenced for deploy-time clarity
+void SHARE_OG_WIDTH;
+void SHARE_OG_HEIGHT;

@@ -49,14 +49,14 @@ describe('SH-07 share presentation model', () => {
   });
 });
 
-describe('SH-08 public OG SVG', () => {
+describe('SH-08 public OG SVG source', () => {
   it('renders branded public-safe SVG without scores', () => {
     const svg = buildShareOgImageSvg({
       barcode: '9414732208565',
       productName: "Barker's THREE BERRY jam",
       brand: 'ANATHOTH FARM',
       ctx: 'packetClaims',
-      productImageUrl: 'https://images.openfoodfacts.org/images/products/x.jpg',
+      productImageUrl: 'data:image/png;base64,iVBORw0KGgo=',
     });
     expect(svg).toContain('width="1200"');
     expect(svg).toContain('height="630"');
@@ -70,4 +70,26 @@ describe('SH-08 public OG SVG', () => {
   it('rejects accidental score bands in OG SVG', () => {
     expect(() => assertOgSvgPublicSafe('<svg>Excellent 80/100</svg>')).toThrow(/must not publish/);
   });
+});
+
+describe('SH-08 public OG JPEG raster', () => {
+  it('returns real JPEG magic bytes at 1200x630', async () => {
+    // Lazy require so unit tests do not fail when sharp is only in backend/vercel.
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { renderShareOgJpeg } = require('../../../../../backend/vercel/lib/shareOgRaster');
+    const out = await renderShareOgJpeg({
+      barcode: '9414732208565',
+      productName: "Barker's THREE BERRY jam",
+      brand: 'ANATHOTH FARM',
+      ctx: 'packetClaims',
+      productImageUrl: null,
+    });
+    expect(out.mime).toBe('image/jpeg');
+    expect(out.width).toBe(1200);
+    expect(out.height).toBe(630);
+    expect(out.bytes[0]).toBe(0xff);
+    expect(out.bytes[1]).toBe(0xd8);
+    expect(out.bytes.length).toBeGreaterThan(2000);
+    expect(out.bytes.length).toBeLessThan(900_000);
+  }, 20000);
 });

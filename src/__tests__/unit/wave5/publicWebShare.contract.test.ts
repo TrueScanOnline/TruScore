@@ -272,6 +272,7 @@ describe('share landing renderer ignores legacy scores and ctx', () => {
     });
     expectNoPublishedScore(html);
     expect(html).toContain('/api/share-og-image?barcode=5449000000996');
+    expect(html).toContain('og:image:type" content="image/jpeg"');
     expect(html).toContain('og:image:width" content="1200"');
     expect(html).toContain('og:image:height" content="630"');
     // Stable canonical for cache: ctx only, not ref/src.

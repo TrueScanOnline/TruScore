@@ -46,7 +46,11 @@
                       "api/product-preview.ts":  {
                                                      "maxDuration":  60,
                                                      "memory":  1024
-                                                 }
+                                                 },
+                      "api/share-og-image.ts":  {
+                                                   "maxDuration":  30,
+                                                   "memory":  1024
+                                               }
                   },
     "rewrites":  [
                      {
