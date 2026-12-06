@@ -9,7 +9,7 @@
 
 | Item | Required answer |
 |---|---|
-| Source | `5c39c61a8ce98480940ade8cdd7387fd1bfce5b4` (post-closure evidence commit may tip ahead) |
+| Source | `bda2cbc97ce02cda76cd82279afb85bc35a2420a` |
 | Vercel | `dpl_8j2xSh9DMPnjRo74Bgtykuc82bvF` |
 | OG preview | **PASS** — live `image/png`, magic `89 50 4E 47`, 1200×630, ~162 KB, `Cache-Control: public, max-age=300`, `X-Rveel-Publication: public_teaser_only` |
 | Sender images | **PASS** — Standard/Square/Feed/Story controls; Overall Score + Packet Claims cards show brand, product photo, barcode, Card created on 7 Dec 2026, correct context headers |
