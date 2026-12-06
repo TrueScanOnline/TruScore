@@ -9,13 +9,13 @@ Doctrine: GREEN presentation / landing / telemetry honesty. Scoring, Rateability
 
 | ID | Workstream | Architecture | Legal | Status | Commit |
 |---|---|---|---|---|---|
-| SH-00 | Tracking docs + baseline lock | GREEN | Low | IMPLEMENTED | (pack) |
-| SH-01 | Sender Share experience | GREEN | Low | TESTED (unit) / device QA pending | TBD |
-| SH-02 | Vercel recipient landing | GREEN (score withhold preserved) | Medium | TESTED (unit) / deploy pending | TBD |
-| SH-03 | Installed-app open + install continuity | AMBER (signed builds) | Low | BLOCKED signed proof — see DEEPLINK doc | docs |
-| SH-04 | Share representation record + legal controls | AMBER (local records; private archive later) | High | IMPLEMENTED schema (local) | TBD |
-| SH-05 | Honest funnel telemetry | AMBER (analytics retention) | Medium | IMPLEMENTED events (local + optional POST) | TBD |
-| SH-06 | Image-first social enhancements | AMBER (SDKs) | Medium | PARTIAL honest matrix; no new SDKs | matrix |
+| SH-00 | Tracking docs + baseline lock | GREEN | Low | IMPLEMENTED | `416884c` |
+| SH-01 | Sender Share experience | GREEN | Low | TESTED (unit) / device QA pending | `55c9455` |
+| SH-02 | Vercel recipient landing | GREEN (score withhold preserved) | Medium | TESTED (unit) / deploy pending | `25440a2` |
+| SH-03 | Installed-app open + install continuity | AMBER (signed builds) | Low | BLOCKED signed proof — see DEEPLINK doc | docs in `416884c` |
+| SH-04 | Share representation record + legal controls | AMBER (local records; private archive later) | High | IMPLEMENTED schema (local) | `5b96ccb` |
+| SH-05 | Honest funnel telemetry | AMBER (analytics retention) | Medium | IMPLEMENTED events (local + optional POST) | `5b96ccb` |
+| SH-06 | Image-first social enhancements | AMBER (SDKs) | Medium | PARTIAL honest matrix; no new SDKs | matrix in `416884c` |
 
 Linked docs:
 
