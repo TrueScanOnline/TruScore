@@ -1,0 +1,4 @@
+﻿deploy_id=dpl_BfkhEMz4qwunSkATL2cR6Ms5XeXz
+alias=https://truscoreapi.vercel.app
+rollback=dpl_5d2j1Z7zUPCXQW2Ggqmioq2aQuXe
+source=739698b
