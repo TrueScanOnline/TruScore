@@ -1,0 +1,28 @@
+﻿SHARE2-CANDIDATE-20261207 — Vercel deploy record
+Date: 2026-12-07
+
+Rollback (prior Ready Production before SHARE2 landing pass):
+  url=https://truscoreapi-mkhkl9y7d-leightons-projects-d328c774.vercel.app
+  note=previous production alias target before SHARE 2.0 landing deploys
+
+Interim deploy (landing HTML only; product-preview broke without sync):
+  id=dpl_Ce2i9wmwmvicy8QteNqSZaNWn6Zi
+  url=https://truscoreapi-dw67hmveh-leightons-projects-d328c774.vercel.app
+
+Accepted production deploy (sync-truescan-src + SHARE landing):
+  id=dpl_5d2j1Z7zUPCXQW2Ggqmioq2aQuXe
+  url=https://truscoreapi-cj1htzscb-leightons-projects-d328c774.vercel.app
+  alias=https://truscoreapi.vercel.app
+  source_commit=95f43a5 (SHARE integrity/correlation + prior SHARE2 commits on branch)
+
+Verified URLs:
+  https://truscoreapi.vercel.app/barcode/9414732208565?ctx=packetClaims
+  https://truscoreapi.vercel.app/barcode/9414732208565?ctx=truScore
+  https://truscoreapi.vercel.app/barcode/9414732208565?ctx=highlights
+  https://truscoreapi.vercel.app/barcode/9414732208565?ctx=additives
+
+Notes:
+  - trust_score / breakdown remain JSON null on /api/product-preview
+  - APP_STORE_ID env unset in this project → "Coming to the App Store" (honest)
+  - Google Play CTA present
+  - No automatic Play Store redirect from Open App script

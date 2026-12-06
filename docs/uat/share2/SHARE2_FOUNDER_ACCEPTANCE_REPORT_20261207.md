@@ -1,93 +1,67 @@
 # SHARE 2.0 — Founder Acceptance Report
 
-**Date:** 2026-12-07  
+**Release ID:** `SHARE2-CANDIDATE-20261207`  
 **Branch:** `feat/w5-share2-viral-growth-20261207`  
-**Rollback SHA:** `c9c1612d4ed410fb22ca14c6200fdcb433edd0a0`
+**Rollback SHA:** `c9c1612d4ed410fb22ca14c6200fdcb433edd0a0`  
+**Key integrity/correlation commit:** `95f43a5`  
+**Branch tip:** resolve with `git rev-parse origin/feat/w5-share2-viral-growth-20261207` (tip is not re-pinned in docs after every commit)
 
-## 1. Final branch and SHA
+## 1. Final source
 
-- Branch: `feat/w5-share2-viral-growth-20261207`
-- Tip: `8e687aa55160fe36a5704eb49816ea787acf1158`
-- Workstream SHAs: SH-00 `416884c` · SH-01 `55c9455` · SH-02 `25440a2` · SH-04/05 `5b96ccb` · tracker `8e687aa`
-- Remote: pushed to `origin/feat/w5-share2-viral-growth-20261207` (no force-push)
+Use release ID `SHARE2-CANDIDATE-20261207` on branch `feat/w5-share2-viral-growth-20261207`. Implementation checkpoint `95f43a5` plus subsequent evidence/docs commits on the same branch.
 
-## 2. SH-01 … SH-06 status
+## 2. SH-01 sender / device
 
-| ID | Status | Notes |
-|---|---|---|
-| SH-01 | TESTED (unit) | Link-first modal; honest platform split; curiosity caption |
-| SH-02 | TESTED (unit) | Why-Rveel + stale note; ctx allow-list; **scores still withheld** |
-| SH-03 | BLOCKED for ACCEPTED | Config present; signed Android/iOS proof outstanding |
-| SH-04 | IMPLEMENTED (local) | Representation schema; as-at label; bytes not retained |
-| SH-05 | IMPLEMENTED | Honest funnel events; clipboard ≠ delivery |
-| SH-06 | PARTIAL | Matrix honesty; **no new social SDKs** |
+**RESULT: TESTED / ACCEPTABLE for UI on Expo Go emulator**
 
-## 3. Before / after sender UI
+Barker's `9414732208565`: link-first CTAs, platform split, Card created on, recipient expectation, published 60/100 in settled summary. Screenshots under `docs/uat/share2/evidence/`. Third-party receive destinations **NOT TESTED**.
 
-**Before:** Equal platform tiles; weaker link-primary hierarchy; clipboard risk.  
-**After:** Primary **Share product link**, secondary **Share card image**, **Copy product link**; recipient expectation banner; link vs image destination sections.
+## 3. SH-02 Vercel
 
-Device screenshots: attach under `docs/uat/share2/evidence/` when captured on emulator.
+**RESULT: DEPLOYED + VERIFIED**
 
-## 4. Platform-specific payloads
+- Production deployment ID: `dpl_5d2j1Z7zUPCXQW2Ggqmioq2aQuXe`
+- Alias: `https://truscoreapi.vercel.app`
+- Rollback: `https://truscoreapi-mkhkl9y7d-leightons-projects-d328c774.vercel.app`
+- packetClaims / truScore / highlights / additives: Barker's identity, Why Rveel, stale-image note, scores withheld (`trust_score: null`)
+- App Store CTA: “Coming…” (`APP_STORE_ID` unset — honest)
+- Play Store CTA present; no silent store redirect from Open App
 
-| Path | Payload |
-|---|---|
-| Share product link / WhatsApp / SMS / native | Caption + HTTPS URL in message |
-| Copy product link | Sender clipboard only (toast honesty) |
-| Share card image / IG / Snap / TikTok | PNG; link not guaranteed |
+## 4. SH-03 signed deep links
 
-## 5. Vercel webpage
+**Android App Links: VERIFIED** on emulator install of `com.truescan.foodscanner` (domain verified; HTTPS open → Barker's Result).  
+**iOS/TestFlight: NOT TESTED** (external).  
+**Deferred install continuity: UNSUPPORTED**.  
+SHARE2 UI on signed APK not claimed; Expo Go used for SH-01 UI only.
 
-Code updated in repo. Production host still needs a controlled Vercel redeploy of landing libs. Unit contract proves no scores for all allow-listed ctx including packetClaims/highlights/additives.
+## 5. SH-04 legal record
 
-## 6. Signed deep-link results
+Local `share2.representation.v1` with explicit nulls for image SHA, evidence snapshot, revisions, governed publication, app SHA, backend deploy. `image_bytes_retained=false`. AsyncStorage ring ≠ legal archive. Private archive design only: `SHARE2_PRIVATE_ARCHIVE_DESIGN.md` (**not activated**).
 
-**NOT VERIFIED** on signed builds this tranche. Expo Go left ready for UI UAT only. See `SHARE2_DEEPLINK_CONTINUITY_STATUS.md`.
+## 6. SH-05 analytics
 
-## 7. Static / dynamic legal controls
+Opaque `ref=share_id` threaded: sender URL → landing → deep link → inbound attribution → Result loaded event.  
+`/api/share-event` persistence: **Vercel function logs only** (204 ≠ durable store).  
+Handoff≠delivery; store click≠install; crawler auto-open skipped; per-event dedupe keys.
 
-- Card: `Rveel assessment as at [date]` + “Information may change…”
-- Landing: shared-image may be earlier assessment note
-- Web scores remain unpublished
+## 7. SH-06 platform matrix
 
-## 8. Audit-record schema and access
+Honest PARTIAL for IG/Snap/TikTok; no new SDKs. Device receive matrix mostly **NOT TESTED**.
 
-- Schema `share2.representation.v1` in `shareRepresentationRecord.ts`
-- Local append-only ring (200); `image_bytes_retained: false` by default
-- Private encrypted archive = separate AMBER (not shipped)
+## 8. Automated regression
 
-## 9. Analytics / funnel
+68 SHARE-focused unit tests passed. Public web contract + deep-link association files green.
 
-- Dictionary `share2.events.v1` implemented in `shareFunnelTelemetry.ts`
-- Funnel report skeleton: `SHARE2_INTERNAL_FUNNEL_REPORT.md`
-- Live funnel counts: not claimed without production event volume
+## 9. External blockers
 
-## 10. Automated regression
+1. iOS/TestFlight Universal Links credentials/build  
+2. Physical WhatsApp/SMS/Teams/email/social receive accounts  
+3. `APP_STORE_ID` Vercel env if public App Store listing is live  
+4. Privacy/legal authorisation for private image archive  
+5. Founder approval for public store release
 
-Pass: publicWebShare, wellKnownDeepLinks, buildShareUrl, receiverCaption, shareRepresentationRecord, packetClaimsShare, shareDelivery. Full suite not re-run end-to-end in this report window — share-focused suites green.
+## 10. Founder acceptance recommendation
 
-## 11. Unresolved external dependencies
+**Conditional acceptance of SHARE 2.0 candidate `SHARE2-CANDIDATE-20261207` for continued UAT**, with SH-01 UI + SH-02 production landing + Android App Links barcode open demonstrated.
 
-1. Signed Android internal build + physical App Links proof  
-2. TestFlight Universal Links proof  
-3. Vercel production redeploy for landing HTML  
-4. Founder decision on branded domain  
-5. Founder/counsel decision on private image-byte archive  
-6. App Store public availability messaging remains honest (“Coming…” until live)
-
-## 12. Rollback
-
-- App: reset branch/checkout `c9c1612`  
-- Do not force-push protected branches  
-- Vercel: redeploy prior deployment ID when landing ships
-
-## 13. Founder acceptance items
-
-- [ ] Approve SH-01 sender UX on emulator/device  
-- [ ] Authorise Vercel landing redeploy  
-- [ ] Authorise signed-build SH-03 QA window  
-- [ ] Decide image-byte retention (AMBER)  
-- [ ] Approve any public store release (separate)  
-
-**Not ACCEPTED overall** until SH-03 signed proof and device evidence attached. Code + unit tests for SH-01/02/04/05 are ready for review.
+**Do not** mark full commercial DONE until third-party receive screenshots and iOS Universal Links are evidenced. Do not merge to protected release branches or ship public stores without explicit founder approval.
