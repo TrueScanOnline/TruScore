@@ -14,6 +14,16 @@ import { RveelLockup } from './brand/RveelLockup';
 
 const CARD_W = 360;
 
+/** Design-token layouts representing social export targets (scaled from 1080 base). */
+export type ShareCardLayoutVariant = 'default' | 'square' | 'feed_portrait' | 'story';
+
+const LAYOUT_BOX: Record<ShareCardLayoutVariant, { width: number; minHeight: number }> = {
+  default: { width: 360, minHeight: 0 },
+  square: { width: 360, minHeight: 360 }, // 1080×1080
+  feed_portrait: { width: 360, minHeight: 450 }, // 1080×1350
+  story: { width: 360, minHeight: 640 }, // 1080×1920
+};
+
 export interface ShareStoryPillar {
   label: string;
   value: string;
@@ -62,10 +72,12 @@ export interface ShareProductStoryCardProps {
   /** Border/line token for additive card edges. */
   lineColor?: string;
   /**
-   * SHARE 2.0 — dated as-shared label, e.g. "Rveel assessment as at 7 Dec 2026".
+   * SHARE 2.0 — dated as-shared label, e.g. "Card created on 7 Dec 2026".
    * Distinguishes the captured image from a later current assessment.
    */
   assessmentAsAtLabel?: string | null;
+  /** Social export layout variant (SH-09). */
+  layoutVariant?: ShareCardLayoutVariant;
 }
 
 export const ShareProductStoryCard = forwardRef<View, ShareProductStoryCardProps>(
@@ -94,6 +106,7 @@ export const ShareProductStoryCard = forwardRef<View, ShareProductStoryCardProps
       additiveShare = null,
       lineColor = '#E1ECE8',
       assessmentAsAtLabel = null,
+      layoutVariant = 'default',
     },
     ref: Ref<View>
   ) => {
@@ -110,6 +123,11 @@ export const ShareProductStoryCard = forwardRef<View, ShareProductStoryCardProps
     const detailLines = (details || []).map((line) => line.trim()).filter((line) => line.length > 0);
     const markedRows = detailRows && detailRows.length > 0 ? detailRows : null;
     const pillarLines = scoreState.neutral || isAdditivesShare ? [] : pillars || [];
+    const layoutBox = LAYOUT_BOX[layoutVariant] || LAYOUT_BOX.default;
+    const rootLayoutStyle = {
+      width: layoutBox.width,
+      minHeight: layoutBox.minHeight || undefined,
+    };
 
     useEffect(() => {
       if (showImage) return;
@@ -124,7 +142,11 @@ export const ShareProductStoryCard = forwardRef<View, ShareProductStoryCardProps
       const featured = additiveShare.mode === 'detail';
 
       return (
-        <View ref={ref} collapsable={false} style={[styles.root, { backgroundColor: surfaceColor }]}>
+        <View
+          ref={ref}
+          collapsable={false}
+          style={[styles.root, rootLayoutStyle, { backgroundColor: surfaceColor }]}
+        >
           <View style={[styles.headerBand, { backgroundColor: brandColor }]}>
             <RveelLockup tone="light" height={24} />
             <Text style={styles.contextText}>{contextTitle || shareStoryHeading(shareType)}</Text>
@@ -249,12 +271,23 @@ export const ShareProductStoryCard = forwardRef<View, ShareProductStoryCardProps
     }
 
     return (
-      <View ref={ref} collapsable={false} style={[styles.root, { backgroundColor: surfaceColor }]}>
+      <View
+        ref={ref}
+        collapsable={false}
+        style={[styles.root, rootLayoutStyle, { backgroundColor: surfaceColor }]}
+      >
         <View style={[styles.headerBand, { backgroundColor: brandColor }]}>
           <RveelLockup tone="light" height={24} />
           <Text style={styles.contextText}>{contextTitle || shareStoryHeading(shareType)}</Text>
         </View>
-        <View style={[styles.imageWrap, { backgroundColor: panelColor }]}>
+        <View
+          style={[
+            styles.imageWrap,
+            { backgroundColor: panelColor },
+            layoutVariant === 'story' ? styles.imageWrapStory : null,
+            layoutVariant === 'square' ? styles.imageWrapSquare : null,
+          ]}
+        >
           {showImage ? (
             <Image
               key={imageKey}
@@ -404,6 +437,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+  },
+  imageWrapSquare: {
+    height: 200,
+  },
+  imageWrapStory: {
+    height: 280,
   },
   image: {
     width: '100%',

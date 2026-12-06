@@ -63,10 +63,18 @@ export function renderShareLandingHtml(input: ShareLandingInput): string {
     canonicalQuery.set(k, v);
   }
   const canonicalQs = canonicalQuery.toString();
-  const canonicalPageUrl = `${origin}/barcode/${barcode}${canonicalQs ? `?${canonicalQs}` : ''}`;
+  // Stable presentation URL for OG cache (barcode + ctx only). Attribution stays on the live page URL / deep link.
+  const stableOgQuery = new URLSearchParams();
+  if (passthrough.ctx) stableOgQuery.set('ctx', passthrough.ctx);
+  const stableOgQs = stableOgQuery.toString();
+  const canonicalPageUrl = `${origin}/barcode/${barcode}${stableOgQs ? `?${stableOgQs}` : ''}`;
+  const livePageUrl = `${origin}/barcode/${barcode}${canonicalQs ? `?${canonicalQs}` : ''}`;
   // Preserve opaque share correlation (`ref`) into the installed-app deep link.
   const deepLink = `truescan://barcode/${barcode}${canonicalQs ? `?${canonicalQs}` : ''}`;
   const androidIntentPath = `barcode/${encodeURIComponent(barcode)}${canonicalQs ? `?${canonicalQs}` : ''}`;
+  const ogImageUrl = `${origin}/api/share-og-image?barcode=${encodeURIComponent(barcode)}${
+    passthrough.ctx ? `&ctx=${encodeURIComponent(passthrough.ctx)}` : ''
+  }`;
 
   const productNamePlain =
     productData?.product_name || productData?.product_name_en || 'Shared product';
@@ -99,12 +107,16 @@ export function renderShareLandingHtml(input: ShareLandingInput): string {
   const appStoreMeta = appStoreReady
     ? `<meta property="al:ios:app_store_id" content="${escapeHtmlAttr(APP_STORE_ID)}">`
     : '';
-  const imageMeta = productImageAbsolute
-    ? `<meta property="og:image" content="${escapeHtmlAttr(productImageAbsolute)}">`
-    : '';
-  const imageTwitter = productImageAbsolute
-    ? `<meta name="twitter:image" content="${escapeHtmlAttr(productImageAbsolute)}">`
-    : '';
+  const ogImageAttr = escapeHtmlAttr(ogImageUrl);
+  const imageMeta = [
+    `<meta property="og:image" content="${ogImageAttr}">`,
+    `<meta property="og:image:secure_url" content="${ogImageAttr}">`,
+    `<meta property="og:image:type" content="image/svg+xml">`,
+    `<meta property="og:image:width" content="1200">`,
+    `<meta property="og:image:height" content="630">`,
+    `<meta property="og:image:alt" content="${escapeHtmlAttr(`${landing.pageHeadlinePlain} — Rveel`)}">`,
+  ].join('\n  ');
+  const imageTwitter = `<meta name="twitter:image" content="${ogImageAttr}">`;
   const photoHtml = productImageAbsolute
     ? `<img src="${escapeHtmlAttr(productImageAbsolute)}" alt="${escapeHtmlAttr(productNamePlain)}" onerror="this.outerHTML='<span class=\\'story-placeholder\\' aria-hidden=\\'true\\'>▣</span>'">`
     : '<span class="story-placeholder" aria-hidden="true">▣</span>';
@@ -132,7 +144,9 @@ export function renderShareLandingHtml(input: ShareLandingInput): string {
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/rveel.css">
   <link rel="canonical" href="${canonicalUrlAttr}">
+  <link rel="alternate" href="${escapeHtmlAttr(livePageUrl)}" title="Attributed share URL">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Rveel">
   <meta property="og:url" content="${canonicalUrlAttr}">
   <meta property="og:title" content="${ogTitleAttr}">
   <meta property="og:description" content="${metaDescriptionAttr}">

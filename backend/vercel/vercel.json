@@ -82,6 +82,10 @@
                          "destination":  "/api/barcode/:barcode"
                      },
                      {
+                         "source":  "/api/share-og-image",
+                         "destination":  "/api/share-og-image"
+                     },
+                     {
                          "source":  "/api/product-preview",
                          "destination":  "/api/product-preview"
                      }

@@ -265,6 +265,21 @@ describe('share landing renderer ignores legacy scores and ctx', () => {
     expect(html).toContain('androidIntentPath = "barcode/5449000000996?');
     expect(html).toContain("'intent://' + androidIntentPath");
   });
+
+  it('uses branded public OG image (not raw product photo) and stable canonical without ref', () => {
+    const html = render({
+      query: { ctx: 'packetClaims', ref: 'sh_m1_abc123def456', src: 'whatsapp' },
+    });
+    expectNoPublishedScore(html);
+    expect(html).toContain('/api/share-og-image?barcode=5449000000996');
+    expect(html).toContain('og:image:width" content="1200"');
+    expect(html).toContain('og:image:height" content="630"');
+    // Stable canonical for cache: ctx only, not ref/src.
+    expect(html).toContain('property="og:url" content="https://truescan.app/barcode/5449000000996?ctx=packetClaims"');
+    expect(html).not.toMatch(/property="og:url"[^>]*ref=sh_m1/);
+    // Product photo remains on-page for identity, but is not the OG image target.
+    expect(html).toContain('alt="Coca-Cola Original"');
+  });
 });
 
 describe('share landing keeps the recipient on the page when Rveel is not installed', () => {

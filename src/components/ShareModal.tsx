@@ -36,7 +36,7 @@ import { TruScoreResult } from '../lib/truscoreEngine';
 import { resolveShareBreakdownForOverall, resolveShareOverallScore, shareImageScoreState } from '../utils/shareScoreSemantics';
 import { consumerPillarLabel } from '../lib/scoreHighlights';
 import { logger } from '../utils/logger';
-import { ShareProductStoryCard } from './ShareProductStoryCard';
+import { ShareProductStoryCard, type ShareCardLayoutVariant } from './ShareProductStoryCard';
 import { sharePathSummary } from './sharePathSummary';
 import {
   highlightShareRows,
@@ -123,6 +123,7 @@ export default function ShareModal({
   const [sharing, setSharing] = useState(false);
   const [selectedPlatform, setSelectedPlatform] = useState<SharePlatform | null>(null);
   const [customMessage, setCustomMessage] = useState('');
+  const [imageLayoutVariant, setImageLayoutVariant] = useState<ShareCardLayoutVariant>('default');
   const [shareSessionId, setShareSessionId] = useState(() => newShareSessionId());
   const shareSessionIdRef = useRef(shareSessionId);
   shareSessionIdRef.current = shareSessionId;
@@ -252,7 +253,11 @@ export default function ShareModal({
       image_bytes_retained: false,
       generated_asset_sha256: null,
       application_commit_sha: null,
-      generated_asset_variant: args.has_image ? 'default_png' : null,
+      generated_asset_variant: args.has_image
+        ? imageLayoutVariant === 'default'
+          ? 'default_png'
+          : imageLayoutVariant
+        : null,
     });
     await appendShareRepresentationRecord(record);
     void recordShare2Event({
@@ -695,7 +700,15 @@ export default function ShareModal({
     additiveShare: isAdditivesContext ? additiveShare : null,
     lineColor: emerald.line,
     assessmentAsAtLabel: cardCreatedOnLabel,
+    layoutVariant: imageLayoutVariant,
   };
+
+  const imageFormatOptions: Array<{ id: ShareCardLayoutVariant; labelKey: string }> = [
+    { id: 'default', labelKey: 'shareModal.imageFormatDefault' },
+    { id: 'square', labelKey: 'shareModal.imageFormatSquare' },
+    { id: 'feed_portrait', labelKey: 'shareModal.imageFormatFeed' },
+    { id: 'story', labelKey: 'shareModal.imageFormatStory' },
+  ];
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={handleClose}>
@@ -748,6 +761,42 @@ export default function ShareModal({
             <Ionicons name="link-outline" size={22} color="#fff" />
             <Text style={styles.copyLinkButtonText}>{t('shareModal.shareProductLink')}</Text>
           </TouchableOpacity>
+
+          <Text style={[styles.inputLabel, { color: emerald.ink, marginBottom: 8 }]}>
+            {t('shareModal.imageFormatTitle')}
+          </Text>
+          <View style={styles.presetRow}>
+            {imageFormatOptions.map((opt) => {
+              const selected = imageLayoutVariant === opt.id;
+              return (
+                <TouchableOpacity
+                  key={opt.id}
+                  style={[
+                    styles.presetChip,
+                    {
+                      borderColor: selected ? emerald.action : emerald.line,
+                      backgroundColor: selected ? resultPresentation.emerald.action.light : emerald.chevronCircle,
+                    },
+                  ]}
+                  onPress={() => setImageLayoutVariant(opt.id)}
+                  disabled={sharing}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={t(opt.labelKey)}
+                >
+                  <Text
+                    style={[
+                      styles.presetChipText,
+                      { color: selected ? '#fff' : emerald.action },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {t(opt.labelKey)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
 
           <TouchableOpacity
             style={[styles.shareImageButton, { borderColor: emerald.action, backgroundColor: emerald.card }]}
