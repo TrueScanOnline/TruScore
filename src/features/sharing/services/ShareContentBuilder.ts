@@ -146,45 +146,43 @@ export class ShareContentBuilder {
         `${productName}\n\n` +
         `${unpublished.title}\n` +
         `${unpublished.explanation}\n\n` +
-        `🔍 Tap to open in ${appName}\n` +
-        `📱 Free app - no sign-up needed\n\n` +
-        `#RveelScore #ProductScan #${appName} #FoodTransparency #KnowWhatYouBuy`;
+        `See what Rveel shows for this product.\n` +
+        `Open in ${appName}\n`;
       return {
         title,
         message,
         url: universalLink,
         imageUrl: product.image_url,
-        hashtags: ['RveelScore', 'ProductScan', appName, 'FoodTransparency', 'KnowWhatYouBuy'],
+        hashtags: [appName, 'FoodTransparency'],
       };
     }
 
-    // VIRAL HOOKS - Platform-optimized for maximum engagement
-    const emoji = score >= 80 ? '🌟' : score >= 60 ? '✅' : score >= 40 ? '⚠️' : '❌';
-    
-    // Score-based viral hooks
+    // Concise curiosity hooks — no unsupported safety/health claims.
+    const emoji = score >= 80 ? '🌟' : score >= 60 ? '✅' : score >= 40 ? '⚠️' : '📊';
+
     let hook: string;
     let curiosityGap: string;
-    
+
     if (score >= 80) {
       hook = `🌟 ${productName}`;
       curiosityGap =
-        `Strong ${scoreName} (${score}/100) — open the app for the four-pillar breakdown ` +
+        `${scoreName} ${score}/100 — open the app for the four-pillar breakdown ` +
         `(${consumerPillarLabel('Body')}, ${consumerPillarLabel('Planet')}, ` +
         `${consumerPillarLabel('Ethics')}, ${consumerPillarLabel('Open')}).`;
     } else if (score >= 60) {
-      hook = `✅ Scanned ${productName}`;
-      curiosityGap = `${scoreName} ${score}/100 — see nutrition, planet, claims & disclosure details in ${appName}.`;
+      hook = `✅ ${productName}`;
+      curiosityGap = `${scoreName} ${score}/100 — see nutrition, planet, claims and disclosure details in ${appName}.`;
     } else if (score >= 40) {
       hook = `⚠️ ${productName}`;
-      curiosityGap = `${scoreName} ${score}/100 — review what drove the score in the app before you buy.`;
+      curiosityGap = `${scoreName} ${score}/100 — review what drove the score in ${appName}.`;
     } else {
       hook = `📊 ${productName}`;
-      curiosityGap = `Lower ${scoreName} (${score}/100) — check the breakdown; scores are informational from public data.`;
+      curiosityGap = `${scoreName} ${score}/100 — check the breakdown; scores are informational from public data.`;
     }
 
     const title = `${emoji} ${productName} - ${scoreName} ${score}/100`;
     let message = `${hook}\n\n${curiosityGap}\n\n` +
-      `📊 ${scoreName}: ${score}/100\n`;
+      `${scoreName}: ${score}/100\n`;
     if (breakdown) {
       // Consumer pillar labels (Ethics → Claims, Open → Transparency); internal keys unchanged.
       message +=
@@ -193,17 +191,14 @@ export class ShareContentBuilder {
         `• ${consumerPillarLabel('Ethics')}: ${breakdown.Ethics}/25\n` +
         `• ${consumerPillarLabel('Open')}: ${breakdown.Open}/25\n`;
     }
-    message +=
-      `\n🔍 Tap to see the full breakdown\n` +
-      `📱 Free app - no sign-up needed\n\n` +
-      `#RveelScore #ProductScan #${appName} #FoodTransparency #KnowWhatYouBuy`;
+    message += `\nSee what Rveel shows for this product.\nOpen in ${appName}\n`;
 
     return {
       title,
       message,
       url: universalLink,
       imageUrl: product.image_url,
-      hashtags: ['RveelScore', 'ProductScan', appName, 'FoodTransparency', 'KnowWhatYouBuy'],
+      hashtags: [appName, 'FoodTransparency'],
     };
   }
 
@@ -217,21 +212,21 @@ export class ShareContentBuilder {
     const recallCount = recalls.length;
     const latestRecall = recalls[0];
 
-    // VIRAL HOOK for recalls - urgency and concern
-    const title = `🚨 URGENT: ${productName} Recall Alert`;
-    const message = `⚠️ IMPORTANT SAFETY ALERT ⚠️\n\n` +
-      `${productName} has ${recallCount} active recall${recallCount !== 1 ? 's' : ''}!\n\n` +
-      (latestRecall ? `🚨 Reason: ${latestRecall.reason}\n` : '') +
-      (latestRecall?.recallDate ? `📅 Date: ${latestRecall.recallDate}\n` : '') +
-      `\n🔍 Check if you have this product - tap for full details\n` +
-      `📱 Free ${appName} app - scan any product for recalls\n\n` +
-      `#FoodRecall #ProductSafety #RveelScore #FoodSafetyAlert #RecallAlert`;
+    // Honest recall notice — no unsupported health or definitive safety claims.
+    const title = `Recall notice: ${productName}`;
+    const message =
+      `${productName}\n\n` +
+      `Rveel records ${recallCount} recall${recallCount !== 1 ? 's' : ''} linked to this product.\n` +
+      (latestRecall ? `Recorded reason: ${latestRecall.reason}\n` : '') +
+      (latestRecall?.recallDate ? `Date: ${latestRecall.recallDate}\n` : '') +
+      `\nOpen ${appName} for the current recall and product details.\n` +
+      `This notice is informational and may change.\n`;
 
     return {
       title,
       message,
       url: universalLink,
-      hashtags: ['FoodRecall', 'ProductSafety', 'RveelScore', 'FoodSafetyAlert', 'RecallAlert'],
+      hashtags: [appName, 'FoodRecall'],
     };
   }
 

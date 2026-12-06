@@ -16,6 +16,7 @@ describe('receiver caption', () => {
         '',
         'Tomatoes Mexican Style',
         'Nutrition',
+        'See what Rveel shows for this product.',
         '',
         'Open in Rveel',
         'https://truescan.app/barcode/9400547009879?ctx=nutrition',

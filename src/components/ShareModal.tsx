@@ -47,6 +47,12 @@ import {
 import { shareStoryHeading } from './shareStoryHeading';
 import { armShareImageGate, releaseShareImageGate, waitForShareImageGate, type ShareImageGate } from './shareImageCaptureGate';
 import type { AdditiveSharePayload } from '../features/sharing/additivesShareContent';
+import {
+  appendShareRepresentationRecord,
+  buildShareRepresentationRecord,
+  formatAssessmentAsAtLabel,
+} from '../features/sharing/shareRepresentationRecord';
+import { newShareSessionId, recordShare2Event } from '../utils/shareFunnelTelemetry';
 
 const SHARE_IMAGE_TIMEOUT_MS = 4000;
 
@@ -74,22 +80,28 @@ interface ShareModalProps {
   additiveShare?: AdditiveSharePayload | null;
 }
 
-const PLATFORM_DEFS: {
+type PlatformDef = {
   id: SharePlatform;
   icon: string;
   color: string;
   nameKey: string;
   descKey: string;
-}[] = [
+};
+
+/** Destinations that can carry an HTTPS URL in the outbound payload. */
+const LINK_PLATFORM_DEFS: PlatformDef[] = [
   { id: 'whatsapp', icon: 'logo-whatsapp', color: '#25D366', nameKey: 'shareModal.platformWhatsappName', descKey: 'shareModal.platformWhatsappDesc' },
   { id: 'sms', icon: 'chatbubble-outline', color: '#34C759', nameKey: 'shareModal.platformSmsName', descKey: 'shareModal.platformSmsDesc' },
+  { id: 'native', icon: 'share-outline', color: '#16a085', nameKey: 'shareModal.platformSheetName', descKey: 'shareModal.platformSheetDesc' },
   { id: 'facebook', icon: 'logo-facebook', color: '#1877F2', nameKey: 'shareModal.platformFacebookName', descKey: 'shareModal.platformFacebookDesc' },
   { id: 'twitter', icon: 'logo-twitter', color: '#1DA1F2', nameKey: 'shareModal.platformTwitterName', descKey: 'shareModal.platformTwitterDesc' },
+];
+
+/** Image-first destinations — do not claim a clickable link is delivered. */
+const IMAGE_PLATFORM_DEFS: PlatformDef[] = [
   { id: 'instagram', icon: 'logo-instagram', color: '#E4405F', nameKey: 'shareModal.platformInstagramName', descKey: 'shareModal.platformInstagramDesc' },
   { id: 'snapchat', icon: 'logo-snapchat', color: '#FFFC00', nameKey: 'shareModal.platformSnapchatName', descKey: 'shareModal.platformSnapchatDesc' },
   { id: 'tiktok', icon: 'musical-notes-outline', color: '#000000', nameKey: 'shareModal.platformTiktokName', descKey: 'shareModal.platformTiktokDesc' },
-  { id: 'native', icon: 'share-outline', color: '#16a085', nameKey: 'shareModal.platformSheetName', descKey: 'shareModal.platformSheetDesc' },
-  { id: 'moreApps', icon: 'apps-outline', color: '#5f6c7b', nameKey: 'shareModal.platformMoreAppsName', descKey: 'shareModal.platformMoreAppsDesc' },
 ];
 
 export default function ShareModal({
@@ -111,6 +123,8 @@ export default function ShareModal({
   const [sharing, setSharing] = useState(false);
   const [selectedPlatform, setSelectedPlatform] = useState<SharePlatform | null>(null);
   const [customMessage, setCustomMessage] = useState('');
+  const shareSessionIdRef = useRef<string>(newShareSessionId());
+  const assessmentAsAtLabel = useMemo(() => formatAssessmentAsAtLabel(), []);
   const storyCardRef = useRef<View>(null);
   const imageSettleRef = useRef<ShareImageGate | null>(null);
   const shareVisibleRef = useRef(false);
@@ -183,7 +197,51 @@ export default function ShareModal({
   useEffect(() => {
     if (!visible) return;
     setCustomMessage((initialCustomMessage ?? '').trim());
-  }, [visible, initialCustomMessage]);
+    shareSessionIdRef.current = newShareSessionId();
+    void recordShare2Event({
+      event: 'share_preview_opened',
+      share_id: shareSessionIdRef.current,
+      barcode: product.barcode,
+      share_context: shareType,
+    });
+  }, [visible, initialCustomMessage, product.barcode, shareType]);
+
+  const recordAsShared = async (args: {
+    intent: 'link' | 'image' | 'copy' | 'platform';
+    platform?: string;
+    has_image?: boolean;
+  }) => {
+    const share_id = shareSessionIdRef.current;
+    const publication_status =
+      publicationSettled === false
+        ? 'checking'
+        : publishedScore == null
+          ? 'nr'
+          : 'rated';
+    const record = buildShareRepresentationRecord({
+      share_id,
+      barcode: product.barcode,
+      share_context: shareType,
+      publication_status,
+      published_overall_score_if_authorised: publishedScore,
+      share_url: copyLinkUrl,
+      payload_kind: args.intent,
+      platform_intent: args.platform || args.intent,
+      image_bytes_retained: false,
+      generated_asset_variant: args.has_image ? 'default_png' : null,
+    });
+    await appendShareRepresentationRecord(record);
+    void recordShare2Event({
+      event: 'share_representation_recorded',
+      share_id,
+      barcode: product.barcode,
+      share_context: shareType,
+      platform: args.platform,
+      intent: args.intent,
+      has_url: true,
+      has_image: args.has_image,
+    });
+  };
 
   const applyPreset = (snippet: string) => {
     setCustomMessage((prev) => {
@@ -194,7 +252,24 @@ export default function ShareModal({
 
   const handleCopyLink = async () => {
     try {
+      const share_id = shareSessionIdRef.current;
+      void recordShare2Event({
+        event: 'share_intent_selected',
+        share_id,
+        barcode: product.barcode,
+        share_context: shareType,
+        intent: 'copy',
+      });
       await Clipboard.setStringAsync(copyLinkUrl);
+      void recordShare2Event({
+        event: 'share_link_copied',
+        share_id,
+        barcode: product.barcode,
+        share_context: shareType,
+        intent: 'copy',
+        has_url: true,
+      });
+      await recordAsShared({ intent: 'copy' });
       Toast.show({
         type: 'success',
         text1: t('shareModal.linkCopiedTitle'),
@@ -208,8 +283,17 @@ export default function ShareModal({
 
   /** Explicit text+HTTPS share — does not rely on clipboard for the recipient. */
   const handleShareProductLink = async () => {
+    const share_id = shareSessionIdRef.current;
     try {
       setSharing(true);
+      void recordShare2Event({
+        event: 'share_intent_selected',
+        share_id,
+        barcode: product.barcode,
+        share_context: shareType,
+        intent: 'link',
+        platform: 'native',
+      });
       const caption = buildReceiverCaption({
         note: customMessage.trim() || undefined,
         productName: productDisplayName,
@@ -218,12 +302,46 @@ export default function ShareModal({
         url: copyLinkUrl,
         includeSummary: true,
       });
+      void recordShare2Event({
+        event: 'share_payload_prepared',
+        share_id,
+        barcode: product.barcode,
+        share_context: shareType,
+        intent: 'link',
+        has_url: true,
+        has_image: false,
+        caption_bytes: caption.length,
+      });
+      void recordShare2Event({
+        event: 'share_handoff_started',
+        share_id,
+        barcode: product.barcode,
+        share_context: shareType,
+        platform: 'native',
+        intent: 'link',
+      });
       const result = await Share.share({
         message: caption,
         title: t('shareModal.shareProductLinkTitle'),
         url: copyLinkUrl,
       });
+      const outcome =
+        result.action === Share.sharedAction
+          ? 'shared'
+          : result.action === Share.dismissedAction
+            ? 'dismissed'
+            : 'unknown';
+      void recordShare2Event({
+        event: 'share_handoff_returned',
+        share_id,
+        barcode: product.barcode,
+        share_context: shareType,
+        platform: 'native',
+        intent: 'link',
+        outcome,
+      });
       if (result.action === Share.sharedAction) {
+        await recordAsShared({ intent: 'link', platform: 'native' });
         Toast.show({
           type: 'success',
           text1: t('shareModal.shareProductLinkOpened'),
@@ -231,6 +349,14 @@ export default function ShareModal({
       }
     } catch (e) {
       logger.error('Share product link failed', e);
+      void recordShare2Event({
+        event: 'share_handoff_returned',
+        share_id,
+        barcode: product.barcode,
+        share_context: shareType,
+        intent: 'link',
+        outcome: 'failed',
+      });
       Toast.show({ type: 'error', text1: t('shareModal.shareProductLinkFailed') });
     } finally {
       setSharing(false);
@@ -238,8 +364,16 @@ export default function ShareModal({
   };
 
   const handleShareImage = async () => {
+    const share_id = shareSessionIdRef.current;
     try {
       setSharing(true);
+      void recordShare2Event({
+        event: 'share_intent_selected',
+        share_id,
+        barcode: product.barcode,
+        share_context: shareType,
+        intent: 'image',
+      });
       const available = await Sharing.isAvailableAsync();
       if (!available) {
         Toast.show({ type: 'error', text1: t('shareModal.shareImageUnavailable') });
@@ -252,16 +386,49 @@ export default function ShareModal({
       }
       await waitForShareImage();
       const uri = await captureRef(ref, { format: 'png', quality: 0.95 });
+      void recordShare2Event({
+        event: 'share_payload_prepared',
+        share_id,
+        barcode: product.barcode,
+        share_context: shareType,
+        intent: 'image',
+        has_url: false,
+        has_image: true,
+      });
+      void recordShare2Event({
+        event: 'share_handoff_started',
+        share_id,
+        barcode: product.barcode,
+        share_context: shareType,
+        intent: 'image',
+      });
       await Sharing.shareAsync(uri, {
         mimeType: 'image/png',
         dialogTitle: t('shareModal.shareImageTitle'),
       });
+      void recordShare2Event({
+        event: 'share_handoff_returned',
+        share_id,
+        barcode: product.barcode,
+        share_context: shareType,
+        intent: 'image',
+        outcome: 'shared',
+      });
+      await recordAsShared({ intent: 'image', has_image: true });
       Toast.show({
         type: 'success',
         text1: t('shareModal.shareImageReady'),
       });
     } catch (e) {
       logger.error('Share image failed', e);
+      void recordShare2Event({
+        event: 'share_handoff_returned',
+        share_id,
+        barcode: product.barcode,
+        share_context: shareType,
+        intent: 'image',
+        outcome: 'failed',
+      });
       Toast.show({ type: 'error', text1: t('shareModal.shareImageFailed') });
     } finally {
       setSharing(false);
@@ -269,9 +436,18 @@ export default function ShareModal({
   };
 
   const handleShare = async (platform: SharePlatform) => {
+    const share_id = shareSessionIdRef.current;
     try {
       setSharing(true);
       setSelectedPlatform(platform);
+      void recordShare2Event({
+        event: 'share_intent_selected',
+        share_id,
+        barcode: product.barcode,
+        share_context: shareType,
+        intent: 'platform',
+        platform,
+      });
 
       let storyImageUri: string | undefined;
       const ref = storyCardRef.current;
@@ -301,9 +477,43 @@ export default function ShareModal({
         additiveShare: additiveShare ?? undefined,
       };
 
+      void recordShare2Event({
+        event: 'share_payload_prepared',
+        share_id,
+        barcode: product.barcode,
+        share_context: shareType,
+        intent: 'platform',
+        platform,
+        has_url: true,
+        has_image: Boolean(storyImageUri),
+      });
+      void recordShare2Event({
+        event: 'share_handoff_started',
+        share_id,
+        barcode: product.barcode,
+        share_context: shareType,
+        platform,
+        intent: 'platform',
+      });
+
       const result = await ShareService.share(shareOptions);
 
+      void recordShare2Event({
+        event: 'share_handoff_returned',
+        share_id,
+        barcode: product.barcode,
+        share_context: shareType,
+        platform,
+        intent: 'platform',
+        outcome: result.success ? 'shared' : 'failed',
+      });
+
       if (result.success) {
+        await recordAsShared({
+          intent: 'platform',
+          platform,
+          has_image: Boolean(storyImageUri),
+        });
         logger.info(`Successfully shared to ${platform}`);
         Toast.show({
           type: 'success',
@@ -328,6 +538,15 @@ export default function ShareModal({
       }
     } catch (error) {
       logger.error('Error sharing', error);
+      void recordShare2Event({
+        event: 'share_handoff_returned',
+        share_id,
+        barcode: product.barcode,
+        share_context: shareType,
+        platform,
+        intent: 'platform',
+        outcome: 'failed',
+      });
       Toast.show({
         type: 'error',
         text1: t('shareModal.shareFailedTitle'),
@@ -449,6 +668,7 @@ export default function ShareModal({
     onImageSettled: markImageSettled,
     additiveShare: isAdditivesContext ? additiveShare : null,
     lineColor: emerald.line,
+    assessmentAsAtLabel,
   };
 
   return (
@@ -484,6 +704,56 @@ export default function ShareModal({
           <View style={styles.cardPreviewFrame}>
             <ShareProductStoryCard {...storyCardProps} />
           </View>
+
+          <View style={[styles.expectationBanner, { backgroundColor: emerald.chevronCircle, borderColor: emerald.line }]}>
+            <Ionicons name="information-circle-outline" size={18} color={emerald.action} />
+            <Text style={[styles.expectationText, { color: emerald.ink }]}>
+              {t('shareModal.recipientExpectation')}
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            style={[styles.copyLinkButton, { backgroundColor: resultPresentation.emerald.action.light }]}
+            onPress={handleShareProductLink}
+            disabled={sharing}
+            accessibilityRole="button"
+            accessibilityLabel={t('shareModal.shareProductLink')}
+          >
+            <Ionicons name="link-outline" size={22} color="#fff" />
+            <Text style={styles.copyLinkButtonText}>{t('shareModal.shareProductLink')}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.shareImageButton, { borderColor: emerald.action, backgroundColor: emerald.card }]}
+            onPress={handleShareImage}
+            disabled={sharing}
+            accessibilityRole="button"
+            accessibilityLabel={t('shareModal.shareImageButton')}
+          >
+            {sharing && selectedPlatform == null ? (
+              <ActivityIndicator color={emerald.action} />
+            ) : (
+              <>
+                <Ionicons name="image-outline" size={22} color={emerald.action} />
+                <Text style={[styles.shareImageButtonText, { color: emerald.action }]}>
+                  {t('shareModal.shareImageButton')}
+                </Text>
+              </>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.shareImageButton, { borderColor: emerald.action, backgroundColor: emerald.card }]}
+            onPress={handleCopyLink}
+            disabled={sharing}
+            accessibilityRole="button"
+            accessibilityLabel={t('shareModal.copyLink')}
+          >
+            <Ionicons name="copy-outline" size={22} color={emerald.action} />
+            <Text style={[styles.shareImageButtonText, { color: emerald.action }]}>
+              {t('shareModal.copyLink')}
+            </Text>
+          </TouchableOpacity>
 
           <View style={[styles.inputContainer, { backgroundColor: emerald.card, borderColor: emerald.line, borderWidth: StyleSheet.hairlineWidth }]}>
             <Text style={[styles.inputLabel, { color: emerald.ink }]}>{t('shareModal.addMessageOptional')}</Text>
@@ -543,47 +813,9 @@ export default function ShareModal({
             )}
           </View>
 
-          <TouchableOpacity
-            style={[styles.copyLinkButton, { backgroundColor: resultPresentation.emerald.action.light }]}
-            onPress={handleShareProductLink}
-            disabled={sharing}
-            accessibilityLabel={t('shareModal.shareProductLink')}
-          >
-            <Ionicons name="share-outline" size={22} color="#fff" />
-            <Text style={styles.copyLinkButtonText}>{t('shareModal.shareProductLink')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.shareImageButton, { borderColor: emerald.action, backgroundColor: emerald.card }]}
-            onPress={handleCopyLink}
-            disabled={sharing}
-          >
-            <Ionicons name="link-outline" size={22} color={emerald.action} />
-            <Text style={[styles.shareImageButtonText, { color: emerald.action }]}>
-              {t('shareModal.copyLink')}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.shareImageButton, { borderColor: emerald.action, backgroundColor: emerald.card }]}
-            onPress={handleShareImage}
-            disabled={sharing}
-          >
-            {sharing ? (
-              <ActivityIndicator color={emerald.action} />
-            ) : (
-              <>
-                <Ionicons name="image-outline" size={22} color={emerald.action} />
-                <Text style={[styles.shareImageButtonText, { color: emerald.action }]}>
-                  {t('shareModal.shareImageButton')}
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
-
           <Text style={[styles.sectionTitle, { color: emerald.ink }]}>{t('shareModal.platformSectionTitle')}</Text>
           <View style={styles.platformsGrid}>
-            {PLATFORM_DEFS.map((platform) => {
+            {LINK_PLATFORM_DEFS.map((platform) => {
               const isSharing = sharing && selectedPlatform === platform.id;
               return (
                 <TouchableOpacity
@@ -595,6 +827,40 @@ export default function ShareModal({
                   ]}
                   onPress={() => handleShare(platform.id)}
                   disabled={sharing}
+                  accessibilityRole="button"
+                  accessibilityLabel={t(platform.nameKey)}
+                >
+                  <View style={[styles.platformIcon, { backgroundColor: platform.color + '20' }]}>
+                    <Ionicons name={platform.icon as never} size={32} color={platform.color} />
+                  </View>
+                  <Text style={[styles.platformName, { color: emerald.ink }]}>{t(platform.nameKey)}</Text>
+                  <Text style={[styles.platformDesc, { color: emerald.muted }]}>{t(platform.descKey)}</Text>
+                  {isSharing && (
+                    <View style={styles.sharingIndicator}>
+                      <Text style={[styles.sharingText, { color: emerald.action }]}>{t('shareModal.sharing')}</Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <Text style={[styles.sectionTitle, { color: emerald.ink }]}>{t('shareModal.platformImageSectionTitle')}</Text>
+          <View style={styles.platformsGrid}>
+            {IMAGE_PLATFORM_DEFS.map((platform) => {
+              const isSharing = sharing && selectedPlatform === platform.id;
+              return (
+                <TouchableOpacity
+                  key={platform.id}
+                  style={[
+                    styles.platformButton,
+                    { backgroundColor: emerald.card, borderColor: emerald.line },
+                    isSharing && { opacity: 0.6 },
+                  ]}
+                  onPress={() => handleShare(platform.id)}
+                  disabled={sharing}
+                  accessibilityRole="button"
+                  accessibilityLabel={t(platform.nameKey)}
                 >
                   <View style={[styles.platformIcon, { backgroundColor: platform.color + '20' }]}>
                     <Ionicons name={platform.icon as never} size={32} color={platform.color} />
@@ -671,7 +937,22 @@ const styles = StyleSheet.create({
   },
   cardPreviewFrame: {
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 12,
+  },
+  expectationBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 12,
+    marginBottom: 14,
+  },
+  expectationText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '600',
   },
   presetRow: {
     flexDirection: 'row',

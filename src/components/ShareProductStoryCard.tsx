@@ -61,6 +61,11 @@ export interface ShareProductStoryCardProps {
   additiveShare?: AdditiveSharePayload | null;
   /** Border/line token for additive card edges. */
   lineColor?: string;
+  /**
+   * SHARE 2.0 — dated as-shared label, e.g. "Rveel assessment as at 7 Dec 2026".
+   * Distinguishes the captured image from a later current assessment.
+   */
+  assessmentAsAtLabel?: string | null;
 }
 
 export const ShareProductStoryCard = forwardRef<View, ShareProductStoryCardProps>(
@@ -88,6 +93,7 @@ export const ShareProductStoryCard = forwardRef<View, ShareProductStoryCardProps
       onImageSettled,
       additiveShare = null,
       lineColor = '#E1ECE8',
+      assessmentAsAtLabel = null,
     },
     ref: Ref<View>
   ) => {
@@ -226,6 +232,12 @@ export const ShareProductStoryCard = forwardRef<View, ShareProductStoryCardProps
           ) : null}
 
           <Text style={[styles.addDisclaimer, { color: textSecondary }]}>{additiveShare.disclaimer}</Text>
+          {assessmentAsAtLabel ? (
+            <Text style={[styles.assessmentAsAt, { color: textSecondary }]}>{assessmentAsAtLabel}</Text>
+          ) : null}
+          <Text style={[styles.assessmentCaveat, { color: textSecondary }]}>
+            Information may change. Open Rveel for the current assessment.
+          </Text>
           <View style={[styles.linkBand, { backgroundColor: panelColor }]}>
             <Text style={[styles.footerOpen, { color: brandColor }]}>Explore this product in Rveel</Text>
             {linkLabel ? (
@@ -346,6 +358,12 @@ export const ShareProductStoryCard = forwardRef<View, ShareProductStoryCardProps
           </View>
         ) : null}
         <Text style={[styles.footerBarcode, styles.barcodeLine, { color: textSecondary }]}>{barcode}</Text>
+        {assessmentAsAtLabel ? (
+          <Text style={[styles.assessmentAsAt, { color: textSecondary }]}>{assessmentAsAtLabel}</Text>
+        ) : null}
+        <Text style={[styles.assessmentCaveat, { color: textSecondary }]}>
+          Information may change. Open Rveel for the current assessment.
+        </Text>
         <View style={[styles.linkBand, { backgroundColor: panelColor }]}>
           <Text style={[styles.footerOpen, { color: brandColor }]}>Open in Rveel</Text>
           {linkLabel ? (
@@ -513,6 +531,19 @@ const styles = StyleSheet.create({
   barcodeLine: {
     marginHorizontal: 16,
     marginTop: 14,
+  },
+  assessmentAsAt: {
+    marginHorizontal: 16,
+    marginTop: 8,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  assessmentCaveat: {
+    marginHorizontal: 16,
+    marginTop: 4,
+    fontSize: 10,
+    lineHeight: 14,
+    fontWeight: '500',
   },
   linkBand: {
     marginHorizontal: 16,
