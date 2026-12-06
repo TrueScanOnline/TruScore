@@ -192,6 +192,17 @@ export function renderShareLandingHtml(input: ShareLandingInput): string {
 
     <p class="teaser-promise">${escapeHtmlText(SHARED_PRODUCT_READING)}</p>
 
+    <section class="cta-stack" aria-labelledby="whyHeading">
+      <p class="eyebrow" id="whyHeading">Why use Rveel?</p>
+      <p class="teaser-fine">
+        Rveel examines product information across nutrition, environmental context, packet claims and transparency.
+        Not every product has a complete assessment. Scores and governed readings stay in the app — this page is a teaser only.
+      </p>
+      <p class="teaser-fine">
+        A shared image may reflect an earlier assessment. Open Rveel for the current information.
+      </p>
+    </section>
+
     <div class="cta-stack">
       <a class="btn btn-green btn-block btn-glow" id="openApp" href="${escapeHtmlAttr(deepLink)}">Open this product in Rveel</a>
     </div>
@@ -199,7 +210,7 @@ export function renderShareLandingHtml(input: ShareLandingInput): string {
       <p class="eyebrow" id="installHeading">Install Rveel</p>
       ${storeButtons}
     </section>
-    <p class="teaser-fine">Already have Rveel? We’ll open this exact barcode. If not, grab the app and scan with confidence.</p>
+    <p class="teaser-fine">Already have Rveel? We’ll try to open this exact barcode. If the app is not installed, use the store buttons above — no silent redirect to a store from the Open button.</p>
   </main>
   <footer class="site-footer">
     <div>

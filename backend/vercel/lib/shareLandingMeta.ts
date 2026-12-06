@@ -15,6 +15,12 @@ export const ALLOWED_SHARE_CONTEXTS = new Set([
   'processing',
   'allergens',
   'ecoscore',
+  // Reachable Result share contexts (titles only — no scores on the public web).
+  'packetClaims',
+  'highlights',
+  'additives',
+  'additive',
+  'certifications',
 ]);
 
 export function normalizeShareContext(raw: unknown): string | undefined {
@@ -155,6 +161,39 @@ export function buildLandingPresentation(args: {
         metaDescriptionPlain: `How processed is ${pn}? See NOVA-style context in Rveel.`,
         heroTaglinePlain: scoreHook,
         heroViralPlain: 'See processing and nutrition context in the app.',
+      };
+    case 'packetClaims':
+      return {
+        pageHeadlinePlain: `Packet claims: ${pn}`,
+        documentTitlePlain: `${pn} · Packet claims · Rveel`,
+        metaDescriptionPlain: `See what Rveel records about packet claims for ${pn}. Open the app for the full reading.`,
+        heroTaglinePlain: 'Someone shared packet claims for this product',
+        heroViralPlain: 'Open Rveel to see the recorded packet statements and Claims assessment.',
+      };
+    case 'highlights':
+      return {
+        pageHeadlinePlain: `What Rveel noticed: ${pn}`,
+        documentTitlePlain: `${pn} · Highlights · Rveel`,
+        metaDescriptionPlain: `Explore what Rveel noticed about ${pn}. Open the app for the full reading.`,
+        heroTaglinePlain: 'Someone shared a Rveel finding',
+        heroViralPlain: 'Open Rveel to see the current assessment highlights.',
+      };
+    case 'additives':
+    case 'additive':
+      return {
+        pageHeadlinePlain: `Additives discovery: ${pn}`,
+        documentTitlePlain: `${pn} · Additives · Rveel`,
+        metaDescriptionPlain: `Explore additives information for ${pn} in Rveel. Discovery order is not a safety ranking.`,
+        heroTaglinePlain: 'Someone shared additives information',
+        heroViralPlain: 'Open Rveel to explore additives discovery for this product.',
+      };
+    case 'certifications':
+      return {
+        pageHeadlinePlain: `Packet certifications: ${pn}`,
+        documentTitlePlain: `${pn} · Certifications · Rveel`,
+        metaDescriptionPlain: `See certification marks Rveel records for ${pn}. Open the app for the full reading.`,
+        heroTaglinePlain: 'Someone shared packet certification information',
+        heroViralPlain: 'Open Rveel to see the recorded marks and Claims context.',
       };
     case 'negativeTruScore':
     case 'truScore':

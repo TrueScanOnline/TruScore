@@ -230,12 +230,28 @@ describe('share landing renderer ignores legacy scores and ctx', () => {
     expect(html).not.toMatch(/\b(Poor|Excellent|Fair|Good)\b/);
     expect(html).toContain('Download on the App Store');
     expect(html).toContain('Get it on Google Play');
-    expect(html).toContain('Already have Rveel? We’ll open this exact barcode');
+    expect(html).toContain('Already have Rveel?');
+    expect(html).toContain('Why use Rveel?');
+    expect(html).toContain('shared image may reflect an earlier assessment');
     expect(html).toContain(SHARED);
     expect(html).toContain('Coca-Cola Original');
     expect(html).toContain(OPEN_CTA);
     expect(html).toMatch(/triedAuto/);
     expect(html).toContain('openInApp(true)');
+  });
+
+  it('keeps packetClaims, highlights and additives context copy without publishing scores', () => {
+    const claims = render({ query: { ctx: 'packetClaims' }, trust_score: 12 });
+    expectNoPublishedScore(claims);
+    expect(claims).toContain('Packet claims: Coca-Cola Original');
+
+    const highlights = render({ query: { ctx: 'highlights' }, trust_score: 88 });
+    expectNoPublishedScore(highlights);
+    expect(highlights).toContain('What Rveel noticed: Coca-Cola Original');
+
+    const additives = render({ query: { ctx: 'additives' }, trust_score: 55 });
+    expectNoPublishedScore(additives);
+    expect(additives).toContain('Additives discovery: Coca-Cola Original');
   });
 });
 
