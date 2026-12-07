@@ -86,7 +86,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'scan',
     code: 'T2',
     title: 'Scan a product',
-    body: 'Hold a barcode inside the frame and Rveel finds the product for you. If the barcode won’t scan, tap Enter barcode and type the numbers instead. No product to hand? Just tap Next.',
+    body: 'Hold a barcode inside the frame and Rveel finds the product for you. If the barcode won’t scan, tap Enter Manually and type the numbers instead. No product to hand? Just tap Next.',
     route: { tab: 'Scan', screen: 'ScanHome' },
     anchors: ['scan.area', 'scan.manualEntry', 'scan.permission'],
     interactive: true,

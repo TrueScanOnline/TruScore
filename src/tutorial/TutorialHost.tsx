@@ -34,6 +34,9 @@ import TutorialIllustration from './TutorialIllustrations';
 
 const SETTLE_MS = 350;
 const AUTO_START_DELAY_MS = 900;
+const MIN_CARD_HEIGHT = 320;
+const STABLE_POLL_MS = 150;
+const STABLE_ATTEMPTS = 10;
 const UNAVAILABLE_TARGET =
   'This part of the app isn’t on screen right now, so there’s nothing to highlight. Tap Next to carry on.';
 
@@ -43,6 +46,26 @@ function wait(ms: number) {
 
 function afterInteractions() {
   return new Promise<void>((resolve) => InteractionManager.runAfterInteractions(() => resolve()));
+}
+
+function sameRects(a: (TutorialRect | null)[], b: (TutorialRect | null)[]) {
+  return a.every((r, i) => {
+    const o = b[i];
+    if (!r || !o) return r === o;
+    return Math.abs(r.x - o.x) < 1 && Math.abs(r.y - o.y) < 1 && Math.abs(r.height - o.height) < 1;
+  });
+}
+
+/** Animated scrolls can outlast a fixed delay on slow devices, so wait until positions stop moving. */
+async function measureWhenSettled(measures: (() => Promise<TutorialRect | null>)[]) {
+  let last = await Promise.all(measures.map((measure) => measure()));
+  for (let attempt = 0; attempt < STABLE_ATTEMPTS; attempt += 1) {
+    await wait(STABLE_POLL_MS);
+    const next = await Promise.all(measures.map((measure) => measure()));
+    if (sameRects(last, next)) return next;
+    last = next;
+  }
+  return last;
 }
 
 function stepBody(step: TutorialStep, rect: TutorialRect | null, meta: Record<string, unknown> | undefined): string {
@@ -155,7 +178,10 @@ export default function TutorialHost() {
         if (!node) return resolve({ x: 0, y: 0 });
         node.measureInWindow((x, y) => resolve({ x: Number.isFinite(x) ? x : 0, y: Number.isFinite(y) ? y : 0 }));
       });
-      const [rootOrigin, ...rects] = await Promise.all([rootPromise, ...present.map((entry) => entry.measure())]);
+      const [rootOrigin, rects] = await Promise.all([
+        rootPromise,
+        measureWhenSettled(present.map((entry) => entry.measure)),
+      ]);
       if (cancelled || token !== measureToken.current) return;
       const visible = rects.filter((r): r is TutorialRect => r !== null && r.y + r.height > 0 && r.y < height);
       setOrigin(rootOrigin);
@@ -202,7 +228,9 @@ export default function TutorialHost() {
   const spaceAbove = localRect ? localRect.y - insets.top : 0;
   const spaceBelow = localRect ? height - (localRect.y + localRect.height) - insets.bottom : 0;
   const cardAtTop = localRect ? spaceAbove > spaceBelow : false;
-  const cardMaxHeight = Math.max(260, Math.min(height * 0.62, (localRect ? Math.max(spaceAbove, spaceBelow) : height) - 24));
+  const roomBeside = (localRect ? Math.max(spaceAbove, spaceBelow) : height) - 24;
+  // A large target leaves no room beside it; the card then overlaps the target rather than clipping its text.
+  const cardMaxHeight = roomBeside >= MIN_CARD_HEIGHT ? Math.min(height * 0.62, roomBeside) : Math.min(height * 0.55, 460);
   const dimColor = darkMode ? 'rgba(0,0,0,0.72)' : 'rgba(12,24,22,0.62)';
   const ink = emerald.ink;
   const cardPosition = !localRect

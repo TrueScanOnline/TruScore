@@ -249,6 +249,18 @@ describe('tutorial isolation (source contracts)', () => {
     expect(read('src/tutorial/TutorialAnchor.tsx')).toContain('measureInWindow');
   });
 
+  it('re-measures targets until a reveal scroll has settled instead of trusting one fixed delay', () => {
+    const host = read('src/tutorial/TutorialHost.tsx');
+    expect(host).toContain('measureWhenSettled(present.map((entry) => entry.measure))');
+    expect(host).toMatch(/for \(let attempt = 0; attempt < STABLE_ATTEMPTS; attempt \+= 1\)/);
+    expect(host).toContain('if (sameRects(last, next)) return next;');
+  });
+
+  it('gives a large target the overlapping card instead of a clipped one', () => {
+    const host = read('src/tutorial/TutorialHost.tsx');
+    expect(host).toContain('roomBeside >= MIN_CARD_HEIGHT');
+  });
+
   it('labels illustrations as examples and shows no score number', () => {
     const illustrations = read('src/tutorial/TutorialIllustrations.tsx');
     expect(illustrations).toContain('TUTORIAL_EXAMPLE_LABEL');
