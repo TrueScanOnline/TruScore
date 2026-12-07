@@ -153,6 +153,9 @@ import { sanitizeText } from '../../src/utils/validation';
 import { sanitizeCountryForDisplay } from '../../src/utils/countryDisplayName';
 import { logger } from '../../src/utils/logger';
 import ManualProductEntryModal from '../../src/components/ManualProductEntryModal';
+import TutorialAnchor from '../../src/tutorial/TutorialAnchor';
+import ProductRecoveryState from '../../src/components/productRecovery/ProductRecoveryState';
+import { classifyProductRecovery, type ProductRecoveryAction } from '../../src/components/productRecovery/productRecoveryCopy';
 import PacketContributionModal from '../../src/components/PacketContributionModal';
 import {
   displayCertificationName,
@@ -253,6 +256,15 @@ function navigateToScanHome(navigation: ResultScreenNavigationProp) {
   const tabNav = navigation.getParent() as BottomTabNavigationProp<TabParamList> | undefined;
   try {
     tabNav?.navigate('Scan', { screen: 'ScanHome' });
+  } catch {
+    navigation.goBack();
+  }
+}
+
+function navigateToSearchHome(navigation: ResultScreenNavigationProp) {
+  const tabNav = navigation.getParent() as BottomTabNavigationProp<TabParamList> | undefined;
+  try {
+    tabNav?.navigate('Search', { screen: 'SearchHome' });
   } catch {
     navigation.goBack();
   }
@@ -1532,6 +1544,10 @@ function ResultScreenContent() {
           console.error('[ResultScreen] Fallback also failed:', fallbackError);
           productData = null;
         }
+        if (!productData) {
+          // A thrown primary lookup is a technical failure, never a verified absence.
+          lastFetchPhase = 'retrieval_error';
+        }
       }
 
       if (!isCurrentLoad()) return;
@@ -2031,133 +2047,41 @@ function ResultScreenContent() {
     }
   }
 
-  // Invalid / missing barcode input (empty path, extra segments, non-digit token) — not a verified lookup.
-  if (loadingPhase === 'invalid_input') {
-    return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.unknownProductContainer}
-        >
-          <View style={styles.unknownProductContent}>
-            <Ionicons name="alert-circle-outline" size={80} color={colors.textTertiary} />
-            <Text style={[styles.errorTitle, { color: colors.text, marginTop: 24 }]}>
-              Invalid link
-            </Text>
-            <Text style={[styles.errorText, { color: colors.textSecondary, marginTop: 12, marginBottom: 8 }]}>
-              This product link is missing or malformed. No product was looked up.
-            </Text>
-            <Text style={[styles.barcodeText, { color: colors.textTertiary, marginBottom: 32 }]}>
-              Barcode: {typeof barcode === 'string' && barcode.length > 0 ? barcode : '(missing)'}
-            </Text>
-            <TouchableOpacity
-              style={styles.backButton}
-              onPress={() => navigateToScanHome(navigation)}
-            >
-              <Text style={[styles.backButtonText, { color: colors.primary }]}>
-                {t('result.scanAnother') || 'Scan Another Product'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    );
-  }
+  const recoveryKind = classifyProductRecovery({
+    loadingPhase,
+    error,
+    hasProduct: !!product,
+    limitedData: shouldShowUnknownProductPage,
+  });
 
-  // Show "Unknown Product" page if product not found OR has minimal/no useful data
-  if (error || !product || shouldShowUnknownProductPage) {
-    const isRetrievalError = loadingPhase === 'retrieval_error';
+  if (recoveryKind || !product) {
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.unknownProductContainer}
-        >
-          <View style={styles.unknownProductContent}>
-            <Ionicons name="barcode-outline" size={80} color={colors.textTertiary} />
-            <Text style={[styles.errorTitle, { color: colors.text, marginTop: 24 }]}>
-              {isRetrievalError
-                ? t('result.retrievalErrorTitle')
-                : t('result.productUnknown') || 'Unknown Product'}
-            </Text>
-            <Text style={[styles.errorText, { color: colors.textSecondary, marginTop: 12, marginBottom: 8 }]}>
-              {isRetrievalError
-                ? t('result.retrievalErrorMessage')
-                : t('result.unknownProductMessage') || 'We couldn\'t find detailed information about this product in our databases.'}
-            </Text>
-            <Text style={[styles.barcodeText, { color: colors.textTertiary, marginBottom: 32 }]}>
-              Barcode: {barcode}
-            </Text>
-            
-            {!isRetrievalError && (
-            <>
-            {/* Primary Action: Add Product Information */}
-            <TouchableOpacity
-              style={[styles.primaryActionButton, { backgroundColor: colors.primary }]}
-              onPress={() => setManualProductModalVisible(true)}
-            >
-              <Ionicons name="add-circle" size={24} color="#fff" />
-              <Text style={styles.primaryActionButtonText}>
-                {t('manualProduct.addProductInformation') || 'Add Product Information'}
-              </Text>
-              <Text style={styles.primaryActionButtonSubtext}>
-                {t('manualProduct.addProductSubtext') || 'Enter details from the product label'}
-              </Text>
-            </TouchableOpacity>
-            
-            {/* Secondary Action: View Open Food Facts website */}
-            <TouchableOpacity
-              style={[styles.secondaryActionButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              onPress={handleContribute}
-            >
-              <Ionicons name="globe-outline" size={20} color={colors.primary} />
-              <Text style={[styles.secondaryActionButtonText, { color: colors.primary }]}>
-                View Open Food Facts website
-              </Text>
-            </TouchableOpacity>
-            
-            {/* Help Text */}
-            <View style={[styles.helpSection, { backgroundColor: colors.surface }]}>
-              <Ionicons name="information-circle-outline" size={20} color={colors.primary} />
-              <Text style={[styles.helpText, { color: colors.textSecondary }]}>
-                {t('result.unknownProductHelp') || 'You can add product information manually, or contribute it to the Open Food Facts database to help others.'}
-              </Text>
-            </View>
-            
-            <TouchableOpacity 
-              style={styles.backButton} 
-              onPress={() => navigateToScanHome(navigation)}
-            >
-              <Text style={[styles.backButtonText, { color: colors.primary }]}>
-                {t('result.scanAnother') || 'Scan Another Product'}
-              </Text>
-            </TouchableOpacity>
-            </>
-            )}
-
-            {isRetrievalError && (
-            <TouchableOpacity 
-              style={styles.backButton} 
-              onPress={() => navigateToScanHome(navigation)}
-            >
-              <Text style={[styles.backButtonText, { color: colors.primary }]}>
-                {t('result.scanAnother') || 'Scan Another Product'}
-              </Text>
-            </TouchableOpacity>
-            )}
-          </View>
-        </ScrollView>
-        
-        {/* Manual Product Entry Modal */}
-        {!isRetrievalError && (
-        <ManualProductEntryModal
-          visible={manualProductModalVisible}
-          onClose={() => setManualProductModalVisible(false)}
-          onSave={handleManualProductSave}
-          barcode={barcode}
-        />
-        )}
-      </SafeAreaView>
+      <ProductRecoveryState
+        kind={recoveryKind ?? 'technical'}
+        barcode={barcode}
+        offline={isOffline}
+        darkMode={!!darkMode}
+        busy={loading}
+        onAction={(action: ProductRecoveryAction) => {
+          switch (action) {
+            case 'try_again':
+              void loadProduct();
+              return;
+            case 'search':
+              navigateToSearchHome(navigation);
+              return;
+            case 'open_food_facts':
+              handleContribute();
+              return;
+            case 'go_back':
+              if (navigation.canGoBack()) navigation.goBack();
+              else navigateToScanHome(navigation);
+              return;
+            default:
+              navigateToScanHome(navigation);
+          }
+        }}
+      />
     );
   }
 
@@ -2417,6 +2341,7 @@ function ResultScreenContent() {
           color={isFavorite(barcode) ? '#ff6b6b' : resultHeroFace(!!darkMode).action}
         />
       </TouchableOpacity>
+      <TutorialAnchor id="result.share" scrollRef={resultScrollRef} revealToTop>
       <TouchableOpacity
         onPress={() => {
           if (truScore) {
@@ -2438,6 +2363,7 @@ function ResultScreenContent() {
       >
         <Ionicons name="share-outline" size={resultPresentation.emerald.hero.control.icon} color={resultHeroFace(!!darkMode).action} />
       </TouchableOpacity>
+      </TutorialAnchor>
     </View>
   );
 
@@ -2520,6 +2446,15 @@ function ResultScreenContent() {
         {/* TruScore Card. Info opens How this is scored (S27); score disc / Confidence open data-limitations (S26). */}
         {truScore ? (
           <>
+          <TutorialAnchor
+            id="result.score"
+            scrollRef={resultScrollRef}
+            meta={{
+              publicationStatus: publicationSettled
+                ? product._publication?.overall?.publicationStatus ?? 'checking'
+                : 'checking',
+            }}
+          >
           <EmeraldScoreFrame
             heading={productIdentity.publicScoreName}
             dark={!!darkMode}
@@ -2583,7 +2518,9 @@ function ResultScreenContent() {
             </TouchableOpacity>
           )}
           </EmeraldScoreFrame>
+          </TutorialAnchor>
 
+          <TutorialAnchor id="result.contribute" scrollRef={resultScrollRef} enabled={informationMenu.length > 0}>
           <ProductDataLimitationsCard
             product={product}
             publicationSettled={publicationSettled}
@@ -2595,6 +2532,7 @@ function ResultScreenContent() {
               setContributionChoice('productInformation');
             }}
           />
+          </TutorialAnchor>
 
           {/* Result card heading is "What we noticed:"; share/look-through keep SCORE_HIGHLIGHTS_HEADING. */}
           {scoreHighlights && scoreHighlights.promoted.length > 0 && (
@@ -2640,6 +2578,7 @@ function ResultScreenContent() {
             </Text>
             </View>
           </View>
+          <TutorialAnchor id="result.contribute" scrollRef={resultScrollRef} enabled={informationMenu.length > 0}>
           <ProductDataLimitationsCard
             product={product}
             publicationSettled={publicationSettled}
@@ -2651,6 +2590,7 @@ function ResultScreenContent() {
               setContributionChoice('productInformation');
             }}
           />
+          </TutorialAnchor>
           </>
         )}
 
