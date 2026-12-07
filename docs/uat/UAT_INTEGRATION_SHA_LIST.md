@@ -46,6 +46,17 @@ Source and runtime record: `docs/uat/RVEEL_W5_UNIFIED_LIVE_DEV_BASELINE_20261203
 | NOVA 3 comment and handoff ordering test | `9de41bd286e3e2f6c0b1d4460837be1900557fb1` | yes |
 | Founder contributor allowlist for MVP input pathways | `a2814bedde3794b8385f8a30a8c5733a36dcd5c5` | yes |
 
+## Account tab MVP from 7 December 2026: `feat/w5-account-tab-mvp-20261207`
+
+Record: `docs/uat/account/ACCOUNT_MVP_LOCK_AND_ACCEPTANCE_20261207.md`. Not merged into the integration branch; awaiting founder review.
+
+| Change | SHA | On `feat/w5-account-tab-mvp-20261207` |
+| --- | --- | --- |
+| Account MVP (final Account SHA before refinement) | `671c15db2d25bb2c7f38c59831e77d88064f6f96` | yes |
+| ACCOUNT-UX-02 pre-polish point (tag `preserve/account-mvp-pre-polish-20261207`) | `dbdb01edad536b7113f0a9345e305257bcfd04f3` | yes |
+| ACCOUNT-UX-02 shared Account components | `e86dd8d6a19745ed9294dcda09eb470506f149ec` | yes |
+| ACCOUNT-UX-02 Home, Preferences, Help, About refinement | `8d123c5fdddd2be33636839907de51a3ea6e0b4a` | yes |
+
 ## Founder feature restoration from 3 December 2026: `fix/w5-restore-founder-features-20261203`
 
 Branched from `7b8a39f00cc0a93712c24c536fce4196830ded7c` (unified live development baseline). Tag `w5-restore-founder-features-20261203`. Not merged into the baseline or the integration branch; awaiting external review. No native build was made from this branch.
