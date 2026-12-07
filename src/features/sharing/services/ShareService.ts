@@ -157,18 +157,16 @@ export class ShareService {
    */
   private static async shareNative(content: ShareContent, _options?: ShareOptions): Promise<ShareResult> {
     try {
-      const alreadyLinked = Boolean(content.url && content.message.includes(content.url));
-      const appCTA = alreadyLinked
-        ? ''
-        : content.url
-          ? `\n\n🔍 See full details → ${content.url}\n📱 Free app - opens instantly if installed`
-          : `\n\n📱 Get Rveel free - scan any product`;
-
-      const combinedMessage = `${content.message}${appCTA}`;
+      // SH-16: caption already includes the product line + one HTTPS URL when built via
+      // buildReceiverCaption. Do not append marketing CTAs or a second URL, and omit
+      // `title` (Android Messages can prepend it into the recipient body).
+      let message = content.message;
+      if (content.url && !message.includes(content.url)) {
+        message = `${message}\n\n${content.url}`;
+      }
 
       const result = await Share.share({
-        message: combinedMessage,
-        title: content.title,
+        message,
       });
 
       const success = result.action === Share.sharedAction;

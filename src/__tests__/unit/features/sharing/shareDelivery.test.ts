@@ -67,8 +67,9 @@ describe('real-phone share handoff', () => {
       .map((call) => decodeURIComponent(String(call[0])))
       .join('\n');
     expect(opened).toContain('https://truscoreapi.vercel.app/barcode/9400547009879');
-    expect(opened).toContain('Tomatoes Mexican Style');
-    expect(opened).toContain('See what Rveel shows for this product.');
+    expect(opened).toContain('Tomatoes Mexican Style · Rveel');
+    expect(opened).not.toContain('See what Rveel shows for this product.');
+    expect(opened.match(/https:\/\/truscoreapi\.vercel\.app\/barcode\/9400547009879/g)).toHaveLength(1);
   });
 
   test('sms puts the HTTPS product link in the message body', async () => {
@@ -79,18 +80,19 @@ describe('real-phone share handoff', () => {
       .map((call) => decodeURIComponent(String(call[0])))
       .join('\n');
     expect(opened).toContain('https://truscoreapi.vercel.app/barcode/9400547009879');
-    expect(opened).toContain('See what Rveel shows for this product.');
+    expect(opened).toContain('Tomatoes Mexican Style · Rveel');
+    expect(opened).not.toContain('See what Rveel shows for this product.');
   });
 
-  test('a missing card falls back to text that includes facts and the link', async () => {
+  test('a missing card falls back to compact product line and the link', async () => {
     const result = await ShareService.share(shareOptions('sms'));
     expect(result.success).toBe(true);
     expect(Sharing.shareAsync).not.toHaveBeenCalled();
     const opened = (Linking.openURL as jest.Mock).mock.calls
       .map((call) => decodeURIComponent(String(call[0])))
       .join('\n');
-    expect(opened).toContain('Tomatoes Mexican Style');
-    expect(opened).toContain('Processing');
+    expect(opened).toContain('Tomatoes Mexican Style · Rveel');
+    expect(opened).not.toContain('Processing');
     expect(opened).toContain('https://truscoreapi.vercel.app/barcode/9400547009879');
   });
 });

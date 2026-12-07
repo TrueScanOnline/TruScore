@@ -33,9 +33,6 @@ export class ShareContentBuilder {
       source:
         platform && platform !== 'native' && platform !== 'moreApps' ? platform : undefined,
       ref: options.linkAttributionId,
-      utmSource: 'app',
-      utmMedium: 'share',
-      utmCampaign: item,
     });
     const productName = product.product_name || product.product_name_en || 'this product';
 

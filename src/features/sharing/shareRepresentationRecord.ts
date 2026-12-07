@@ -65,7 +65,8 @@ export function createShareId(): string {
   const time = Date.now().toString(36);
   let entropy = '';
   try {
-    const bytes = new Uint8Array(12);
+    // 8 random bytes (64-bit) — enough for attribution; shorter visible URLs (SH-16).
+    const bytes = new Uint8Array(8);
     if (typeof globalThis !== 'undefined' && globalThis.crypto?.getRandomValues) {
       globalThis.crypto.getRandomValues(bytes);
     } else {
@@ -73,7 +74,7 @@ export function createShareId(): string {
     }
     entropy = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
   } catch {
-    entropy = `${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
+    entropy = `${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 6)}`;
   }
   return `sh_${time}_${entropy}`;
 }

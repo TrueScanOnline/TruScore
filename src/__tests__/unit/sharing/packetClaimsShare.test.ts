@@ -28,9 +28,10 @@ describe('Packet Claims share (CF-03)', () => {
       item: 'packetClaims',
     });
     expect(content.title).toMatch(/Packet Claims/);
-    // SH-14: outbound caption stays compact; claim lines travel on the share card image.
-    expect(content.message).toContain('See what Rveel shows for this product.');
+    // SH-16: primary Prepare→Review path uses buildReceiverCaption; builder stays free of claim lines.
     expect(content.message).not.toContain('High Fibre');
+    expect(content.message).toContain('https://truscoreapi.vercel.app/barcode/9300652817232');
+    expect(content.message).not.toContain('utm_');
   });
 
   it('uses share empty-state and absence copy from the Result card projection', () => {

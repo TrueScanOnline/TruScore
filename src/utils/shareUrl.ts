@@ -49,15 +49,24 @@ export function isShareWebHostname(hostname: string | null | undefined): boolean
   return KNOWN_SHARE_WEB_HOSTS.has(hostname.toLowerCase());
 }
 
+/**
+ * Public share URL. SH-16: keep barcode path + ctx + opaque ref only.
+ * UTM and src are omitted from outbound captions (still accepted if present on old links).
+ */
 export function buildShareUrl(
   barcode: string,
   options?: {
     context?: ShareableItem;
     source?: ShareLinkSource;
     ref?: string;
+    /** @deprecated SH-16 — not emitted on new outbound share URLs. */
     utmSource?: string;
+    /** @deprecated SH-16 — not emitted on new outbound share URLs. */
     utmMedium?: string;
+    /** @deprecated SH-16 — not emitted on new outbound share URLs. */
     utmCampaign?: string;
+    /** When true, also emit `src` (legacy / internal only). Default false. */
+    includeSource?: boolean;
   }
 ): string {
   const base = `${getShareWebOrigin()}/barcode/${encodeURIComponent(barcode)}`;
@@ -65,11 +74,11 @@ export function buildShareUrl(
 
   const params = new URLSearchParams();
   if (options.context) params.set(SHARE_QUERY_CTX, options.context);
-  if (options.source) params.set(SHARE_QUERY_SRC, String(options.source));
+  if (options.includeSource && options.source) {
+    params.set(SHARE_QUERY_SRC, String(options.source));
+  }
   if (options.ref) params.set(SHARE_QUERY_REF, options.ref);
-  if (options.utmSource) params.set('utm_source', options.utmSource);
-  if (options.utmMedium) params.set('utm_medium', options.utmMedium);
-  if (options.utmCampaign) params.set('utm_campaign', options.utmCampaign);
+  // Intentionally do not emit utm_* — attribution uses opaque `ref`.
 
   const q = params.toString();
   return q ? `${base}?${q}` : base;

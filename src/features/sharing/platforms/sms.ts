@@ -20,7 +20,7 @@ export class SMSShare {
       // Format it cleanly
       let smsMessage = content.message;
       if (content.url && !smsMessage.includes(content.url)) {
-        smsMessage += `\n\nOpen in Rveel\n${content.url}`;
+        smsMessage += `\n\n${content.url}`;
       }
       
       // Encode the message for URL
@@ -48,12 +48,9 @@ export class SMSShare {
         };
       }
 
-      // Fallback to native share (which includes SMS option)
-      // URL already included in message
+      // Fallback to native share — omit title to avoid duplicate recipient headers.
       const result = await Share.share({
         message: smsMessage,
-        title: content.title,
-        // Don't pass url separately
       });
 
       return {

@@ -86,11 +86,14 @@ export function renderShareLandingHtml(input: ShareLandingInput): string {
   const firstBrandHtml = firstBrandPlain ? escapeHtmlText(firstBrandPlain) : '';
   const barcodeHtml = escapeHtmlText(barcode);
 
+  const defaultMeta = firstBrandPlain
+    ? `${firstBrandPlain} · Explore ${productNamePlain} in Rveel`
+    : `Explore ${productNamePlain} in Rveel`;
   const landing = buildLandingPresentation({
     ctx: ctxParam,
     productNamePlain,
     defaultHeadline: SHARED_PRODUCT_HEADLINE,
-    defaultMetaDescription: `${SHARED_PRODUCT_HEADLINE}. ${SHARED_PRODUCT_READING}`,
+    defaultMetaDescription: defaultMeta,
     scoreHook: SHARED_PRODUCT_HEADLINE,
     scoreViral: SHARED_PRODUCT_READING,
   });
@@ -100,8 +103,9 @@ export function renderShareLandingHtml(input: ShareLandingInput): string {
   const metaDescriptionAttr = escapeHtmlAttr(landing.metaDescriptionPlain);
   const heroTaglineHtml = escapeHtmlText(landing.heroTaglinePlain);
   const heroViralHtml = escapeHtmlText(landing.heroViralPlain);
-  const ogTitleAttr = escapeHtmlAttr(landing.pageHeadlinePlain);
-  const twitterTitleAttr = escapeHtmlAttr(landing.pageHeadlinePlain);
+  // Product-first title for messaging rich previews (SH-16). On-page h1 stays context headline.
+  const ogTitleAttr = escapeHtmlAttr(landing.documentTitlePlain);
+  const twitterTitleAttr = escapeHtmlAttr(landing.documentTitlePlain);
   const canonicalUrlAttr = escapeHtmlAttr(canonicalPageUrl);
 
   const appStoreMeta = appStoreReady

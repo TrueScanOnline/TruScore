@@ -35,7 +35,6 @@ export class TwitterShare {
       const combinedMessage = content.url ? `${textBody}\n\n${content.url}` : textBody;
       const result = await Share.share({
         message: combinedMessage,
-        title: content.title,
       });
 
       return {

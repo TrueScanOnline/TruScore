@@ -193,9 +193,6 @@ export default function ShareModal({
       context: shareType,
       source,
       ref: shareSessionIdRef.current,
-      utmSource: 'app',
-      utmMedium: 'share',
-      utmCampaign: shareType,
     });
 
   const nutritionBurnData = useMemo(
@@ -543,10 +540,10 @@ export default function ShareModal({
           platform: 'native',
           intent: 'link',
         });
+        // Caption already contains exactly one HTTPS URL. Omit `title` (Android/Messages
+        // can prepend it) and omit separate `url` to avoid duplicating the link.
         const result = await Share.share({
           message: prepared.caption!,
-          title: t('shareModal.shareProductLinkTitle'),
-          url: prepared.https_url,
         });
         const outcome =
           result.action === Share.sharedAction

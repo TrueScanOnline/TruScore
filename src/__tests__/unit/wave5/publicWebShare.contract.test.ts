@@ -155,6 +155,9 @@ describe('share landing renderer ignores legacy scores and ctx', () => {
     expect(html).toContain(SHARED);
     expect(html).toContain(READING);
     expect(html).toContain(`<title>Coca-Cola Original · Rveel</title>`);
+    expect(html).toContain('property="og:title" content="Coca-Cola Original · Rveel"');
+    expect(html).toContain('name="twitter:title" content="Coca-Cola Original · Rveel"');
+    expect(html).toContain('property="og:description" content="Coca-Cola · Explore Coca-Cola Original in Rveel"');
     expect(html).toContain('property="og:description"');
     expect(html).toContain('name="twitter:description"');
     expect(html).toContain('alt="Coca-Cola Original"');

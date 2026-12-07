@@ -25,10 +25,11 @@ export class FacebookShare {
         logger.warn('Facebook sharer URL failed, falling back to native share', linkErr);
       }
 
-      const combinedMessage = content.url ? `${content.message}\n\n${content.url}` : content.message;
+      const alreadyLinked = Boolean(content.url && content.message.includes(content.url));
+      const combinedMessage =
+        content.url && !alreadyLinked ? `${content.message}\n\n${content.url}` : content.message;
       const result = await Share.share({
         message: combinedMessage,
-        title: content.title,
       });
 
       return {

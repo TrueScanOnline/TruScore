@@ -166,7 +166,7 @@ export function buildLandingPresentation(args: {
       return {
         pageHeadlinePlain: `Packet claims: ${pn}`,
         documentTitlePlain: `${pn} · Packet claims · Rveel`,
-        metaDescriptionPlain: `See what Rveel records about packet claims for ${pn}. Open the app for the full reading.`,
+        metaDescriptionPlain: `Explore packet claims for ${pn} in Rveel.`,
         heroTaglinePlain: 'Someone shared packet claims for this product',
         heroViralPlain: 'Open Rveel to see the recorded packet statements and Claims assessment.',
       };
@@ -200,7 +200,7 @@ export function buildLandingPresentation(args: {
     case 'productInfo':
     default:
       return {
-        pageHeadlinePlain: defaultHeadline,
+        pageHeadlinePlain: defaultHeadline || `${pn} · Rveel`,
         documentTitlePlain: `${pn} · Rveel`,
         metaDescriptionPlain: defaultMetaDescription,
         heroTaglinePlain: scoreHook,

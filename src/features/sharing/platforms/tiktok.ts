@@ -35,8 +35,6 @@ export class TikTokShare {
         : content.message;
       const result = await Share.share({
         message: combinedMessage,
-        title: content.title,
-        // Don't pass url separately
       });
 
       return {

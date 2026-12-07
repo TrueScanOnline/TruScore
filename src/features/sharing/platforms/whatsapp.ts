@@ -59,12 +59,9 @@ export class WhatsAppShare {
         }
       }
 
-      // Fallback to native share
-      // Don't pass url separately - it gets auto-appended
+      // Fallback to native share — omit title (can leak into Messages bodies).
       const result = await Share.share({
         message: whatsappMessage,
-        title: content.title,
-        // URL already included in message above
       });
 
       return {
