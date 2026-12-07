@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -106,6 +107,22 @@ import {
 } from '../certifications/pendingPacketObservation';
 import { recordUnresolvedObservation } from '../certifications/unresolvedMarkCandidates';
 import CertificationMark from './CertificationMark';
+import {
+  CONTRIBUTION_CAPTURE_GUIDANCE,
+  CONTRIBUTION_CATEGORY_ICON,
+  CONTRIBUTION_CATEGORY_TITLE,
+  CONTRIBUTION_DISCARD_BODY,
+  CONTRIBUTION_DISCARD_KEEP,
+  CONTRIBUTION_DISCARD_LEAVE,
+  CONTRIBUTION_DISCARD_TITLE,
+  CONTRIBUTION_FIELD_HELP,
+  CONTRIBUTION_HEADER,
+  CONTRIBUTION_REVIEW_GUIDANCE,
+  CONTRIBUTION_STAGES,
+  CONTRIBUTION_SUPPORT_LINE,
+  contributionNoticePresentation,
+  contributionStageIndex,
+} from '../contributionUx/noticeTone';
 
 function mergeCurrentWordings(initial: string[] | undefined, current: string[]): string[] {
   const out: string[] = [];
@@ -355,6 +372,8 @@ export default function PacketContributionModal({
   const openOnFormRef = useRef(openOnForm);
   const surfaceModeRef = useRef(surfaceMode);
   const openedOriginsRef = useRef<OriginDraft[]>([]);
+  const openedOriginsSignatureRef = useRef('');
+  const submittingRef = useRef(false);
   const nutritionBaselineRef = useRef<NutritionSourcePrefill>({ basis: 'per_100g', amounts: {}, sodiumUnit: 'mg' });
   initialIngredientsRef.current = initialIngredients;
   initialNutritionRef.current = initialNutrition;
@@ -414,6 +433,7 @@ export default function PacketContributionModal({
     openedOriginsRef.current =
       surfaceModeRef.current === 'change' ? originRows.filter((row) => row.claimType && row.place.trim()) : [];
     setOrigins(originRows);
+    openedOriginsSignatureRef.current = JSON.stringify(originRows.map((row) => safeOrigin(row)));
     setCountryBlanks(originRows.map(() => 0));
     const claimRows = (initialClaimsRef.current || []).map((row) => row.trim()).filter((row) => row.length > 0);
     const certRows = (initialCertificationsRef.current || []).map((row) => row.trim()).filter((row) => row.length > 0);
@@ -1223,13 +1243,60 @@ export default function PacketContributionModal({
   };
 
   const journey = JOURNEY[activeContext];
+  const categoryTitle = CONTRIBUTION_CATEGORY_TITLE[activeContext];
+  const stageIndex = contributionStageIndex(phase, busy);
+
+  const handleSubmit = async () => {
+    if (submittingRef.current || busy) return;
+    submittingRef.current = true;
+    try {
+      await submit();
+    } finally {
+      submittingRef.current = false;
+    }
+  };
+
+  const formDirty = () =>
+    previews.length > 0 ||
+    pendingTouchedRef.current ||
+    packetQuery.trim().length > 0 ||
+    absence ||
+    textField(ingredientsText) !== textField(initialIngredientsRef.current) ||
+    JSON.stringify(amounts) !== JSON.stringify(nutritionBaselineRef.current.amounts || {}) ||
+    JSON.stringify(origins.map((row) => safeOrigin(row))) !== openedOriginsSignatureRef.current;
+
+  const requestClose = () => {
+    if (busy || submittingRef.current) return;
+    if (!formDirty()) {
+      onClose();
+      return;
+    }
+    Alert.alert(
+      CONTRIBUTION_DISCARD_TITLE,
+      CONTRIBUTION_DISCARD_BODY,
+      [
+        { text: CONTRIBUTION_DISCARD_KEEP, style: 'cancel' },
+        { text: CONTRIBUTION_DISCARD_LEAVE, style: 'destructive', onPress: onClose },
+      ],
+      { cancelable: true }
+    );
+  };
+
+  const fieldHelp =
+    activeContext === 'ingredients'
+      ? CONTRIBUTION_FIELD_HELP.ingredients
+      : activeContext === 'nutrition'
+        ? CONTRIBUTION_FIELD_HELP.nutrition
+        : activeContext === 'origins'
+          ? CONTRIBUTION_FIELD_HELP.origins
+          : CONTRIBUTION_FIELD_HELP.packet;
 
   return (
     <Modal
       visible={visible}
       animationType="fade"
       presentationStyle="fullScreen"
-      onRequestClose={onClose}
+      onRequestClose={requestClose}
     >
       <KeyboardAvoidingView
         style={{ flex: 1, backgroundColor: pageBg }}
@@ -1248,34 +1315,77 @@ export default function PacketContributionModal({
       >
         <View style={styles.headerRow}>
           <View style={{ flex: 1, paddingRight: 8 }}>
-            <Text style={[styles.header, { color: ink }]}>{journey.header}</Text>
-            <Text style={{ color: muted, fontSize: 14, marginTop: 4, fontWeight: '600' }}>
-              {surfaceMode === 'change' ? 'Change' : 'Add'} · barcode {barcode}
+            <Text style={[styles.header, { color: ink }]} accessibilityRole="header" maxFontSizeMultiplier={1.6}>
+              {CONTRIBUTION_HEADER}
             </Text>
-            <Text style={{ color: muted, fontSize: 13, marginTop: 2 }}>
-              {hidePacketPhotos
-                ? phase === 'review'
-                  ? 'Step 2 of 2 · Review and confirm'
-                  : 'Step 1 of 2 · Enter details'
-                : phase === 'capture'
-                  ? 'Step 1 of 3 · Evidence'
-                  : phase === 'entry'
-                    ? 'Step 2 of 3 · Enter details'
-                    : 'Step 3 of 3 · Review and confirm'}
+            <Text style={[styles.supportLine, { color: muted }]} maxFontSizeMultiplier={1.8}>
+              {CONTRIBUTION_SUPPORT_LINE}
             </Text>
           </View>
           <TouchableOpacity
-            onPress={onClose}
-            style={[styles.closeControl, { backgroundColor: emerald.chevronCircle }]}
+            onPress={requestClose}
+            disabled={busy}
+            style={[styles.closeControl, { backgroundColor: emerald.chevronCircle, opacity: busy ? 0.5 : 1 }]}
             accessibilityRole="button"
             accessibilityLabel="Close"
+            accessibilityState={{ disabled: busy }}
+            testID="contribution-close"
           >
             <Text style={{ color: ink, fontWeight: '700' }}>Close</Text>
           </TouchableOpacity>
         </View>
+        <View
+          style={[styles.categoryChip, { borderColor: action, backgroundColor: fieldBg }]}
+          accessibilityLabel={`${surfaceMode === 'change' ? 'Change' : 'Add'} ${categoryTitle}, barcode ${barcode}`}
+          testID="contribution-category"
+        >
+          <View style={[styles.categoryIcon, { backgroundColor: emerald.chevronCircle }]}>
+            <Ionicons name={CONTRIBUTION_CATEGORY_ICON[activeContext]} size={22} color={action} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.categoryTitle, { color: ink }]} maxFontSizeMultiplier={1.6}>
+              {categoryTitle}
+            </Text>
+            <Text style={{ color: muted, fontSize: 13, marginTop: 2 }} maxFontSizeMultiplier={1.6}>
+              {surfaceMode === 'change' ? 'Change' : 'Add'} · barcode {barcode}
+            </Text>
+          </View>
+        </View>
+        <View
+          style={styles.stepper}
+          accessibilityRole="progressbar"
+          accessibilityLabel={`Step ${stageIndex + 1} of ${CONTRIBUTION_STAGES.length}: ${CONTRIBUTION_STAGES[stageIndex]}`}
+          testID="contribution-stepper"
+        >
+          {CONTRIBUTION_STAGES.map((stage, index) => {
+            const current = index === stageIndex;
+            const done = index < stageIndex;
+            return (
+              <View key={stage} style={styles.stepperItem}>
+                <View
+                  style={[
+                    styles.stepperBar,
+                    { backgroundColor: current || done ? action : line },
+                  ]}
+                />
+                <Text
+                  style={[styles.stepperText, { color: current ? ink : muted, fontWeight: current ? '700' : '500' }]}
+                  maxFontSizeMultiplier={1.4}
+                  numberOfLines={2}
+                >
+                  {stage}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
         {phase === 'capture' ? (
           <View style={phaseCard}>
             <Text style={[styles.body, { color: ink }]}>{journey.instruction}</Text>
+            <View style={[styles.guidance, { borderColor: line }]} testID="contribution-capture-guidance">
+              <Ionicons name="camera-outline" size={18} color={action} />
+              <Text style={[styles.guidanceText, { color: muted }]}>{CONTRIBUTION_CAPTURE_GUIDANCE}</Text>
+            </View>
             {entryIntent === 'packet_absence' ? (
               <View style={[styles.notice, { backgroundColor: emerald.chevronCircle }]}>
                 <Text style={{ color: ink, fontWeight: '600' }}>Confirming no relevant claims or certifications</Text>
@@ -1440,14 +1550,32 @@ export default function PacketContributionModal({
             >
               <Text style={{ color: action, fontWeight: '700' }}>Back</Text>
             </TouchableOpacity>
+            {phase === 'review' ? (
+              <View style={[styles.guidance, { borderColor: action }]} testID="contribution-review-guidance">
+                <Ionicons name="checkmark-done-outline" size={18} color={action} />
+                <Text style={[styles.guidanceText, { color: ink, fontWeight: '600' }]}>{CONTRIBUTION_REVIEW_GUIDANCE}</Text>
+              </View>
+            ) : (
+              <Text style={[styles.fieldHelp, { color: muted }]} testID="contribution-field-help">
+                {fieldHelp}
+              </Text>
+            )}
             {activeContext === 'ingredients' ? (
-              <View>
+              <View style={{ gap: 6 }}>
+                <Text style={[styles.fieldLabel, { color: ink }]} nativeID="contribution-ingredients-label">
+                  Ingredients list
+                </Text>
                 <TextInput
                   value={ingredientsText}
                   onChangeText={setIngredientsText}
                   multiline
-                  placeholder="Ingredients"
-                  style={[styles.input, { color: ink, borderColor: line, backgroundColor: fieldBg }]}
+                  placeholder="e.g. Wheat flour, water, salt"
+                  placeholderTextColor={muted}
+                  accessibilityLabel="Ingredients list"
+                  accessibilityHint={CONTRIBUTION_FIELD_HELP.ingredients}
+                  accessibilityLabelledBy="contribution-ingredients-label"
+                  textAlignVertical="top"
+                  style={[styles.input, styles.multilineInput, { color: ink, borderColor: line, backgroundColor: fieldBg }]}
                 />
                 <TouchableOpacity onPress={() => setIngredientsText('')}>
                   <Text style={{ color: action }}>Remove</Text>
@@ -2055,22 +2183,51 @@ export default function PacketContributionModal({
                 ) : null}
               </View>
             ) : null}
-            {partialNotice ? (
-              <View style={[styles.notice, { backgroundColor: emerald.chevronCircle }]}>
-                <Text style={{ color: ink }}>{partialNotice}</Text>
-              </View>
-            ) : null}
-            <TouchableOpacity
-              onPress={submit}
-              style={filledButton}
-              accessibilityRole="button"
-              accessibilityLabel={primaryActionLabel}
-            >
-              <Text style={styles.buttonText}>{primaryActionLabel}</Text>
-            </TouchableOpacity>
+            {partialNotice ? (() => {
+              const notice = contributionNoticePresentation(partialNotice);
+              return (
+                <View
+                  style={[styles.notice, styles.noticeRow, { backgroundColor: emerald.chevronCircle, borderColor: action }]}
+                  accessibilityRole={notice.announce ? 'alert' : undefined}
+                  accessibilityLiveRegion={notice.announce ? 'polite' : 'none'}
+                  testID={`contribution-notice-${notice.tone}`}
+                >
+                  <Ionicons name={notice.icon} size={20} color={action} />
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Text style={{ color: ink, fontWeight: '700' }}>{notice.heading}</Text>
+                    <Text style={{ color: ink }}>{partialNotice}</Text>
+                  </View>
+                </View>
+              );
+            })() : null}
+            {phase === 'review' ? (
+              <TouchableOpacity
+                onPress={() => void handleSubmit()}
+                disabled={busy || !session}
+                style={[filledButton, styles.primaryAction, { opacity: busy || !session ? 0.6 : 1 }]}
+                accessibilityRole="button"
+                accessibilityLabel={primaryActionLabel}
+                accessibilityState={{ disabled: busy || !session, busy }}
+                testID="contribution-submit"
+              >
+                {busy ? <ActivityIndicator color="#fff" /> : null}
+                <Text style={styles.primaryActionText}>{busy ? 'Submitting…' : primaryActionLabel}</Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                onPress={() => setPhase('review')}
+                style={[filledButton, styles.primaryAction]}
+                accessibilityRole="button"
+                accessibilityLabel="Review before submitting"
+                testID="contribution-review"
+              >
+                <Text style={styles.primaryActionText}>Review</Text>
+                <Ionicons name="arrow-forward" size={18} color="#fff" />
+              </TouchableOpacity>
+            )}
           </View>
         ) : null}
-        {busy ? <ActivityIndicator color={resultPresentation.emerald.action.light} /> : null}
+        {busy && phase !== 'review' ? <ActivityIndicator color={resultPresentation.emerald.action.light} /> : null}
       </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
@@ -2081,6 +2238,30 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   content: { padding: 16, gap: 12 },
   header: { fontSize: 22, fontWeight: '700' },
+  supportLine: { fontSize: 14, lineHeight: 20, marginTop: 6 },
+  categoryChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1.5,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  categoryIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  categoryTitle: { fontSize: 20, lineHeight: 26, fontWeight: '800' },
+  stepper: { flexDirection: 'row', gap: 8 },
+  stepperItem: { flex: 1, gap: 6 },
+  stepperBar: { height: 4, borderRadius: 2 },
+  stepperText: { fontSize: 12, lineHeight: 16 },
+  guidance: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderWidth: 1, borderRadius: 12, padding: 10 },
+  guidanceText: { flex: 1, fontSize: 14, lineHeight: 20 },
+  fieldHelp: { fontSize: 14, lineHeight: 20 },
+  fieldLabel: { fontSize: 15, fontWeight: '700' },
+  multilineInput: { minHeight: 120 },
+  noticeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderWidth: 1 },
+  primaryAction: { flexDirection: 'row', gap: 8, minHeight: 50, marginTop: 4 },
+  primaryActionText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   body: { fontSize: 16 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   button: { backgroundColor: '#16a085', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10 },

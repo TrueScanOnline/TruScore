@@ -25,6 +25,12 @@ import type {
   S26Explanation,
 } from '../../lib/rateability';
 import { consumerPillarLabel } from '../../lib/scoreHighlights';
+import { isGuidedContributionSubmitEnabled } from '../../config/mvpFeatureGates';
+
+export const PRODUCT_INFORMATION_CONTRIBUTION_UNAVAILABLE =
+  "Adding or correcting product information isn't available in this version of Rveel yet.";
+export const PRODUCT_INFORMATION_NOTHING_TO_ADD =
+  "There's nothing you can add or correct for this product right now.";
 
 type Props = {
   product: Product | ProductWithTrustScore | null | undefined;
@@ -139,7 +145,11 @@ export default function ProductDataLimitationsCard({
             {t('result.productInformationHeading', PRODUCT_INFORMATION_HEADING)}
           </Text>
           <Text style={[styles.support, { color: muted }]}>
-            {t('result.productInformationSupport', PRODUCT_INFORMATION_SUPPORT)}
+            {hasContributionActions
+              ? t('result.productInformationSupport', PRODUCT_INFORMATION_SUPPORT)
+              : isGuidedContributionSubmitEnabled()
+                ? PRODUCT_INFORMATION_NOTHING_TO_ADD
+                : PRODUCT_INFORMATION_CONTRIBUTION_UNAVAILABLE}
           </Text>
           {hasContributionActions && onAddOrCorrect ? (
             <TouchableOpacity
