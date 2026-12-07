@@ -1,91 +1,120 @@
-# Favourites 2.0 — implementation and acceptance
+# Favourites 2.0 / 2.1 — implementation and acceptance
 
 Date: 8 December 2026  
 Branch: `feat/w5-favourites2-mvp-20261208` (pushed, **not merged**)  
 Approved first-run starting SHA: `ccd60bd4dee8aff3d27c801478c315ad5b7295af`  
 Approval tag: `approved/first-run-experience-mvp-20261208` (remote verified → that SHA)
 
-No backend deployment, no native build, no merge into UAT. Premium/paywall gates remain disabled.
+No backend deployment, no native build, no merge into UAT. Premium/paywall gates remain disabled (`MVP_RUNTIME.subscriptionAndPaywall = false`).
 
-## Classification (Doctrine v0.3)
+---
+
+## Favourites 2.0 (baseline)
+
+Verified starting SHA for Favs 2.1: `d57a60b48c4bbaa55ca33b386b84fdf0780efb42`  
+Preservation tag: `preserve/favourites2-pre-visual-sort-20261208` → that SHA.
+
+### Classification (Doctrine v0.3)
 
 | Area | Class | Why |
 | --- | --- | --- |
-| `useFavoritesStore` shared persistence | **AMBER** | Shared consumer store used by Result, Search, History, Account and Privacy & Data. Changes preserve the public API (`favorites`, `addFavorite`, `removeFavorite`, `isFavorite`, `clearFavorites`, `initializeStore`) and the readable `@truescan_favorites` array. Writes are serialised (History 2.0 pattern) so stale reads cannot restore removed items. Exact barcode identity (leading zeros / packaging-level codes) is preserved. |
+| `useFavoritesStore` shared persistence | **AMBER** | Shared consumer store used by Result, Search, History, Account and Privacy & Data. Public API preserved. Serialised writes. Exact barcode identity preserved. |
 | Favs UI (`app/favourites.tsx`) | GREEN | Presentation and local organisation only. |
-| Lists / notes / Shopping | GREEN | Device-local personal organisation. Never sent to Evidence Authority, OFF, SHARE, scoring or contribution payloads. |
-| Score display | GREEN / fail-closed | Favs cards do not show numbers. Legacy `trustScore` may exist on disk for old-app compatibility but is never written on new saves and never shown as published score. |
+| Lists / notes / Shopping | GREEN | Device-local. Never sent to EA / OFF / SHARE / scoring. |
+| Score display | GREEN / fail-closed | Legacy `trustScore` may exist on disk; never written on new saves; never shown as published score. |
 
-Invariants protected: no unpublished score leakage; no EA/outbox/credentials clearing; History and Search membership continue to read `favorites` barcodes; Privacy `clearFavorites()` clears favourites + notes + list memberships and rebuilds the built-in Shopping shell.
-
-## Legacy storage compatibility
-
-- Key `@truescan_favorites` remains a JSON **array** of objects.
-- Required legacy fields: `barcode`, `productName`, `addedAt`; optional legacy `trustScore` is read only.
-- Optional Favs 2.0 fields: `brand`, `imageUrl`, `note`, `listIds`, `shoppingChecked`.
-- Separate versioned key `@rveel_favourite_lists_v1` for list definitions (`version: 1`, permanent Shopping id `shopping`).
-- Malformed rows are skipped; valid rows are kept.
-
-## Changed files
-
-- `src/favourites/favouritesModel.ts` (new)
-- `src/store/useFavoritesStore.ts`
-- `app/favourites.tsx`
-- `app/result/[barcode].tsx` (honest save/remove failure)
-- `src/features/product/cards/TruScoreCard/TruScoreCard.tsx`
-- `src/screens/account/PrivacyDataScreen.tsx`
-- `src/i18n/locales/en.json`
-- `src/__tests__/unit/favourites/*` (new)
-- `docs/uat/favourites2/*`, `docs/uat/UAT_INTEGRATION_SHA_LIST.md`
-
-## Commits
+### Favs 2.0 commits
 
 | SHA | Summary |
 | --- | --- |
 | `37e2528b999fdf97cadf563b41c3d8099ac0bc6d` | Favourites 2.0 store, lists, shopping, notes and Favs UI |
 | `1a0b989b3ad988ca91dc361b1d63724ce39dfbb6` | Avoid Open pillar-name leak in accessibility label |
 | `13ba138f34df141eda4d3ee5d59dd4788c95c74b` | Acceptance record, Pixel 5 evidence and SHA list |
+| `d57a60b48c4bbaa55ca33b386b84fdf0780efb42` | Fill Favourites 2.0 closure SHAs |
 
-## Automated tests
+Favs 2.0 Pixel evidence: `docs/uat/favourites2/evidence/fv-01` … `fv-08`.
+
+---
+
+## Favourites 2.1 — floating modals, advanced sorting, cards
+
+### Classification
+
+| Area | Class | Why |
+| --- | --- | --- |
+| Floating dialogs + Favs card presentation | **GREEN** | Centred modal chrome, card layout, icons. No governed outcome change. |
+| Advanced sort model (`favouritesSort.ts`) | **GREEN** | Pure presentation ordering of the current list/search set. |
+| Publication display/sort helpers (`favouritesPublication.ts`) | **AMBER** (consumer) | Reads only settled `_publication.<pillar|overall>.publishedScore` / `listPublishedOverallScore`. Fail closed. Never `trust_score` / breakdown / internal / legacy `trustScore`. |
+| Cache overlay enrichment | **AMBER** (consumer) | Read-only on-device cache match by exact barcode. Publication merged in memory only. Image URL may be persisted as display metadata. No network bulk score. |
+| Sort preference key `@rveel_favourites_sort_ui_v1` | **GREEN** | Separate lightweight UI preference. Not global settings. |
+| `enrichImageUrls` on store | **AMBER** | Display-metadata persistence only; no score fields written. |
+
+### Outcomes
+
+1. **Floating modals** — reusable `FavouritesFloatingDialog` (centred card, dimmed backdrop, close control, fade/scale, KeyboardAvoidingView). Applied to Sort, Manage, product actions, Manage Lists, Edit Note, Create/Rename List. Backdrop dismiss blocked when note/list edits are dirty; Android Back closes top dialog.
+2. **Advanced sorting** — metric + direction config; Personal / Rveel Scores / Product Information / Shopping groups; Apply vs Cancel; coverage copy; missing values last; barcode tie-break; preference persisted on `@rveel_favourites_sort_ui_v1`.
+3. **Cards** — image thumb (contain) beside name; second line `barcode · Rveel Score N/100` | `Not Rated` | `Checking` | `Assessment unavailable`; brand secondary; notes preserved.
+
+### Favs 2.1 commits
+
+| SHA | Summary |
+| --- | --- |
+| `62a66b83d947d41d7a7497657f764ece6de22700` | Floating modals, advanced publication-safe sorting and score cards |
+| _(docs commit)_ | Acceptance record, Pixel 5 evidence and SHA list |
+
+### Changed files (2.1)
+
+- `src/components/favourites/FavouritesFloatingDialog.tsx` (new)
+- `src/favourites/favouritesPublication.ts` (new)
+- `src/favourites/favouritesSort.ts` (new)
+- `src/favourites/favouritesDisplayEnrichment.ts` (new)
+- `src/favourites/favouritesModel.ts` (legacy sort retained)
+- `src/store/useFavoritesStore.ts` (`enrichImageUrls`)
+- `app/favourites.tsx`
+- `src/i18n/locales/en.json`
+- `src/__tests__/unit/favourites/favouritesSortAndPublication.test.ts` (new)
+- `docs/uat/favourites2/*`, `docs/uat/UAT_INTEGRATION_SHA_LIST.md`
+
+### Automated tests
 
 - `tsc --noEmit`: clean.
-- Focused favourites suites: **20 passed**.
-- Full Jest: **230** suites, **2519** tests; **2509 passed**, **10 failed** across the same **7** inherited suites (`csvDatabaseService`, `truscoreEndToEnd`, `consumerPillarNomenclature`, `userContributionE2E`, `scanningWorkflow`, `productLookup`, `materializeFrozenBenchmarkAttribution`). No new failures after the accessibility-label fix.
+- Focused favourites suites: **32 passed**.
+- Full Jest: **231** suites, **2531** tests; **2521 passed**, **10 failed** across the same **7** inherited suites. No new regressions.
 
-## Pixel 5 device acceptance
+### Pixel 5 device acceptance (2.1)
 
-Founder Expo Go storage was restored from the verified backup (`dfc6fa66…b321`) before and after testing (`HASHES_IDENTICAL` on restore). Font scale and night mode returned to defaults; network re-enabled.
+Isolated Expo Go storage with a 12-product fixture set (published scores including **0**, NR, Checking, missing publication, Nutri/NOVA/Eco grades, images and missing images, long name, Shopping + custom lists, leading-zero barcode). Fixtures were never written into founder production data.
+
+Founder backup restored after testing: SHA-256 `dfc6fa66…b321`, `HASHES_IDENTICAL`. Font scale and night mode returned to defaults; Wi-Fi re-enabled. Metro and Pixel 5 left on Favs.
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| Existing favourites migrate and list | PASS (2 founder favourites) | `fv-01-list.png` |
-| Local search by name | PASS | `fv-02-search.png` |
-| Create custom list (Breakfast) | PASS | UI dump + chips |
-| Shopping membership + note | PASS | `fv-03-note-shopping.png`, `fv-04-shopping.png` |
-| Open current Result from Favs | PASS | `fv-05-open-result.png` |
-| Heart remove/add on Result | PASS | dump |
-| Dark mode | PASS | `fv-06-dark.png` |
-| 1.3× font | PASS | `fv-07-font13.png` |
-| Offline viewing / organisation | PASS | `fv-08-offline.png` |
-| Empty / no-match / empty list states | Covered by UI code paths; empty All not forced (founder had 2 favs) | — |
-| Privacy clear | Unit + Privacy screen result check | — |
-| Large collection scroll | Not stressed beyond 2 items on device | Outstanding for denser fixture |
+| Centred Sort dialog + Apply/Cancel | PASS | `fv21-02-sort-dialog.png`, `fv21-07-sort-footer-visible.png` |
+| Overall highest / lowest + published zero | PASS | `fv21-03-sorted-overall.png`, `fv21-11-overall-lowest.png` (`Rveel Score 0/100`) |
+| Coverage copy / unavailable metrics | PASS | Sort dialog dumps (9–11 of 12) |
+| Assessment unavailable (no publication) | PASS | `fv21-19-unavailable-nr.png` (`0012345600001 · Assessment unavailable`) |
+| Checking status | PASS | `fv21-16-unavailable-statuses.png` |
+| Manage + product action floating dialogs | PASS | `fv21-05-manage-dialog.png`, `fv21-12-product-actions.png` |
+| Edit note + Android Back | PASS | `fv21-13-edit-note.png`, `fv21-14-android-back.png` |
+| Shopping filter + checkboxes | PASS | `fv21-15-shopping.png` |
+| Dark mode / 1.3× font / offline view | PASS | `fv21-17-dark.png`, `fv21-18-font13.png`, `fv21-20-offline.png` |
+| Sort preference across restart | PASS | Persisted `Rveel Score · lowest` after relaunch |
+| Exact barcode / leading zeros | PASS | `0012345600001` row |
+| Founder restore | PASS | `HASHES_IDENTICAL`, `fv21-21-restored-founder.png` |
 
-No fake Rveel score was shown on Favs cards.
-
-## Known limitations
+### Known limitations (2.1)
 
 - **iOS TestFlight:** not checked.
-- Invalid remote deep links: not in scope.
-- One migrated favourite showed “Name unavailable” (legacy row without `productName`); barcode and open-Result still work.
-- Removing a favourite and saving again starts a fresh membership (notes/lists cleared with the favourite), per product rules.
+- Remote product thumbnails depend on network/CDN reachability from the emulator; failed loads show the polished cube placeholder (no fabricated photos).
+- Older favourites without a settled in-memory/cache publication show **Assessment unavailable**; sorting by score places them last. No global published-assessment index (not authorised).
+- Eco-Score sort uses catalogue field `ecoscore_grade` labelled as catalogue Eco-Score (not a Rveel Planet score). Green-Score rename is not claimed.
+- Sort coverage is local qualifying data only, not a catalogue-wide assessment claim.
 
-## Rollback
+### Rollback
 
 ```text
-git checkout approved/first-run-experience-mvp-20261208
-# or
-git revert <favs commits on feat/w5-favourites2-mvp-20261208>
+git checkout preserve/favourites2-pre-visual-sort-20261208
+# or revert Favs 2.1 commits on feat/w5-favourites2-mvp-20261208
 ```
 
-Lists key `@rveel_favourite_lists_v1` can be removed safely; favourites array remains readable by the previous application.
+Lists key `@rveel_favourite_lists_v1` and sort UI key `@rveel_favourites_sort_ui_v1` can be removed safely; favourites array remains readable by the previous application.
