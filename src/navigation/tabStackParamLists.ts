@@ -27,6 +27,15 @@ export type AlertsStackParamList = {
   Result: { barcode: string };
 };
 
+/** Consumer Account tab stack (tab route key remains `Settings` for compatibility). */
+export type AccountStackParamList = {
+  AccountHome: undefined;
+  AppPreferences: undefined;
+  PrivacyData: undefined;
+  HelpSupport: undefined;
+  AboutRveel: undefined;
+};
+
 /** Shared route typing for `app/result/[barcode].tsx` mounted in any tab stack. */
 export type ResultScreenRouteProp = RouteProp<{ Result: { barcode: string } }, 'Result'>;
 

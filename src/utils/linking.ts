@@ -64,7 +64,15 @@ const linkingConfig = {
               },
             }
           : {}),
-        Settings: 'profile',
+        Settings: {
+          screens: {
+            AccountHome: 'profile',
+            AppPreferences: 'account/preferences',
+            PrivacyData: 'account/privacy',
+            HelpSupport: 'account/help',
+            AboutRveel: 'account/about',
+          },
+        },
       },
     },
     DeveloperSettings: 'developer-settings',
