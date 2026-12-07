@@ -14,10 +14,16 @@ import {
   shouldAutoOfferTutorial,
   skipTutorial,
   startTutorial,
+  setTutorialInterruption,
+  tutorialInterrupted,
   useTutorialStore,
   nextStepIndex,
   previousStepIndex,
 } from '../../../tutorial/tutorialController';
+import {
+  TUTORIAL_INTERRUPTION_CONTRIBUTION,
+  TUTORIAL_INTERRUPTION_MANUAL_ENTRY,
+} from '../../../tutorial/useTutorialModalInterruption';
 import {
   RESULT_STEP_BODY_BY_STATUS,
   TUTORIAL_STEPS,
@@ -180,6 +186,16 @@ describe('step registry', () => {
     expect(byId.account.interactive).toBe(false);
   });
 
+  it('describes Share as demonstration-only and tells the user to continue with Next', () => {
+    const byId = Object.fromEntries(TUTORIAL_STEPS.map((s) => [s.id, s]));
+    expect(byId.share.body).toMatch(/demonstration only/i);
+    expect(byId.share.body).toMatch(/tapping it will not open Share/i);
+    expect(byId.share.body).toMatch(/Tap Next to continue/);
+    expect(byId.share.body).toMatch(/after the tour/i);
+    expect(byId.share.body).not.toMatch(/^Tap Share/i);
+    expect(byId.share.fallbackBody).toMatch(/demonstration only/i);
+  });
+
   it('describes Rated, Not Rated and Checking without any score number', () => {
     expect(resultStepBody('rated')).toBe(RESULT_STEP_BODY_BY_STATUS.rated);
     expect(resultStepBody('nr')).toBe(RESULT_STEP_BODY_BY_STATUS.nr);
@@ -291,5 +307,38 @@ describe('tutorial isolation (source contracts)', () => {
     const anchors = result.match(/<TutorialAnchor id="result\.contribute"[^\n]*/g) ?? [];
     expect(anchors.length).toBe(2);
     for (const tag of anchors) expect(tag).toContain('enabled={informationMenu.length > 0}');
+  });
+
+  it('pauses the tour for Enter Manually and contribution modals via the shared interruption contract', () => {
+    const hook = read('src/tutorial/useTutorialModalInterruption.ts');
+    expect(hook).toContain('setTutorialInterruption(reason, visible)');
+    expect(hook).toContain('return () => setTutorialInterruption(reason, false)');
+    expect(read('app/index.tsx')).toContain(
+      'useTutorialModalInterruption(TUTORIAL_INTERRUPTION_MANUAL_ENTRY, showManualEntry)'
+    );
+    expect(read('app/result/[barcode].tsx')).toMatch(
+      /useTutorialModalInterruption\(\s*TUTORIAL_INTERRUPTION_CONTRIBUTION,\s*contributionChoice != null \|\| packetContributionVisible\s*\)/
+    );
+    const host = read('src/tutorial/TutorialHost.tsx');
+    expect(host).toContain('if (!step || interrupted) return null;');
+    expect(host).toContain('interrupted');
+  });
+});
+
+describe('modal interruptions', () => {
+  it('hides and resumes without advancing the step', () => {
+    startTutorial('replay');
+    goToNextTutorialStep();
+    expect(useTutorialStore.getState().stepIndex).toBe(1);
+    setTutorialInterruption(TUTORIAL_INTERRUPTION_MANUAL_ENTRY, true);
+    expect(tutorialInterrupted()).toBe(true);
+    expect(useTutorialStore.getState().stepIndex).toBe(1);
+    setTutorialInterruption(TUTORIAL_INTERRUPTION_CONTRIBUTION, true);
+    setTutorialInterruption(TUTORIAL_INTERRUPTION_MANUAL_ENTRY, false);
+    expect(tutorialInterrupted()).toBe(true);
+    setTutorialInterruption(TUTORIAL_INTERRUPTION_CONTRIBUTION, false);
+    expect(tutorialInterrupted()).toBe(false);
+    expect(useTutorialStore.getState().stepIndex).toBe(1);
+    expect(useTutorialStore.getState().active).toBe(true);
   });
 });

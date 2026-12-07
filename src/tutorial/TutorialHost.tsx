@@ -206,6 +206,14 @@ export default function TutorialHost() {
     return () => sub.remove();
   }, [active, interrupted]);
 
+  // Drop measured geometry while paused so a stale hole or card cannot flash when the modal closes.
+  useEffect(() => {
+    if (!interrupted) return;
+    measureToken.current += 1;
+    setRect(null);
+    setMeasuredStepId(null);
+  }, [interrupted]);
+
   useEffect(() => {
     if (!step || measuredStepId !== step.id) return;
     const node = titleRef.current ? findNodeHandle(titleRef.current) : null;

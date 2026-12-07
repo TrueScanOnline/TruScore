@@ -28,6 +28,10 @@ import { useCameraLifecycle } from '../src/hooks/useCameraLifecycle';
 import { powershellLogger } from '../src/utils/powershellLogger';
 import { RveelLockup } from '../src/components/brand/RveelLockup';
 import TutorialAnchor from '../src/tutorial/TutorialAnchor';
+import {
+  TUTORIAL_INTERRUPTION_MANUAL_ENTRY,
+  useTutorialModalInterruption,
+} from '../src/tutorial/useTutorialModalInterruption';
 
 type NavigationProp = NativeStackNavigationProp<ScanStackParamList>;
 
@@ -42,6 +46,7 @@ export default function ScanScreen() {
   const [scanned, setScanned] = useState(false);
   const [showManualEntry, setShowManualEntry] = useState(false);
   const [manualBarcode, setManualBarcode] = useState('');
+  useTutorialModalInterruption(TUTORIAL_INTERRUPTION_MANUAL_ENTRY, showManualEntry);
   const { subscriptionInfo } = useSubscriptionStore();
   const { isOffline, isOnline, canUseOfflineMode, isOfflineModeEnabled } = useNetworkStatus();
   const isPremium = isPremiumFeatureEnabled(PremiumFeature.OFFLINE_MODE, subscriptionInfo);

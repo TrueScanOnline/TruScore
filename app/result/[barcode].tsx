@@ -154,6 +154,10 @@ import { sanitizeCountryForDisplay } from '../../src/utils/countryDisplayName';
 import { logger } from '../../src/utils/logger';
 import ManualProductEntryModal from '../../src/components/ManualProductEntryModal';
 import TutorialAnchor from '../../src/tutorial/TutorialAnchor';
+import {
+  TUTORIAL_INTERRUPTION_CONTRIBUTION,
+  useTutorialModalInterruption,
+} from '../../src/tutorial/useTutorialModalInterruption';
 import ProductRecoveryState from '../../src/components/productRecovery/ProductRecoveryState';
 import { classifyProductRecovery, type ProductRecoveryAction } from '../../src/components/productRecovery/productRecoveryCopy';
 import PacketContributionModal from '../../src/components/PacketContributionModal';
@@ -696,6 +700,10 @@ function ResultScreenContent() {
   const [contributionChoice, setContributionChoice] = useState<
     null | 'nutrition' | 'packet' | 'origins' | 'productInformation'
   >(null);
+  useTutorialModalInterruption(
+    TUTORIAL_INTERRUPTION_CONTRIBUTION,
+    contributionChoice != null || packetContributionVisible
+  );
   const [contributionNotice, setContributionNotice] = useState<string | null>(null);
   const [celebrationVisible, setCelebrationVisible] = useState(false);
   const [celebrationVariant, setCelebrationVariant] = useState<ContributionCelebrationVariant | null>(null);

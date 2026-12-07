@@ -153,7 +153,11 @@ export function registerTutorialAnchor(id: string, entry: TutorialAnchorEntry): 
   };
 }
 
-/** Screens and the host report OS-level interruptions (permission dialog, background, native sheet). */
+/**
+ * Screens and the host report interruptions (OS focus, permission dialogs, and interactive
+ * in-app modals such as Enter Manually or contribution). While interrupted the tour overlay
+ * hides; clearing the reason resumes the same step and re-measures anchors.
+ */
 export function setTutorialInterruption(reason: string, interrupted: boolean): void {
   useTutorialStore.setState((state) => {
     const has = state.interruptions.includes(reason);
