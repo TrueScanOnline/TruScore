@@ -456,7 +456,7 @@
     "removeFromShopping": "Remove from Shopping",
     "removeFromFavourites": "Remove from Favourites",
     "shoppingCheckedA11y": "Mark as purchased or finished",
-    "openResultA11y": "Open {{name}}",
+    "openResultA11y": "View {{name}}",
     "moreA11y": "More actions",
     "nameUnavailable": "Name unavailable",
     "noMatchesTitle": "No matches",
