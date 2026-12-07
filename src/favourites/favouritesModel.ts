@@ -58,6 +58,7 @@ export type FavoriteItem = {
   shoppingChecked: boolean;
 };
 
+/** @deprecated Prefer FavouritesSortConfig from favouritesSort.ts */
 export type FavouritesSort = 'recent' | 'name' | 'brand';
 
 export function isRemoteImageUrl(value: unknown): value is string {
@@ -336,7 +337,7 @@ function compareText(a: string, b: string): number {
   return 0;
 }
 
-/** Stable deterministic sort with barcode as final tie-breaker. */
+/** Stable deterministic sort with barcode as final tie-breaker (legacy three-way API). */
 export function sortFavourites(items: FavoriteItem[], sort: FavouritesSort): FavoriteItem[] {
   const copy = [...items];
   copy.sort((a, b) => {

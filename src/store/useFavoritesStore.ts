@@ -25,6 +25,7 @@ import {
   createListId,
   ensureBuiltInLists,
   favoriteItemToStored,
+  isRemoteImageUrl,
   listsDocument,
   migrateStoredFavourites,
   parseListsDocument,
@@ -57,6 +58,8 @@ interface FavoritesStore {
   removeFromList: (barcode: string, listId: string) => Promise<FavouritesOpResult>;
   setShoppingChecked: (barcode: string, checked: boolean) => Promise<FavouritesOpResult>;
   setNote: (barcode: string, note: string) => Promise<FavouritesOpResult>;
+  /** Persist display-only image URLs for exact barcodes (no score fields). */
+  enrichImageUrls: (patches: Array<{ barcode: string; imageUrl: string }>) => Promise<FavouritesOpResult>;
 }
 
 let queue: Promise<void> = Promise.resolve();
@@ -406,6 +409,51 @@ export const useFavoritesStore = create<FavoritesStore>((set, get) => {
           const nextFavorites = previousFavorites.map((row) =>
             row.barcode === barcode ? { ...row, note: cleaned } : row
           );
+          resolve(await replaceAll(nextFavorites, previousLists, previousFavorites, previousLists));
+        });
+      }),
+
+    enrichImageUrls: (patches) =>
+      new Promise((resolve) => {
+        void enqueue(async () => {
+          await hydrate(false);
+          const previousFavorites = get().favorites;
+          const previousLists = get().lists;
+          if (!patches.length) {
+            resolve({ ok: true });
+            return;
+          }
+          const byBarcode = new Map(
+            patches
+              .filter(
+                (p) =>
+                  typeof p.barcode === 'string' &&
+                  p.barcode &&
+                  typeof p.imageUrl === 'string' &&
+                  isRemoteImageUrl(p.imageUrl)
+              )
+              .map((p) => [p.barcode, p.imageUrl.trim()])
+          );
+          let changed = false;
+          const nextFavorites = previousFavorites.map((row) => {
+            const url = byBarcode.get(row.barcode);
+            if (!url || row.imageUrl) return row;
+            changed = true;
+            return {
+              ...row,
+              imageUrl: url,
+              product: {
+                ...row.product,
+                image_url: row.product.image_url || url,
+                image_front_url: row.product.image_front_url || url,
+                image_front_small_url: row.product.image_front_small_url || url,
+              },
+            };
+          });
+          if (!changed) {
+            resolve({ ok: true });
+            return;
+          }
           resolve(await replaceAll(nextFavorites, previousLists, previousFavorites, previousLists));
         });
       }),
