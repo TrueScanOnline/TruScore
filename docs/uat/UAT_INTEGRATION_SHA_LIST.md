@@ -89,6 +89,7 @@ Record: `docs/uat/first-run/FIRST_RUN_CONTRIBUTION_UNKNOWN_MASTER_ACCEPTANCE_202
 | Acceptance record, Pixel 5 evidence and SHA list (pre-closure checkpoint `preserve/first-run-pre-acceptance-20261208`) | `194dac1a8b8f6e14679ac95ab1b56ee520bc6667` | yes |
 | Tour: pause for Enter Manually and contribution modals; Share demonstration-only copy | `fd0bf24cb0cacc787e57f08f2e546be0315b9eb2` | yes |
 | Docs: original 17-item acceptance closure and new Pixel 5 evidence | `15ab5d32c770dc72ed229da3c5533109709251ae` | yes |
+| Docs: fill first-run closure SHAs in the integration list | `2589ecc22d75a7df9c490e83454eee5bca15443a` | yes |
 
 ## Founder feature restoration from 3 December 2026: `fix/w5-restore-founder-features-20261203`
 

@@ -17,7 +17,9 @@ No backend deployment, no native build, no merge into UAT. `EXPO_PUBLIC_MVP_GUID
 | `6f0c2f12d3fb13b09077ef39f308beff2ec9c070` | Fixes found on device: the tour waits for scrolling to settle before measuring, large targets get an overlapping card instead of clipped text, the scan step names Enter Manually, and the Help section is called "Guided tour". |
 | `6087e9218b37679ba7cfd9ec7991ffa732614f77` | Android back on the legal step returns to the welcome. |
 | `194dac1a8b8f6e14679ac95ab1b56ee520bc6667` | Acceptance record, Pixel 5 evidence and SHA list (pre-closure). |
-| *(closure)* | Tutorial pauses for Enter Manually and contribution modals; Share step is demonstration-only; acceptance checklist reconciled to the original 17 items. |
+| `fd0bf24cb0cacc787e57f08f2e546be0315b9eb2` | Tutorial pauses for Enter Manually and contribution modals; Share step is demonstration-only. |
+| `15ab5d32c770dc72ed229da3c5533109709251ae` | Acceptance checklist reconciled to the original 17 device requirements, with new Pixel 5 evidence. |
+| `2589ecc22d75a7df9c490e83454eee5bca15443a` | Integration SHA list filled for the closure commits. |
 
 ## Change classification (Doctrine v0.3)
 
