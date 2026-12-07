@@ -411,10 +411,13 @@ export const ShareProductStoryCard = forwardRef<View, ShareProductStoryCardProps
           Information may change. Open Rveel for the current assessment.
         </Text>
         <View style={[styles.linkBand, { backgroundColor: panelColor }]}>
-          <Text style={[styles.footerOpen, { color: brandColor }]}>Open in Rveel</Text>
+          <Text style={[styles.footerOpen, { color: brandColor }]}>Explore in Rveel</Text>
           {linkLabel ? (
             <Text style={[styles.linkLine, { color: textColor }]}>{linkLabel}</Text>
           ) : null}
+          <Text style={[styles.staticCue, { color: textSecondary }]}>
+            Static image — product link opens the experience
+          </Text>
         </View>
       </View>
     );
@@ -626,6 +629,12 @@ const styles = StyleSheet.create({
   linkLine: {
     fontSize: 13,
     fontWeight: '700',
+  },
+  staticCue: {
+    fontSize: 10,
+    lineHeight: 13,
+    fontWeight: '500',
+    marginTop: 2,
   },
   /* —— Additives share composition (W5-ADD-SHARE-01B) —— */
   addHeader: {

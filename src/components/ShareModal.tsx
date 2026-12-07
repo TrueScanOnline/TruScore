@@ -64,6 +64,10 @@ import {
   type PreparedShareMethod,
   type PreparedSharePayload,
 } from '../features/sharing/preparedSharePayload';
+import {
+  handoffIncludesDeliveredUrl,
+  imageOnlyShareAsyncOutcome,
+} from '../features/sharing/shareHandoffSemantics';
 
 const SHARE_IMAGE_TIMEOUT_MS = 4000;
 
@@ -358,7 +362,7 @@ export default function ShareModal({
       share_context: shareType,
       platform: args.platform,
       intent: args.intent,
-      has_url: true,
+      has_url: handoffIncludesDeliveredUrl(args.intent),
       has_image: args.has_image,
     });
   };
@@ -582,13 +586,16 @@ export default function ShareModal({
         mimeType: 'image/png',
         dialogTitle: t('shareModal.shareImageTitle'),
       });
+      // shareAsync resolves when the sheet returns — not verified delivery.
       void recordShare2Event({
         event: 'share_handoff_returned',
         share_id,
         barcode: product.barcode,
         share_context: shareType,
         intent: 'image',
-        outcome: 'shared',
+        outcome: imageOnlyShareAsyncOutcome(),
+        has_url: false,
+        has_image: true,
       });
       await recordAsShared({ intent: 'image', has_image: true });
       Toast.show({ type: 'success', text1: t('shareModal.shareImageReady') });

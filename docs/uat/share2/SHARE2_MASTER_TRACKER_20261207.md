@@ -23,6 +23,7 @@
 | SH-12 | Metrics/tracking extension | GREEN | IMPLEMENTED | this tracker + recipient acceptance |
 | SH-13 | Prepare / Review & Share UX | GREEN | IMPLEMENTED | `ShareModal.tsx`, `preparedSharePayload.ts`, `evidence/sh13-*.png` |
 | SH-14 | WhatsApp recipient / OG rendering | GREEN | IMPLEMENTED | fonts in resvg; compact caption; Packet Claims card hierarchy |
+| SH-15 | Clickability / delivery honesty | GREEN | IMPLEMENTED | telemetry + copy; combined image+URL not claimed |
 
 ## Acceptance rule
 
