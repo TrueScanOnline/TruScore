@@ -112,6 +112,38 @@ describe('favourites publication display and sort values', () => {
     expect(favouritesOverallAssessmentDisplay(product).label).toBe('Rveel Score 0/100');
   });
 
+  it('requires explicit settled before overall sort consumes a rated publishedScore', () => {
+    const unsettledRated = item('u', {
+      product: {
+        _publication: snap({
+          settled: false,
+          overall: pillar('rated', 77),
+        }),
+      },
+    }).product;
+    expect(favouritesPublishedOverallSortValue(unsettledRated)).toBeNull();
+
+    const settledRated = item('s', {
+      product: {
+        _publication: snap({
+          settled: true,
+          overall: pillar('rated', 77),
+        }),
+      },
+    }).product;
+    expect(favouritesPublishedOverallSortValue(settledRated)).toBe(77);
+
+    const settledZero = item('z0', {
+      product: {
+        _publication: snap({
+          settled: true,
+          overall: pillar('rated', 0),
+        }),
+      },
+    }).product;
+    expect(favouritesPublishedOverallSortValue(settledZero)).toBe(0);
+  });
+
   it('never falls back to trust_score or legacy trustScore', () => {
     const product = {
       barcode: 'x',
@@ -165,6 +197,44 @@ describe('favourites advanced sorting', () => {
       '943',
       '940',
     ]);
+  });
+
+  it('keeps NR, Checking, unsettled rated and missing publications unranked (sorted last)', () => {
+    const rows = [
+      rated('100', 50, 'Same'),
+      item('200', {
+        name: 'Same',
+        product: { _publication: snap({ settled: false, overall: pillar('rated', 99) }) },
+      }),
+      item('300', {
+        name: 'Same',
+        product: { _publication: snap({ overall: pillar('nr', null) }) },
+      }),
+      item('400', {
+        name: 'Same',
+        product: { _publication: snap({ overall: pillar('checking', null) }) },
+      }),
+      item('500', { name: 'Same' }),
+    ];
+    // Rated first; unranked cluster last with barcode tie-break (same name).
+    expect(sortFavouritesByConfig(rows, { metric: 'overall_score', direction: 'desc' }).map((r) => r.barcode)).toEqual([
+      '100',
+      '200',
+      '300',
+      '400',
+      '500',
+    ]);
+    expect(sortFavouritesByConfig(rows, { metric: 'overall_score', direction: 'asc' }).map((r) => r.barcode)).toEqual([
+      '100',
+      '200',
+      '300',
+      '400',
+      '500',
+    ]);
+    expect(favouritesPublishedOverallSortValue(rows[1].product)).toBeNull();
+    expect(favouritesPublishedOverallSortValue(rows[2].product)).toBeNull();
+    expect(favouritesPublishedOverallSortValue(rows[3].product)).toBeNull();
+    expect(favouritesPublishedOverallSortValue(rows[4].product)).toBeNull();
   });
 
   it('sorts every personal metric and shopping status', () => {

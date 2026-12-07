@@ -66,10 +66,15 @@ export function favouritesOverallAssessmentDisplay(
   return { kind: 'unavailable', score: null, label: 'Assessment unavailable' };
 }
 
-/** Publication-safe overall sort value; null when not settled Rated. */
+/**
+ * Publication-safe overall sort value; null when not explicitly settled Rated.
+ * Requires `_publication.settled === true` before consuming listPublishedOverallScore.
+ */
 export function favouritesPublishedOverallSortValue(
   product: Product | ProductWithTrustScore | null | undefined
 ): number | null {
+  const pub = publicationOf(product);
+  if (!pub || pub.settled !== true) return null;
   return listPublishedOverallScore(product);
 }
 
