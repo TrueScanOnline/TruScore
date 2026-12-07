@@ -1,221 +1,203 @@
+/**
+ * Search filters.
+ *
+ * Every visible filter states exactly what it matches:
+ *   - "Sold in" uses the catalogue's market list (countries_tags). It is not origin or
+ *     manufacture, and it does not confirm local store availability.
+ *   - Nutri-Score and NOVA are the catalogue-listed values.
+ *   - "Labelled …" filters match catalogue label tags only. Missing allergen data never
+ *     qualifies a product, and lactose-free is not dairy-free.
+ *   - Previously scanned / Favourites use the device's own lists.
+ *
+ * Dormant (not shown; documented integration points, fail closed):
+ *   - allergen-free: no defensible definition from catalogue data, so it never matches.
+ *   - verified certification: matches only governed certification identity, which
+ *     catalogue search rows do not carry.
+ *   - published Rveel Score range: published state is not indexed for catalogue search.
+ *   - Green-Score / legacy Eco-Score and "Local": retired display / no verified definition.
+ */
+
 import type { Product, ProductWithTrustScore } from '../types/product';
+import type { CatalogueAttributes, CatalogueTagFilter, SearchCandidate } from '../search/searchTypes';
+import { listPublishedOverallScore } from './listPublishedScore';
 
-function trustScoreOf(product: Product): number | null {
-  const p = product as ProductWithTrustScore;
-  return p.trust_score ?? null;
-}
+export type NutriscoreGrade = 'a' | 'b' | 'c' | 'd' | 'e';
+export type NovaMax = 1 | 2 | 3 | 4;
 
-/** Advanced search filter state — applied in-memory to search API results. */
+export const SEARCH_MARKETS = [
+  { id: 'new-zealand', tag: 'en:new-zealand' },
+  { id: 'australia', tag: 'en:australia' },
+  { id: 'united-kingdom', tag: 'en:united-kingdom' },
+  { id: 'united-states', tag: 'en:united-states' },
+  { id: 'canada', tag: 'en:canada' },
+  { id: 'ireland', tag: 'en:ireland' },
+] as const;
+export type SearchMarketId = (typeof SEARCH_MARKETS)[number]['id'];
+
+export type LabelFilterId = 'organic' | 'vegan' | 'glutenFree' | 'dairyFree' | 'palmOilFree';
+
+/**
+ * Catalogue label tags accepted for each "Labelled …" filter. Open Food Facts stores
+ * synonyms under one canonical tag (gluten-free → en:no-gluten, palm-oil-free →
+ * en:no-palm-oil) and adds parent labels (EU organic → en:organic).
+ * The first tag is the one sent to the catalogue.
+ */
+export const LABEL_FILTER_TAGS: Record<LabelFilterId, readonly string[]> = {
+  organic: ['en:organic'],
+  vegan: ['en:vegan'],
+  glutenFree: ['en:no-gluten', 'en:gluten-free'],
+  dairyFree: ['en:no-milk', 'en:dairy-free', 'en:no-dairy'],
+  palmOilFree: ['en:no-palm-oil', 'en:palm-oil-free'],
+};
+
+export const LABEL_FILTER_ORDER: LabelFilterId[] = ['organic', 'vegan', 'glutenFree', 'dairyFree', 'palmOilFree'];
+
 export interface SearchFilters {
-  trustScoreMin: number | null;
-  trustScoreMax: number | null;
-  nutriscoreGrade: string | null;
-  ecoscoreGrade: string | null;
-  country: string | null;
-  certification: string[];
-  allergenFree: boolean;
-  novaMax: number | null;
-  vegan: boolean;
-  organic: boolean;
-  local: boolean;
-  palmOilFree: boolean;
-  glutenFree: boolean;
-  dairyFree: boolean;
+  market: SearchMarketId | null;
+  nutriscoreGrade: NutriscoreGrade | null;
+  novaMax: NovaMax | null;
+  labels: LabelFilterId[];
   previouslyScannedOnly: boolean;
   favoritesOnly: boolean;
 }
 
 export const DEFAULT_SEARCH_FILTERS: SearchFilters = {
-  trustScoreMin: null,
-  trustScoreMax: null,
+  market: null,
   nutriscoreGrade: null,
-  ecoscoreGrade: null,
-  country: null,
-  certification: [],
-  allergenFree: false,
   novaMax: null,
-  vegan: false,
-  organic: false,
-  local: false,
-  palmOilFree: false,
-  glutenFree: false,
-  dairyFree: false,
+  labels: [],
   previouslyScannedOnly: false,
   favoritesOnly: false,
 };
-
-function normalizeTags(tags: unknown): string[] {
-  if (!tags) return [];
-  if (Array.isArray(tags)) {
-    return tags.map((t) => String(t).toLowerCase());
-  }
-  if (typeof tags === 'string') {
-    try {
-      const parsed = JSON.parse(tags) as unknown;
-      if (Array.isArray(parsed)) {
-        return parsed.map((t) => String(t).toLowerCase());
-      }
-    } catch {
-      /* ignore */
-    }
-    return [tags.toLowerCase()];
-  }
-  return [];
-}
-
-function tagsMatchAny(labels: string[], needles: string[]): boolean {
-  return needles.some((n) => labels.some((l) => l.includes(n)));
-}
 
 export interface SearchFilterContext {
   scannedBarcodes: Set<string>;
   favoriteBarcodes: Set<string>;
 }
 
-export function hasActiveSearchFilters(filters: SearchFilters): boolean {
-  const d = DEFAULT_SEARCH_FILTERS;
+export function activeSearchFilterCount(filters: SearchFilters): number {
   return (
-    filters.trustScoreMin !== d.trustScoreMin ||
-    filters.trustScoreMax !== d.trustScoreMax ||
-    filters.nutriscoreGrade !== d.nutriscoreGrade ||
-    filters.ecoscoreGrade !== d.ecoscoreGrade ||
-    filters.country !== d.country ||
-    (filters.certification?.length ?? 0) > 0 ||
-    filters.allergenFree !== d.allergenFree ||
-    filters.novaMax !== d.novaMax ||
-    filters.vegan !== d.vegan ||
-    filters.organic !== d.organic ||
-    filters.local !== d.local ||
-    filters.palmOilFree !== d.palmOilFree ||
-    filters.glutenFree !== d.glutenFree ||
-    filters.dairyFree !== d.dairyFree ||
-    filters.previouslyScannedOnly !== d.previouslyScannedOnly ||
-    filters.favoritesOnly !== d.favoritesOnly
+    (filters.market ? 1 : 0) +
+    (filters.nutriscoreGrade ? 1 : 0) +
+    (filters.novaMax ? 1 : 0) +
+    filters.labels.length +
+    (filters.previouslyScannedOnly ? 1 : 0) +
+    (filters.favoritesOnly ? 1 : 0)
   );
 }
 
+export function hasActiveSearchFilters(filters: SearchFilters): boolean {
+  return activeSearchFilterCount(filters) > 0;
+}
+
+export function searchFiltersEqual(a: SearchFilters, b: SearchFilters): boolean {
+  return (
+    a.market === b.market &&
+    a.nutriscoreGrade === b.nutriscoreGrade &&
+    a.novaMax === b.novaMax &&
+    a.previouslyScannedOnly === b.previouslyScannedOnly &&
+    a.favoritesOnly === b.favoritesOnly &&
+    [...a.labels].sort().join(',') === [...b.labels].sort().join(',')
+  );
+}
+
+/** Filters the catalogue can apply itself, so its match count covers them. */
+export function catalogueTagFilters(filters: SearchFilters): CatalogueTagFilter[] {
+  const tags: CatalogueTagFilter[] = [];
+  const market = SEARCH_MARKETS.find((m) => m.id === filters.market);
+  if (market) tags.push({ tagType: 'countries', tag: market.tag });
+  for (const id of LABEL_FILTER_ORDER) {
+    if (filters.labels.includes(id)) tags.push({ tagType: 'labels', tag: LABEL_FILTER_TAGS[id][0] });
+  }
+  if (filters.nutriscoreGrade) tags.push({ tagType: 'nutrition_grades', tag: filters.nutriscoreGrade });
+  return tags;
+}
+
+/** Filters applied only to results already loaded (the catalogue count does not reflect them). */
+export function hasLoadedOnlyFilters(filters: SearchFilters): boolean {
+  return filters.novaMax !== null || filters.previouslyScannedOnly || filters.favoritesOnly;
+}
+
+export function hasLabelTag(catalogue: CatalogueAttributes | null, id: LabelFilterId): boolean {
+  if (!catalogue) return false;
+  const accepted = LABEL_FILTER_TAGS[id];
+  return catalogue.labelsTags.some((t) => accepted.includes(t));
+}
+
+export function isListedInMarket(catalogue: CatalogueAttributes | null, market: SearchMarketId): boolean {
+  const tag = SEARCH_MARKETS.find((m) => m.id === market)?.tag;
+  return !!catalogue && !!tag && catalogue.countriesTags.includes(tag);
+}
+
 /**
- * Apply advanced filters to search rows. Each row may be `{ product?: Product, barcode: string }`.
+ * Apply filters to Search rows. Catalogue attributes are required for catalogue
+ * filters: a row without them (for example a device-only row) does not match.
  */
-export function applySearchFilters<T extends { barcode: string; product?: Product | null }>(
-  results: T[],
+export function applySearchFilters(
+  results: SearchCandidate[],
   filters: SearchFilters,
   ctx: SearchFilterContext
-): T[] {
+): SearchCandidate[] {
   return results.filter((item) => {
-    const product = item.product;
-    const barcode = item.barcode;
+    if (filters.previouslyScannedOnly && !(item.inHistory || ctx.scannedBarcodes.has(item.barcode))) return false;
+    if (filters.favoritesOnly && !(item.isFavourite || ctx.favoriteBarcodes.has(item.barcode))) return false;
 
-    if (filters.previouslyScannedOnly && !ctx.scannedBarcodes.has(barcode)) {
-      return false;
+    const c = item.catalogue;
+    if (filters.market && !isListedInMarket(c, filters.market)) return false;
+    if (filters.nutriscoreGrade && c?.nutriscoreGrade !== filters.nutriscoreGrade) return false;
+    if (filters.novaMax !== null && (c?.novaGroup == null || c.novaGroup > filters.novaMax)) return false;
+    for (const id of filters.labels) {
+      if (!hasLabelTag(c, id)) return false;
     }
-    if (filters.favoritesOnly && !ctx.favoriteBarcodes.has(barcode)) {
-      return false;
-    }
-
-    if (!product) {
-      return !(filters.previouslyScannedOnly || filters.favoritesOnly);
-    }
-
-    const trust = trustScoreOf(product);
-    if (filters.trustScoreMin !== null && (trust == null || trust < filters.trustScoreMin)) {
-      return false;
-    }
-    if (filters.trustScoreMax !== null && (trust == null || trust > filters.trustScoreMax)) {
-      return false;
-    }
-
-    if (filters.nutriscoreGrade) {
-      const g = product.nutriscore_grade?.toLowerCase();
-      if (g !== filters.nutriscoreGrade.toLowerCase()) return false;
-    }
-
-    if (filters.ecoscoreGrade) {
-      const g = product.ecoscore_grade?.toLowerCase();
-      if (g !== filters.ecoscoreGrade.toLowerCase()) return false;
-    }
-
-    if (filters.novaMax !== null && (product.nova_group == null || product.nova_group > filters.novaMax)) {
-      return false;
-    }
-
-    if (filters.allergenFree && product.allergens_tags && product.allergens_tags.length > 0) {
-      return false;
-    }
-
-    const labels = normalizeTags(product.labels_tags);
-    const allergens = normalizeTags(product.allergens_tags);
-    const categories = normalizeTags(product.categories_tags);
-    const countries = normalizeTags(product.countries_tags);
-
-    if (filters.country?.trim()) {
-      const cc = filters.country.trim().toLowerCase();
-      const needle = cc.includes(':') ? cc : `en:${cc}`;
-      if (!countries.some((c) => c.includes(needle) || c.includes(cc))) {
-        return false;
-      }
-    }
-
-    if (filters.certification && filters.certification.length > 0) {
-      const productCerts = product.certifications?.map((c) => c.id?.toLowerCase()) || [];
-      const hasAnyCert = filters.certification.some((cert) => productCerts.includes(cert.toLowerCase()));
-      if (!hasAnyCert) {
-        const organicFallback = filters.organic && tagsMatchAny(labels, ['organic', 'bio', 'biologique']);
-        if (!organicFallback) return false;
-      }
-    }
-
-    if (filters.organic) {
-      const hasOrganic =
-        tagsMatchAny(labels, ['organic', 'bio', 'biologique']) ||
-        product.certifications?.some((c) => c.id?.toLowerCase().includes('organic'));
-      if (!hasOrganic) return false;
-    }
-
-    if (filters.vegan) {
-      const hasVegan =
-        tagsMatchAny(labels, ['vegan', 'vegano', 'végétal']) ||
-        tagsMatchAny(categories, ['vegan']);
-      if (!hasVegan) return false;
-    }
-
-    if (filters.local) {
-      const hasLocal =
-        tagsMatchAny(labels, ['local', 'locally', 'locaux']) ||
-        tagsMatchAny(categories, ['local']);
-      if (!hasLocal) return false;
-    }
-
-    if (filters.glutenFree) {
-      const labeled =
-        tagsMatchAny(labels, ['gluten-free', 'glutenfree', 'sans-gluten', 'sin-gluten']) ||
-        tagsMatchAny(categories, ['gluten-free']);
-      const allergensKnown = allergens.length > 0;
-      const noGluten =
-        allergensKnown &&
-        !allergens.some((a) => a.includes('gluten') || a.includes('wheat') || a.includes('en:gluten'));
-      if (!labeled && !noGluten) return false;
-    }
-
-    if (filters.dairyFree) {
-      const labeled =
-        tagsMatchAny(labels, ['dairy-free', 'dairyfree', 'lactose-free', 'sans-lait', 'sin-lactosa']) ||
-        tagsMatchAny(categories, ['dairy-free', 'lactose-free']);
-      const allergensKnown = allergens.length > 0;
-      const noDairy =
-        allergensKnown &&
-        !allergens.some(
-          (a) => a.includes('milk') || a.includes('dairy') || a.includes('lactose') || a.includes('en:milk')
-        );
-      if (!labeled && !noDairy) return false;
-    }
-
-    if (filters.palmOilFree) {
-      const labeled = tagsMatchAny(labels, ['palm-oil-free', 'without-palm-oil', 'no-palm-oil']);
-      const analysisOk = product.palm_oil_analysis?.isPalmOilFree === true;
-      if (!labeled && !analysisOk) return false;
-    }
-
     return true;
   });
+}
+
+// ---------------------------------------------------------------------------
+// Dormant integration points (not mounted in the consumer filter UI)
+// ---------------------------------------------------------------------------
+
+/**
+ * Allergen-free cannot be established from catalogue data: an empty or missing allergen
+ * list means "not recorded", not "none present". Always false until a defensible,
+ * evidence-backed definition is approved.
+ */
+export function matchesAllergenFree(_product: Pick<Product, 'allergens_tags'> | null | undefined): boolean {
+  return false;
+}
+
+/** Verified certification identity only (governed field); catalogue label tags never qualify. */
+export function matchesVerifiedCertification(
+  product: Pick<ProductWithTrustScore, 'rveelGovernedCertifications'> | null | undefined,
+  certificationId: string
+): boolean {
+  if (!product || !certificationId) return false;
+  return (product.rveelGovernedCertifications ?? []).includes(certificationId);
+}
+
+export interface PublishedScoreRange {
+  min: number | null;
+  max: number | null;
+}
+
+/** Clamp to 0–100 and swap a reversed range. */
+export function normalizePublishedScoreRange(range: PublishedScoreRange): PublishedScoreRange {
+  const clamp = (v: number | null) => (v === null || !Number.isFinite(v) ? null : Math.min(100, Math.max(0, Math.round(v))));
+  const min = clamp(range.min);
+  const max = clamp(range.max);
+  if (min !== null && max !== null && min > max) return { min: max, max: min };
+  return { min, max };
+}
+
+/** Settled published Overall only. NR, Checking and missing publication never match. */
+export function matchesPublishedScoreRange(
+  product: Product | ProductWithTrustScore | null | undefined,
+  range: PublishedScoreRange
+): boolean {
+  const published = listPublishedOverallScore(product);
+  if (published === null) return false;
+  const { min, max } = normalizePublishedScoreRange(range);
+  if (min !== null && published < min) return false;
+  if (max !== null && published > max) return false;
+  return true;
 }

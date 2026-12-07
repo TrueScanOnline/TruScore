@@ -1,440 +1,289 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  Switch,
-  TextInput,
-} from 'react-native';
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
-import { resultEmeraldTone, resultPresentation } from '../theme/resultPresentation';
+import { resultEmeraldCard, resultEmeraldTone, resultPresentation } from '../theme/resultPresentation';
 import {
-  SearchFilters,
+  activeSearchFilterCount,
   DEFAULT_SEARCH_FILTERS,
-  hasActiveSearchFilters,
+  LABEL_FILTER_ORDER,
+  SEARCH_MARKETS,
+  type LabelFilterId,
+  type NovaMax,
+  type NutriscoreGrade,
+  type SearchFilters,
 } from '../utils/searchFilterUtils';
 
 export type { SearchFilters } from '../utils/searchFilterUtils';
 
 interface AdvancedSearchFiltersProps {
+  /** Committed filters. The sheet edits a draft copy until Show results is pressed. */
   filters: SearchFilters;
-  onFiltersChange: (filters: SearchFilters) => void;
-  onClose: () => void;
+  onApply: (filters: SearchFilters) => void;
+  /** Close without applying (close button and Android back). */
+  onCancel: () => void;
   canUseAdvancedSearch: boolean;
   onRequestUpgrade: () => void;
 }
 
-function parseTrustInput(raw: string): number | null {
-  const digits = raw.replace(/\D/g, '');
-  if (digits === '') return null;
-  const n = parseInt(digits, 10);
-  if (!Number.isFinite(n)) return null;
-  return Math.min(100, Math.max(0, n));
-}
+const GRADES: NutriscoreGrade[] = ['a', 'b', 'c', 'd', 'e'];
+const NOVA: NovaMax[] = [1, 2, 3, 4];
 
 export default function AdvancedSearchFilters({
   filters,
-  onFiltersChange,
-  onClose,
+  onApply,
+  onCancel,
   canUseAdvancedSearch,
   onRequestUpgrade,
 }: AdvancedSearchFiltersProps) {
   const { t } = useTranslation();
-  const { colors, darkMode } = useTheme();
-  const emerald = resultEmeraldTone(!!darkMode);
+  const { darkMode } = useTheme();
+  const tone = resultEmeraldTone(!!darkMode);
   const page = resultPresentation.canvas[darkMode ? 'dark' : 'light'];
+  const filled = resultPresentation.emerald.action.light;
+  const insets = useSafeAreaInsets();
+  const [draft, setDraft] = useState<SearchFilters>({ ...filters, labels: [...filters.labels] });
+  const draftCount = activeSearchFilterCount(draft);
 
-  const updateFilter = <K extends keyof SearchFilters>(key: K, value: SearchFilters[K]) => {
-    onFiltersChange({
-      ...filters,
-      [key]: value,
-    });
+  const update = <K extends keyof SearchFilters>(key: K, value: SearchFilters[K]) => setDraft((d) => ({ ...d, [key]: value }));
+  const toggleLabel = (id: LabelFilterId) =>
+    setDraft((d) => ({ ...d, labels: d.labels.includes(id) ? d.labels.filter((l) => l !== id) : [...d.labels, id] }));
+
+  const chip = (selected: boolean) => [
+    styles.chip,
+    { backgroundColor: selected ? filled : page, borderColor: selected ? filled : tone.line },
+  ];
+  const chipText = (selected: boolean) => [styles.chipText, { color: selected ? '#FFFFFF' : tone.ink }];
+
+  const sectionTitle = (text: string) => (
+    <Text style={[styles.sectionTitle, { color: tone.muted }]} accessibilityRole="header" maxFontSizeMultiplier={1.6}>
+      {text.toUpperCase()}
+    </Text>
+  );
+
+  const switchRow = (key: string, icon: keyof typeof Ionicons.glyphMap, label: string, value: boolean, onToggle: () => void, isLast = false) => (
+    <TouchableOpacity
+      key={key}
+      style={[styles.switchRow, !isLast && { borderBottomColor: tone.line, borderBottomWidth: StyleSheet.hairlineWidth }]}
+      onPress={onToggle}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      accessibilityLabel={label}
+      testID={`search-filter-${key}`}
+    >
+      <Ionicons name={icon} size={20} color={tone.action} />
+      <Text style={[styles.switchLabel, { color: tone.ink }]} maxFontSizeMultiplier={1.8}>
+        {label}
+      </Text>
+      <Switch
+        value={value}
+        onValueChange={onToggle}
+        trackColor={{ false: tone.line, true: tone.action }}
+        thumbColor={tone.card}
+        ios_backgroundColor={tone.line}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      />
+    </TouchableOpacity>
+  );
+
+  const note = (text: string, icon: keyof typeof Ionicons.glyphMap = 'information-circle-outline', testID?: string) => (
+    <View style={styles.note} testID={testID}>
+      <Ionicons name={icon} size={16} color={tone.muted} style={styles.noteIcon} />
+      <Text style={[styles.noteText, { color: tone.muted }]} maxFontSizeMultiplier={1.8}>
+        {text}
+      </Text>
+    </View>
+  );
+
+  const labelIcons: Record<LabelFilterId, keyof typeof Ionicons.glyphMap> = {
+    organic: 'flower-outline',
+    vegan: 'leaf-outline',
+    glutenFree: 'nutrition-outline',
+    dairyFree: 'water-outline',
+    palmOilFree: 'leaf',
   };
-
-  const toggleCertification = (certId: string) => {
-    const current = filters.certification || [];
-    const updated = current.includes(certId)
-      ? current.filter((id) => id !== certId)
-      : [...current, certId];
-    updateFilter('certification', updated);
-  };
-
-  const resetFilters = () => {
-    onFiltersChange({ ...DEFAULT_SEARCH_FILTERS });
-  };
-
-  const active = hasActiveSearchFilters(filters);
 
   return (
     <View style={[styles.container, { backgroundColor: page }]}>
-      <View style={[styles.header, { backgroundColor: emerald.card, borderBottomColor: emerald.line }]}>
-        <View style={styles.headerTextBlock}>
-          <Text style={[styles.headerTitle, { color: emerald.ink }]}>{t('search.advancedFilters')}</Text>
-          {!canUseAdvancedSearch && (
-            <Text style={[styles.headerHint, { color: emerald.muted }]}>{t('search.teaser.modalHint')}</Text>
-          )}
-        </View>
+      <View style={[styles.header, { paddingTop: insets.top + 8, borderBottomColor: tone.line }]}>
         <TouchableOpacity
-          onPress={onClose}
-          style={styles.closeButton}
+          onPress={onCancel}
+          style={styles.headerButton}
           accessibilityRole="button"
-          accessibilityLabel={t('common.close')}
+          accessibilityLabel={t('search.filters.close')}
+          testID="search-filters-cancel"
         >
-          <Ionicons name="close" size={24} color={emerald.ink} />
+          <Ionicons name="close" size={26} color={tone.ink} />
+        </TouchableOpacity>
+        <Text style={[styles.headerTitle, { color: tone.ink }]} accessibilityRole="header" maxFontSizeMultiplier={1.4}>
+          {t('search.filters.title')}
+        </Text>
+        <TouchableOpacity
+          onPress={() => setDraft({ ...DEFAULT_SEARCH_FILTERS, labels: [] })}
+          style={styles.headerButton}
+          disabled={draftCount === 0}
+          accessibilityRole="button"
+          accessibilityLabel={t('search.filters.resetAll')}
+          accessibilityState={{ disabled: draftCount === 0 }}
+          testID="search-filters-reset"
+        >
+          <Text style={[styles.resetText, { color: draftCount ? tone.action : tone.muted }]} maxFontSizeMultiplier={1.4}>
+            {t('search.filters.reset')}
+          </Text>
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={styles.content} contentContainerStyle={styles.contentContainer}>
+      <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
         {!canUseAdvancedSearch && (
           <TouchableOpacity
-            style={[styles.unlockBanner, { backgroundColor: colors.primary + '18', borderColor: colors.primary + '44' }]}
+            style={[styles.unlockBanner, { borderColor: tone.line }]}
             onPress={onRequestUpgrade}
             accessibilityRole="button"
           >
-            <Ionicons name="star" size={20} color={emerald.action} />
-            <Text style={[styles.unlockBannerText, { color: colors.primary }]}>{t('search.teaser.unlockBanner')}</Text>
-            <Ionicons name="chevron-forward" size={18} color={emerald.action} />
+            <Ionicons name="star" size={20} color={tone.action} />
+            <Text style={[styles.unlockText, { color: tone.ink }]}>{t('search.teaser.unlockBanner')}</Text>
           </TouchableOpacity>
         )}
 
-        {/* TruScore */}
-        <View style={[styles.section, { backgroundColor: emerald.card, borderColor: emerald.line }]}>
-          <Text style={[styles.sectionTitle, { color: emerald.ink }]}>{t('result.trustScore')}</Text>
-          <View style={styles.rangeContainer}>
-            <View style={styles.trustInputCol}>
-              <Text style={[styles.rangeLabel, { color: emerald.muted }]}>{t('search.min')}</Text>
-              <TextInput
-                style={[
-                  styles.trustInput,
-                  { color: emerald.ink, borderColor: emerald.line, backgroundColor: page },
-                ]}
-                keyboardType="number-pad"
-                maxLength={3}
-                placeholder="—"
-                placeholderTextColor={emerald.muted}
-                value={filters.trustScoreMin != null ? String(filters.trustScoreMin) : ''}
-                onChangeText={(txt) => updateFilter('trustScoreMin', parseTrustInput(txt))}
-              />
-            </View>
-            <Text style={[styles.rangeSeparator, { color: emerald.muted }]}>–</Text>
-            <View style={styles.trustInputCol}>
-              <Text style={[styles.rangeLabel, { color: emerald.muted }]}>{t('search.max')}</Text>
-              <TextInput
-                style={[
-                  styles.trustInput,
-                  { color: emerald.ink, borderColor: emerald.line, backgroundColor: page },
-                ]}
-                keyboardType="number-pad"
-                maxLength={3}
-                placeholder="—"
-                placeholderTextColor={emerald.muted}
-                value={filters.trustScoreMax != null ? String(filters.trustScoreMax) : ''}
-                onChangeText={(txt) => updateFilter('trustScoreMax', parseTrustInput(txt))}
-              />
-            </View>
-          </View>
-        </View>
-
-        {/* Nutri-Score */}
-        <View style={[styles.section, { backgroundColor: emerald.card, borderColor: emerald.line }]}>
-          <Text style={[styles.sectionTitle, { color: emerald.ink }]}>{t('search.nutriscoreTitle')}</Text>
-          <View style={styles.gradeContainer}>
-            {(['a', 'b', 'c', 'd', 'e'] as const).map((grade) => (
-              <TouchableOpacity
-                key={grade}
-                style={[
-                  styles.gradeButton,
-                  {
-                    backgroundColor:
-                      filters.nutriscoreGrade === grade ? colors.primary : page,
-                    borderColor: filters.nutriscoreGrade === grade ? colors.primary : emerald.line,
-                  },
-                ]}
-                onPress={() =>
-                  updateFilter('nutriscoreGrade', filters.nutriscoreGrade === grade ? null : grade)
-                }
-              >
-                <Text
-                  style={[
-                    styles.gradeText,
-                    {
-                      color: filters.nutriscoreGrade === grade ? '#fff' : emerald.ink,
-                      fontWeight: filters.nutriscoreGrade === grade ? 'bold' : 'normal',
-                    },
-                  ]}
-                >
-                  {grade.toUpperCase()}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
-        {/* Eco-Score */}
-        <View style={[styles.section, { backgroundColor: emerald.card, borderColor: emerald.line }]}>
-          <Text style={[styles.sectionTitle, { color: emerald.ink }]}>{t('ecoscore.title')}</Text>
-          <View style={styles.gradeContainer}>
-            {(['a', 'b', 'c', 'd', 'e'] as const).map((grade) => (
-              <TouchableOpacity
-                key={grade}
-                style={[
-                  styles.gradeButton,
-                  {
-                    backgroundColor:
-                      filters.ecoscoreGrade === grade ? colors.primary : page,
-                    borderColor: filters.ecoscoreGrade === grade ? colors.primary : emerald.line,
-                  },
-                ]}
-                onPress={() =>
-                  updateFilter('ecoscoreGrade', filters.ecoscoreGrade === grade ? null : grade)
-                }
-              >
-                <Text
-                  style={[
-                    styles.gradeText,
-                    {
-                      color: filters.ecoscoreGrade === grade ? '#fff' : emerald.ink,
-                      fontWeight: filters.ecoscoreGrade === grade ? 'bold' : 'normal',
-                    },
-                  ]}
-                >
-                  {grade.toUpperCase()}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
-        {/* Country tag (OFF-style e.g. en:nz) */}
-        <View style={[styles.section, { backgroundColor: emerald.card, borderColor: emerald.line }]}>
-          <Text style={[styles.sectionTitle, { color: emerald.ink }]}>{t('search.countryFilter')}</Text>
-          <Text style={[styles.sectionDescription, { color: emerald.muted }]}>
-            {t('search.countryFilterHint')}
+        {sectionTitle(t('search.filters.productInformation'))}
+        <View style={[styles.card, resultEmeraldCard(!!darkMode)]}>
+          <Text style={[styles.fieldLabel, { color: tone.ink }]} maxFontSizeMultiplier={1.8}>
+            {t('search.filters.soldIn')}
           </Text>
-          <TextInput
-            style={[
-              styles.countryInput,
-              { color: emerald.ink, borderColor: emerald.line, backgroundColor: page },
-            ]}
-            placeholder={t('search.countryPlaceholder')}
-            placeholderTextColor={emerald.muted}
-            autoCapitalize="none"
-            value={filters.country || ''}
-            onChangeText={(txt) => updateFilter('country', txt.trim() === '' ? null : txt.trim())}
-          />
-        </View>
-
-        {/* Quick diet */}
-        <View style={[styles.section, { backgroundColor: emerald.card, borderColor: emerald.line }]}>
-          <Text style={[styles.sectionTitle, { color: emerald.ink }]}>{t('search.quickFilters')}</Text>
-          {(
-            [
-              ['leaf', 'vegan', filters.vegan, () => updateFilter('vegan', !filters.vegan)] as const,
-              ['flower', 'organic', filters.organic, () => updateFilter('organic', !filters.organic)] as const,
-              ['location', 'local', filters.local, () => updateFilter('local', !filters.local)] as const,
-              ['warning', 'allergenFree', filters.allergenFree, () => updateFilter('allergenFree', !filters.allergenFree)] as const,
-              [
-                'nutrition',
-                'glutenFree',
-                filters.glutenFree,
-                () => updateFilter('glutenFree', !filters.glutenFree),
-              ] as const,
-              ['water', 'dairyFree', filters.dairyFree, () => updateFilter('dairyFree', !filters.dairyFree)] as const,
-              [
-                'leaf-outline',
-                'palmOilFree',
-                filters.palmOilFree,
-                () => updateFilter('palmOilFree', !filters.palmOilFree),
-              ] as const,
-            ] as const
-          ).map(([icon, labelKey, value, onToggle]) => (
-            <View key={labelKey} style={[styles.switchRow, { borderBottomColor: emerald.line + '33' }]}>
-              <View style={styles.switchContent}>
-                <Ionicons name={icon as any} size={20} color={emerald.action} />
-                <Text style={[styles.switchLabel, { color: emerald.ink }]}>
-                  {t(`search.filterLabels.${labelKey}`)}
-                </Text>
-              </View>
-              <Switch
-                trackColor={{ false: emerald.line, true: emerald.action }}
-                thumbColor={emerald.card}
-                ios_backgroundColor={emerald.line}
-                value={value}
-                onValueChange={onToggle}
-                accessibilityLabel={t(`search.filterLabels.${labelKey}`)}
-              />
-            </View>
-          ))}
-        </View>
-
-        {/* My products */}
-        <View style={[styles.section, { backgroundColor: emerald.card, borderColor: emerald.line }]}>
-          <Text style={[styles.sectionTitle, { color: emerald.ink }]}>{t('search.myProductsSection')}</Text>
-          <View style={[styles.switchRow, { borderBottomColor: emerald.line + '33' }]}>
-            <View style={styles.switchContent}>
-              <Ionicons name="time-outline" size={20} color={emerald.action} />
-              <Text style={[styles.switchLabel, { color: emerald.ink }]}>
-                {t('search.filterLabels.previouslyScannedOnly')}
-              </Text>
-            </View>
-            <Switch
-              trackColor={{ false: emerald.line, true: emerald.action }}
-              thumbColor={emerald.card}
-              ios_backgroundColor={emerald.line}
-              value={filters.previouslyScannedOnly}
-              onValueChange={(v) => updateFilter('previouslyScannedOnly', v)}
-            />
+          <View style={styles.chipWrap} accessibilityRole="radiogroup" accessibilityLabel={t('search.filters.soldIn')}>
+            {SEARCH_MARKETS.map((m) => {
+              const selected = draft.market === m.id;
+              return (
+                <TouchableOpacity
+                  key={m.id}
+                  style={chip(selected)}
+                  onPress={() => update('market', selected ? null : m.id)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected, selected }}
+                  testID={`search-filter-market-${m.id}`}
+                >
+                  <Text style={chipText(selected)} maxFontSizeMultiplier={1.6}>
+                    {t(`search.markets.${m.id}`)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
-          <View style={styles.switchRow}>
-            <View style={styles.switchContent}>
-              <Ionicons name="heart-outline" size={20} color={emerald.action} />
-              <Text style={[styles.switchLabel, { color: emerald.ink }]}>
-                {t('search.filterLabels.favoritesOnly')}
-              </Text>
-            </View>
-            <Switch
-              trackColor={{ false: emerald.line, true: emerald.action }}
-              thumbColor={emerald.card}
-              ios_backgroundColor={emerald.line}
-              value={filters.favoritesOnly}
-              onValueChange={(v) => updateFilter('favoritesOnly', v)}
-            />
-          </View>
-        </View>
+          {note(t('search.filters.soldInNote'))}
 
-        {/* NOVA */}
-        <View style={[styles.section, { backgroundColor: emerald.card, borderColor: emerald.line }]}>
-          <Text style={[styles.sectionTitle, { color: emerald.ink }]}>{t('result.processingLevel')}</Text>
-          <Text style={[styles.sectionDescription, { color: emerald.muted }]}>
-            {t('search.novaFilterDescription')}
+          <View style={[styles.divider, { backgroundColor: tone.line }]} />
+          <Text style={[styles.fieldLabel, { color: tone.ink }]} maxFontSizeMultiplier={1.8}>
+            {t('search.filters.nutriscore')}
           </Text>
-          <View style={styles.novaContainer}>
-            {([1, 2, 3, 4] as const).map((level) => (
-              <TouchableOpacity
-                key={level}
-                style={[
-                  styles.novaButton,
-                  {
-                    backgroundColor:
-                      filters.novaMax !== null && filters.novaMax >= level ? colors.primary : page,
-                    borderColor:
-                      filters.novaMax !== null && filters.novaMax >= level ? colors.primary : emerald.line,
-                  },
-                ]}
-                onPress={() => updateFilter('novaMax', filters.novaMax === level ? null : level)}
-              >
-                <Text
-                  style={[
-                    styles.novaText,
-                    {
-                      color: filters.novaMax !== null && filters.novaMax >= level ? '#fff' : emerald.ink,
-                      fontWeight: filters.novaMax !== null && filters.novaMax >= level ? 'bold' : 'normal',
-                    },
-                  ]}
+          <View style={styles.gradeRow} accessibilityRole="radiogroup" accessibilityLabel={t('search.filters.nutriscore')}>
+            {GRADES.map((g) => {
+              const selected = draft.nutriscoreGrade === g;
+              return (
+                <TouchableOpacity
+                  key={g}
+                  style={[chip(selected), styles.gradeChip]}
+                  onPress={() => update('nutriscoreGrade', selected ? null : g)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected, selected }}
+                  accessibilityLabel={t('search.filters.nutriscoreGradeA11y', { grade: g.toUpperCase() })}
+                  testID={`search-filter-nutriscore-${g}`}
                 >
-                  NOVA {level}
-                </Text>
-                <Text
-                  style={[
-                    styles.novaLabel,
-                    {
-                      color:
-                        filters.novaMax !== null && filters.novaMax >= level ? '#fff' : emerald.muted,
-                    },
-                  ]}
-                >
-                  {t(`nova.${level}`)}
-                </Text>
-              </TouchableOpacity>
-            ))}
+                  <Text style={[chipText(selected), styles.gradeText]}>{g.toUpperCase()}</Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
+
+          <View style={[styles.divider, { backgroundColor: tone.line }]} />
+          <Text style={[styles.fieldLabel, { color: tone.ink }]} maxFontSizeMultiplier={1.8}>
+            {t('search.filters.nova')}
+          </Text>
+          <View style={styles.chipWrap} accessibilityRole="radiogroup" accessibilityLabel={t('search.filters.nova')}>
+            {NOVA.map((n) => {
+              const selected = draft.novaMax === n;
+              return (
+                <TouchableOpacity
+                  key={n}
+                  style={[chip(selected), styles.novaChip]}
+                  onPress={() => update('novaMax', selected ? null : n)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected, selected }}
+                  testID={`search-filter-nova-${n}`}
+                >
+                  <Text style={chipText(selected)} maxFontSizeMultiplier={1.6}>
+                    {t(`search.filters.novaUpTo${n}`)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          {note(t('search.filters.catalogueValuesNote'))}
         </View>
 
-        {/* Certifications */}
-        <View style={[styles.section, { backgroundColor: emerald.card, borderColor: emerald.line }]}>
-          <Text style={[styles.sectionTitle, { color: emerald.ink }]}>{t('result.certifications')}</Text>
-          <View style={styles.certContainer}>
-            {['organic', 'fair-trade', 'rainforest-alliance', 'b-corp', 'non-gmo'].map((cert) => (
-              <TouchableOpacity
-                key={cert}
-                style={[
-                  styles.certButton,
-                  {
-                    backgroundColor: filters.certification?.includes(cert) ? colors.primary : page,
-                    borderColor: filters.certification?.includes(cert) ? colors.primary : emerald.line,
-                  },
-                ]}
-                onPress={() => toggleCertification(cert)}
-              >
-                <Text
-                  style={[
-                    styles.certText,
-                    {
-                      color: filters.certification?.includes(cert) ? '#fff' : emerald.ink,
-                    },
-                  ]}
-                >
-                  {t(`search.cert.${cert}`)}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+        {sectionTitle(t('search.filters.labelsSection'))}
+        <View style={[styles.card, resultEmeraldCard(!!darkMode)]}>
+          {LABEL_FILTER_ORDER.map((id, i) =>
+            switchRow(`label-${id}`, labelIcons[id], t(`search.labels.${id}`), draft.labels.includes(id), () => toggleLabel(id), i === LABEL_FILTER_ORDER.length - 1)
+          )}
+          {note(t('search.filters.labelsNote'), 'alert-circle-outline', 'search-filters-labels-note')}
+          {note(t('search.filters.certificationsNote'), 'ribbon-outline', 'search-filters-certifications-note')}
         </View>
 
-        {active && (
-          <TouchableOpacity
-            style={[styles.resetButton, { backgroundColor: page }]}
-            onPress={resetFilters}
-            accessibilityRole="button"
-          >
-            <Ionicons name="refresh-outline" size={20} color={emerald.muted} />
-            <Text style={[styles.resetButtonText, { color: emerald.muted }]}>
-              {t('search.resetFilters')}
-            </Text>
-          </TouchableOpacity>
-        )}
+        {sectionTitle(t('search.filters.yourProducts'))}
+        <View style={[styles.card, resultEmeraldCard(!!darkMode)]}>
+          {switchRow('previously-scanned', 'time-outline', t('search.filters.previouslyScanned'), draft.previouslyScannedOnly, () =>
+            update('previouslyScannedOnly', !draft.previouslyScannedOnly)
+          )}
+          {switchRow('favourites', 'heart-outline', t('search.filters.favourites'), draft.favoritesOnly, () => update('favoritesOnly', !draft.favoritesOnly), true)}
+        </View>
+
+        {sectionTitle(t('search.filters.rveelAssessment'))}
+        <View style={[styles.card, resultEmeraldCard(!!darkMode)]}>
+          {note(t('search.filters.scoreUnavailable'), 'information-circle-outline', 'search-filters-score-note')}
+        </View>
       </ScrollView>
+
+      <View style={[styles.footer, { borderTopColor: tone.line, paddingBottom: Math.max(insets.bottom, 12) + 4 }]}>
+        <TouchableOpacity
+          style={[styles.applyButton, { backgroundColor: filled }]}
+          onPress={() => onApply(draft)}
+          accessibilityRole="button"
+          accessibilityLabel={draftCount ? t('search.filters.showResultsCount', { count: draftCount }) : t('search.filters.showResults')}
+          testID="search-filters-apply"
+        >
+          <Text style={styles.applyText} maxFontSizeMultiplier={1.4}>
+            {draftCount ? t('search.filters.showResultsCount', { count: draftCount }) : t('search.filters.showResults')}
+          </Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
+  flex: { flex: 1 },
   header: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    paddingTop: 50,
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
+    paddingHorizontal: 8,
+    paddingBottom: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  headerTextBlock: {
-    flex: 1,
-    paddingRight: 8,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  headerHint: {
-    fontSize: 13,
-    marginTop: 6,
-    lineHeight: 18,
-  },
-  closeButton: {
-    padding: 4,
-    minWidth: 44,
+  headerButton: {
+    minWidth: 64,
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 8,
   },
+  headerTitle: { fontSize: 18, fontWeight: '700', flex: 1, textAlign: 'center' },
+  resetText: { fontSize: 16, fontWeight: '600' },
+  content: { padding: 16, paddingBottom: 32 },
   unlockBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -443,158 +292,32 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     marginBottom: 16,
-    minHeight: 48,
   },
-  unlockBannerText: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  content: {
-    flex: 1,
-  },
-  contentContainer: {
-    padding: 16,
-    paddingBottom: 32,
-  },
-  section: {
-    borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 16,
-    marginBottom: 16,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 12,
-  },
-  sectionDescription: {
-    fontSize: 13,
-    lineHeight: 18,
-    marginBottom: 12,
-  },
-  rangeContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 12,
-  },
-  trustInputCol: {
-    flex: 1,
-  },
-  trustInput: {
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    fontSize: 16,
-    minHeight: 48,
-  },
-  rangeLabel: {
-    fontSize: 12,
-    marginBottom: 6,
-  },
-  rangeSeparator: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    paddingBottom: 10,
-  },
-  countryInput: {
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    fontSize: 15,
-    minHeight: 48,
-  },
-  gradeContainer: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  gradeButton: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 4,
-    alignItems: 'center',
+  unlockText: { flex: 1, fontSize: 15, fontWeight: '600' },
+  sectionTitle: { fontSize: 13, fontWeight: '700', letterSpacing: 0.6, marginBottom: 8, marginTop: 6, marginLeft: 4 },
+  card: { padding: 14, marginBottom: 18 },
+  fieldLabel: { fontSize: 15, fontWeight: '600', marginBottom: 10 },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
     minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: 22,
+    borderWidth: 1,
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  gradeText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  switchRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    minHeight: 48,
-  },
-  switchContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    flex: 1,
-    paddingRight: 8,
-  },
-  switchLabel: {
-    fontSize: 15,
-    flex: 1,
-  },
-  novaContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  novaButton: {
-    flex: 1,
-    minWidth: '45%',
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 12,
-    alignItems: 'center',
-    minHeight: 44,
-  },
-  novaText: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 4,
-  },
-  novaLabel: {
-    fontSize: 11,
-    textAlign: 'center',
-  },
-  certContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  certButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 16,
-    borderWidth: 1,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  certText: {
-    fontSize: 13,
-    fontWeight: '500',
-  },
-  resetButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 12,
-    gap: 8,
-    marginTop: 8,
-    minHeight: 48,
-  },
-  resetButtonText: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
+  chipText: { fontSize: 14, fontWeight: '600' },
+  gradeRow: { flexDirection: 'row', gap: 8 },
+  gradeChip: { flex: 1, paddingHorizontal: 0 },
+  gradeText: { fontSize: 16, fontWeight: '700' },
+  novaChip: { paddingHorizontal: 12 },
+  divider: { height: StyleSheet.hairlineWidth, marginVertical: 14 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 6 },
+  switchLabel: { flex: 1, fontSize: 15 },
+  note: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 10 },
+  noteIcon: { marginTop: 2 },
+  noteText: { flex: 1, fontSize: 13, lineHeight: 18 },
+  footer: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  applyButton: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  applyText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
 });
