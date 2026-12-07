@@ -1681,12 +1681,18 @@ function ResultScreenContent() {
   };
 
   const handleToggleFavorite = async () => {
-    if (!product) return;
-    
-    if (isFavorite(barcode)) {
-      await removeFavorite(barcode);
-    } else {
-      await addFavorite(barcode, product);
+    if (!product || typeof barcode !== 'string') return;
+    const result = isFavorite(barcode)
+      ? await removeFavorite(barcode)
+      : await addFavorite(barcode, product);
+    if (!result.ok) {
+      Alert.alert(
+        t('common.error', 'Something went wrong'),
+        t(
+          'favorites.saveFailed',
+          "Your favourites couldn't be updated on this device. Please try again."
+        )
+      );
     }
   };
 

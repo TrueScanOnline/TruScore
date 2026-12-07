@@ -59,7 +59,17 @@ export default function PrivacyDataScreen() {
         text: t('common.clear'),
         style: 'destructive',
         onPress: async () => {
-          await clearFavorites();
+          const result = await clearFavorites();
+          if (!result.ok) {
+            Alert.alert(
+              t('common.error', 'Something went wrong'),
+              t(
+                'favorites.clearFailed',
+                "Favourites couldn't be fully cleared on this device. Please try again."
+              )
+            );
+            return;
+          }
           Alert.alert(t('common.success'), t('common.success'));
         },
       },

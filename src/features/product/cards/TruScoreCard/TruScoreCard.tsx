@@ -43,11 +43,13 @@ function TruScoreCardContent({ barcode, product, onShare, premiumFeatures }: Tru
   const [modalVisible, setModalVisible] = useState(false);
 
   const handleToggleFavorite = () => {
-    if (isFavorite(barcode)) {
-      removeFavorite(barcode);
-    } else if (product) {
-      addFavorite(barcode, product);
-    }
+    void (async () => {
+      if (isFavorite(barcode)) {
+        await removeFavorite(barcode);
+      } else if (product) {
+        await addFavorite(barcode, product);
+      }
+    })();
   };
 
   if (loading) {
