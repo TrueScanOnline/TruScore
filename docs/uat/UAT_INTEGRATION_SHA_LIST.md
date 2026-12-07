@@ -65,6 +65,15 @@ Record: `docs/uat/search2/SEARCH2_MASTER_IMPLEMENTATION_AND_ACCEPTANCE_20261207.
 | --- | --- | --- |
 | Search 2.0 engine, filters and consumer UI | `3db6a3d6f60946c31d5b0bdbf391137e22e1bad9` | yes |
 | Search home scroll reset after list changes | `21f56d9603420960b651675ccaf217e5ec9ba523` | yes |
+| Approved Search 2.0 checkpoint (tag `approved/search2-mvp-20261207`) | `180c863cdc19b592f57e92b8b2a7cd86809c9296` | yes |
+
+## History 2.0 from 7 December 2026: `feat/w5-history2-mvp-20261207`
+
+Record: `docs/uat/history2/HISTORY2_MASTER_IMPLEMENTATION_AND_ACCEPTANCE_20261207.md`. Branched from tag `approved/search2-mvp-20261207` (`180c863cdc19b592f57e92b8b2a7cd86809c9296`). **Not merged into the UAT integration branch**, the Search branch, the Account branch or the baseline; awaiting founder review. No native build and no backend deployment.
+
+| Change | SHA | On `feat/w5-history2-mvp-20261207` |
+| --- | --- | --- |
+| History 2.0 screen, row, view logic, store removal and serialised writes, tests | `feafd7afac4eb2168ab198e4ec19e45edb82032c` | yes |
 
 ## Founder feature restoration from 3 December 2026: `fix/w5-restore-founder-features-20261203`
 
