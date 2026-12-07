@@ -1,6 +1,8 @@
 # SH-16 — Final recipient-facing SHARE link UX correction
 
 **Checkpoint:** `1e4a0cbc0a227e18436c9f3aa2709e79f876b85f`  
+**Final SHA:** `e5cb9837f8c5b16e2c69b6e675f354323cb708b1`  
+**Vercel:** `dpl_HXFXpnkC46BYF2GobekqgsLu9yAd` (rollback `dpl_9eRkWZocYEHvfKqtTiXxvQbGjsCc`)  
 **Classification:** GREEN presentation (caption, URL query surface, OG title/description). No scoring / Claims / Evidence Authority changes.
 
 ## Changes
