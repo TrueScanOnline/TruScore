@@ -7,6 +7,7 @@ import AccountSection from '../../components/account/AccountSection';
 import AccountRow from '../../components/account/AccountRow';
 import AccountSegmentedControl from '../../components/account/AccountSegmentedControl';
 import { useSettingsStore } from '../../store/useSettingsStore';
+import TutorialAnchor from '../../tutorial/TutorialAnchor';
 
 type Units = 'metric' | 'imperial';
 
@@ -28,49 +29,53 @@ export default function AppPreferencesScreen() {
       onBack={() => navigation.goBack()}
       testID="account-preferences-screen"
     >
-      <AccountSection title={t('account.appearance')} grouped>
-        <AccountRow
-          icon="moon-outline"
-          label={t('account.darkMode')}
-          subtitle={t('account.darkModeSubtitle')}
-          switchValue={!!darkMode}
-          onSwitchChange={(v) => void setDarkMode(v)}
-          testID="account-pref-dark-mode"
-          isLast
-        />
-      </AccountSection>
-
-      <AccountSection title={t('account.languageUnits')} grouped footer={t('account.unitsFooter')}>
-        <AccountRow
-          icon="language-outline"
-          label={t('account.language')}
-          detail={t('account.languageEnglish')}
-          testID="account-pref-language"
-        />
-        <AccountRow icon="resize-outline" label={t('account.units')} testID="account-pref-units" isLast />
-        <View style={styles.unitsControl}>
-          <AccountSegmentedControl<Units>
-            accessibilityLabel={t('account.units')}
-            selected={units}
-            onSelect={(value) => void setUnits(value)}
-            options={[
-              {
-                value: 'metric',
-                label: t('account.unitsMetric'),
-                caption: t('account.unitsMetricCaption'),
-                testID: 'account-pref-units-metric',
-              },
-              {
-                value: 'imperial',
-                label: t('account.unitsImperial'),
-                caption: t('account.unitsImperialCaption'),
-                testID: 'account-pref-units-imperial',
-              },
-            ]}
-            testID="account-pref-units-control"
+      <TutorialAnchor id="preferences.appearance">
+        <AccountSection title={t('account.appearance')} grouped>
+          <AccountRow
+            icon="moon-outline"
+            label={t('account.darkMode')}
+            subtitle={t('account.darkModeSubtitle')}
+            switchValue={!!darkMode}
+            onSwitchChange={(v) => void setDarkMode(v)}
+            testID="account-pref-dark-mode"
+            isLast
           />
-        </View>
-      </AccountSection>
+        </AccountSection>
+      </TutorialAnchor>
+
+      <TutorialAnchor id="preferences.units">
+        <AccountSection title={t('account.languageUnits')} grouped footer={t('account.unitsFooter')}>
+          <AccountRow
+            icon="language-outline"
+            label={t('account.language')}
+            detail={t('account.languageEnglish')}
+            testID="account-pref-language"
+          />
+          <AccountRow icon="resize-outline" label={t('account.units')} testID="account-pref-units" isLast />
+          <View style={styles.unitsControl}>
+            <AccountSegmentedControl<Units>
+              accessibilityLabel={t('account.units')}
+              selected={units}
+              onSelect={(value) => void setUnits(value)}
+              options={[
+                {
+                  value: 'metric',
+                  label: t('account.unitsMetric'),
+                  caption: t('account.unitsMetricCaption'),
+                  testID: 'account-pref-units-metric',
+                },
+                {
+                  value: 'imperial',
+                  label: t('account.unitsImperial'),
+                  caption: t('account.unitsImperialCaption'),
+                  testID: 'account-pref-units-imperial',
+                },
+              ]}
+              testID="account-pref-units-control"
+            />
+          </View>
+        </AccountSection>
+      </TutorialAnchor>
     </AccountScreenShell>
   );
 }

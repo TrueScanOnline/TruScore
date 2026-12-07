@@ -1,9 +1,10 @@
 /**
- * First-run onboarding: after the three intro slides, user must scroll, read, and acknowledge
+ * First-run onboarding: after the welcome (skippable), user must read and acknowledge
  * Disclaimer + Data limitations before entering the app. Copy uses the same i18n keys as the
- * product page (`result.legal*`).
+ * product page (`result.legal*`). Neither box is preselected; Continue stays disabled until both
+ * are ticked, and the app is entered only once `onContinue` reports a persisted acceptance.
  */
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -11,6 +12,7 @@ import {
   TouchableOpacity,
   Pressable,
   StyleSheet,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -18,8 +20,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme';
 
 type Props = {
-  onContinue: () => void;
-  /** Return to intro slides (e.g. user wants to re-read them). */
+  /** Resolves false when acceptance could not be saved; the step stays open with both ticks kept. */
+  onContinue: () => Promise<boolean>;
+  /** Return to the welcome (e.g. user wants to re-read it). */
   onBack?: () => void;
 };
 
@@ -28,7 +31,28 @@ export default function OnboardingLegalAcceptanceStep({ onContinue, onBack }: Pr
   const { colors } = useTheme();
   const [disclaimerAck, setDisclaimerAck] = useState(false);
   const [dataLimitationsAck, setDataLimitationsAck] = useState(false);
-  const canContinue = disclaimerAck && dataLimitationsAck;
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const savingRef = useRef(false);
+  const canContinue = disclaimerAck && dataLimitationsAck && !saving;
+
+  const handleContinue = async () => {
+    if (!disclaimerAck || !dataLimitationsAck || savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    setSaveFailed(false);
+    let saved = false;
+    try {
+      saved = await onContinue();
+    } catch {
+      saved = false;
+    }
+    savingRef.current = false;
+    if (!saved) {
+      setSaving(false);
+      setSaveFailed(true);
+    }
+  };
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
@@ -42,6 +66,7 @@ export default function OnboardingLegalAcceptanceStep({ onContinue, onBack }: Pr
           <TouchableOpacity
             style={styles.backRow}
             onPress={onBack}
+            disabled={saving}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             accessibilityRole="button"
             accessibilityLabel={t('onboarding.legalStepBackA11y', 'Back to introduction')}
@@ -77,6 +102,8 @@ export default function OnboardingLegalAcceptanceStep({ onContinue, onBack }: Pr
             { backgroundColor: pressed ? colors.surface : colors.card, borderColor: colors.border },
           ]}
           onPress={() => setDisclaimerAck(!disclaimerAck)}
+          disabled={saving}
+          testID="onboarding-legal-disclaimer-checkbox"
           accessibilityRole="checkbox"
           accessibilityState={{ checked: disclaimerAck }}
           accessibilityLabel={t('onboarding.legalDisclaimerCheckboxA11y')}
@@ -115,6 +142,8 @@ export default function OnboardingLegalAcceptanceStep({ onContinue, onBack }: Pr
             { backgroundColor: pressed ? colors.surface : colors.card, borderColor: colors.border },
           ]}
           onPress={() => setDataLimitationsAck(!dataLimitationsAck)}
+          disabled={saving}
+          testID="onboarding-legal-data-limitations-checkbox"
           accessibilityRole="checkbox"
           accessibilityState={{ checked: dataLimitationsAck }}
           accessibilityLabel={t('onboarding.legalDataLimitationsCheckboxA11y')}
@@ -137,21 +166,34 @@ export default function OnboardingLegalAcceptanceStep({ onContinue, onBack }: Pr
       </ScrollView>
 
       <View style={[styles.footer, { borderTopColor: colors.border }]}>
+        {saveFailed ? (
+          <Text
+            style={[styles.error, { color: colors.error }]}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            testID="onboarding-legal-save-failed"
+          >
+            {t('onboarding.legalStepSaveFailed')}
+          </Text>
+        ) : null}
         <TouchableOpacity
           style={[
             styles.continueButton,
             { backgroundColor: canContinue ? colors.primary : colors.border },
           ]}
-          onPress={onContinue}
+          onPress={() => void handleContinue()}
           disabled={!canContinue}
           activeOpacity={0.85}
           accessibilityRole="button"
-          accessibilityState={{ disabled: !canContinue }}
+          accessibilityLabel={t('onboarding.legalStepContinue')}
+          accessibilityState={{ disabled: !canContinue, busy: saving }}
+          testID="onboarding-legal-continue"
         >
+          {saving ? <ActivityIndicator color="#fff" /> : null}
           <Text style={styles.continueButtonText}>{t('onboarding.legalStepContinue')}</Text>
-          <Ionicons name="arrow-forward" size={20} color="#fff" />
+          {saving ? null : <Ionicons name="arrow-forward" size={20} color="#fff" />}
         </TouchableOpacity>
-        {!canContinue ? (
+        {!disclaimerAck || !dataLimitationsAck ? (
           <Text style={[styles.hint, { color: colors.textTertiary }]}>
             {t('onboarding.legalStepCheckboxHint')}
           </Text>
@@ -255,5 +297,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
     marginTop: 10,
+  },
+  error: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+    marginBottom: 10,
+    fontWeight: '600',
   },
 });

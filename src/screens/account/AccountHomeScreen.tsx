@@ -15,6 +15,7 @@ import { useScanStore } from '../../store/useScanStore';
 import { useFavoritesStore } from '../../store/useFavoritesStore';
 import type { AccountStackParamList } from '../../navigation/tabStackParamLists';
 import type { TabParamList } from '../../navigation/AppTabs';
+import TutorialAnchor from '../../tutorial/TutorialAnchor';
 
 type Nav = CompositeNavigationProp<
   NativeStackNavigationProp<AccountStackParamList, 'AccountHome'>,
@@ -80,13 +81,15 @@ export default function AccountHomeScreen() {
       </AccountSection>
 
       <AccountSection title={t('account.sectionYourRveel')} grouped>
-        <AccountRow
-          icon="options-outline"
-          label={t('account.appPreferences')}
-          subtitle={t('account.appPreferencesSubtitle')}
-          onPress={() => navigation.navigate('AppPreferences')}
-          testID="account-row-preferences"
-        />
+        <TutorialAnchor id="account.preferences">
+          <AccountRow
+            icon="options-outline"
+            label={t('account.appPreferences')}
+            subtitle={t('account.appPreferencesSubtitle')}
+            onPress={() => navigation.navigate('AppPreferences')}
+            testID="account-row-preferences"
+          />
+        </TutorialAnchor>
         <AccountRow
           icon="shield-checkmark-outline"
           label={t('account.privacyData')}

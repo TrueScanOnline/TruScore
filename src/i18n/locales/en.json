@@ -132,7 +132,14 @@
     "legalDataLimitationsCheckboxA11y": "Confirm that you have read and understood the Data limitations",
     "legalStepContinue": "Continue",
     "legalStepCheckboxHint": "Confirm both statements above to continue.",
-    "skipIntro": "Skip intro"
+    "legalStepSaveFailed": "We couldn't save your confirmation on this device. Nothing has been skipped. Please try again.",
+    "skipIntro": "Skip intro",
+    "skipIntroHint": "Skips the welcome. You will still be asked to read and confirm the legal information.",
+    "welcomeLead": "Scan a product to see what's really behind it, explained clearly.",
+    "welcomePointScan": "Scan a barcode or enter it by hand",
+    "welcomePointScore": "See the Rveel Score, its four pillars and how confident we are",
+    "welcomePointPrivacy": "No account needed. Your history stays on this device",
+    "welcomeLegalNote": "Next, please read and confirm two short legal statements. A quick tour of the app follows."
   },
   "tabs": {
     "scan": "Scan",
@@ -183,6 +190,10 @@
     "contributorIdentityPreservedNote": "Clearing local history, favourites or cache does not remove Evidence Authority contributor credentials, the evidence outbox, or admitted contribution identity on this device.",
     "helpLead": "Quick answers about using Rveel. These guides are built into the app, so they work without an internet connection.",
     "helpTopics": "Help topics",
+    "helpTourSection": "Getting started",
+    "helpTakeTour": "Take the tour again",
+    "helpTakeTourSubtitle": "A one-minute guided look around the app",
+    "helpTakeTourHint": "Starts the guided tour on the Scan screen. Your history, favourites and preferences are not changed.",
     "help": {
       "gettingStartedTitle": "Getting started",
       "gettingStartedBody": "Scan: point your camera at a product's barcode and hold it steady in good light.\n\nSearch: if a barcode won't scan, type its digits or search by product name.\n\nHistory: products you open are listed in History on this device. Rveel keeps your 100 most recent products.\n\nFavourites: tap the heart on a product page to save it. Favourites are kept on this device.",

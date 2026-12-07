@@ -34,6 +34,8 @@ import { retryUnsentEvidenceSubmissions } from '../src/evidenceAuthority/device'
 import { resumeEvidenceImages } from '../src/evidenceImage/pipeline';
 import { useFavoritesStore } from '../src/store/useFavoritesStore';
 import { useSubscriptionStore } from '../src/store/useSubscriptionStore';
+import TutorialHost from '../src/tutorial/TutorialHost';
+import { tutorialNavigationRef } from '../src/tutorial/tutorialNavigation';
 
 // Import TabParamList for nested Main navigation
 import type { TabParamList } from '../src/navigation/AppTabs';
@@ -301,6 +303,7 @@ function RootLayout() {
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafeAreaProvider>
           <NavigationContainer
+            ref={tutorialNavigationRef}
             linking={hasCompletedOnboarding ? (linking as any) : undefined}
             onReady={() => {
               console.log('[RootLayout] NavigationContainer ready.', {
@@ -360,6 +363,7 @@ function RootLayout() {
             </ErrorBoundary>
             <StatusBar style={isDarkMode ? 'light' : 'dark'} />
           </NavigationContainer>
+          <TutorialHost />
           <Toast />
         </SafeAreaProvider>
       </GestureHandlerRootView>

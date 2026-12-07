@@ -9,6 +9,8 @@ import {
 
 export type PlanetPackagingMarketSetting = 'auto' | 'AU' | 'NZ';
 
+export type FirstRunAcceptanceResult = { ok: true } | { ok: false; reason: 'invalid_timestamp' | 'storage_failed' };
+
 interface SettingsStore {
   hasCompletedOnboarding: boolean;
   /** ISO timestamp when user acknowledged legal disclaimers during onboarding; null if not yet accepted */
@@ -28,6 +30,12 @@ interface SettingsStore {
    * `auto` uses product.true_scan_market if present, else device locale / defaults (see planetPackagingFallback).
    */
   planetPackagingMarket: PlanetPackagingMarketSetting;
+  /**
+   * First-run entry: persists legal acceptance and onboarding completion in one verified write.
+   * On any storage failure the in-memory state is restored and `{ ok: false }` is returned,
+   * so the caller must not proceed into the app.
+   */
+  completeFirstRunWithLegalAcceptance: (acceptedAt: string) => Promise<FirstRunAcceptanceResult>;
   setHasCompletedOnboarding: (value: boolean) => Promise<void>;
   setLegalDisclaimersAcceptedAt: (value: string | null) => Promise<void>;
   setDarkMode: (value: boolean) => Promise<void>;
@@ -63,6 +71,35 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   analyticsEnabled: false,
   scoreDiagnosticsEnabled: false,
   planetPackagingMarket: 'auto' as PlanetPackagingMarketSetting,
+
+  completeFirstRunWithLegalAcceptance: async (acceptedAt) => {
+    if (typeof acceptedAt !== 'string' || Number.isNaN(Date.parse(acceptedAt))) {
+      return { ok: false, reason: 'invalid_timestamp' };
+    }
+    const previous = {
+      hasCompletedOnboarding: get().hasCompletedOnboarding,
+      legalDisclaimersAcceptedAt: get().legalDisclaimersAcceptedAt,
+    };
+    try {
+      const next = { ...settingsSnapshot(), hasCompletedOnboarding: true, legalDisclaimersAcceptedAt: acceptedAt };
+      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      const stored = await AsyncStorage.getItem(STORAGE_KEY);
+      const parsed = stored ? JSON.parse(stored) : null;
+      if (
+        !parsed ||
+        parsed.hasCompletedOnboarding !== true ||
+        parsed.legalDisclaimersAcceptedAt !== acceptedAt
+      ) {
+        throw new Error('first-run acceptance did not read back');
+      }
+      set({ hasCompletedOnboarding: true, legalDisclaimersAcceptedAt: acceptedAt });
+      return { ok: true };
+    } catch (error) {
+      console.error('[SettingsStore] First-run acceptance was not saved:', error);
+      set(previous);
+      return { ok: false, reason: 'storage_failed' };
+    }
+  },
 
   setHasCompletedOnboarding: async (value) => {
     console.log('[SettingsStore] Setting hasCompletedOnboarding to:', value);
@@ -216,21 +253,22 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   },
 }));
 
-async function saveSettings() {
+function settingsSnapshot() {
   const state = useSettingsStore.getState();
+  return {
+    hasCompletedOnboarding: state.hasCompletedOnboarding,
+    legalDisclaimersAcceptedAt: state.legalDisclaimersAcceptedAt,
+    darkMode: state.darkMode,
+    language: state.language,
+    units: state.units,
+    analyticsEnabled: state.analyticsEnabled,
+    planetPackagingMarket: state.planetPackagingMarket,
+  };
+}
+
+async function saveSettings() {
   try {
-    await AsyncStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        hasCompletedOnboarding: state.hasCompletedOnboarding,
-        legalDisclaimersAcceptedAt: state.legalDisclaimersAcceptedAt,
-        darkMode: state.darkMode,
-        language: state.language,
-        units: state.units,
-        analyticsEnabled: state.analyticsEnabled,
-        planetPackagingMarket: state.planetPackagingMarket,
-      })
-    );
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(settingsSnapshot()));
   } catch (error) {
     console.error('Failed to save settings:', error);
   }

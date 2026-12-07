@@ -1,14 +1,5 @@
-import React, { useState, useRef } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  ScrollView,
-  Dimensions,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
-} from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { useNavigation, CommonActions } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,164 +7,78 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSettingsStore } from '../src/store/useSettingsStore';
 import { useTheme } from '../src/theme';
+import { resultEmeraldTone, resultPresentation } from '../src/theme/resultPresentation';
+import { RveelLockup } from '../src/components/brand/RveelLockup';
 import { RootStackParamList } from './_layout';
 import OnboardingLegalAcceptanceStep from '../src/components/productLegal/OnboardingLegalAcceptanceStep';
+import { requestFirstRunTutorial } from '../src/tutorial/tutorialController';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
 /** Skip sits in normal flow below the safe-area inset; absolute positioning ignores that inset. */
 const SKIP_ROW_HEIGHT = 48;
 
-const slides = [
-  {
-    key: 'transparency',
-    icon: 'leaf-outline' as const,
-    titleKey: 'onboarding.slide1.title',
-    descriptionKey: 'onboarding.slide1.description',
-  },
-  {
-    key: 'trust',
-    icon: 'shield-checkmark-outline' as const,
-    titleKey: 'onboarding.slide2.title',
-    descriptionKey: 'onboarding.slide2.description',
-  },
-  {
-    key: 'privacy',
-    icon: 'lock-closed-outline' as const,
-    titleKey: 'onboarding.slide3.title',
-    descriptionKey: 'onboarding.slide3.description',
-  },
+const WELCOME_POINTS = [
+  { key: 'scan', icon: 'barcode-outline' as const, textKey: 'onboarding.welcomePointScan' },
+  { key: 'score', icon: 'leaf-outline' as const, textKey: 'onboarding.welcomePointScore' },
+  { key: 'privacy', icon: 'lock-closed-outline' as const, textKey: 'onboarding.welcomePointPrivacy' },
 ];
 
+/**
+ * First-run entry: Welcome → mandatory legal acknowledgements → Main (Scan) → interactive tour.
+ * Skipping the welcome only skips the welcome. Onboarding is never completed without a
+ * persisted legal acceptance (`completeFirstRunWithLegalAcceptance`).
+ */
 export default function OnboardingScreen() {
   const navigation = useNavigation<NavigationProp>();
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const { setHasCompletedOnboarding, setLegalDisclaimersAcceptedAt } = useSettingsStore();
-  // Intro slides always come first; disclaimer/legal step is shown after slide 3 (unless already accepted).
-  const [phase, setPhase] = useState<'legal' | 'slides'>(() => 'slides');
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const scrollViewRef = useRef<ScrollView>(null);
+  const { darkMode } = useTheme();
+  const emerald = resultEmeraldTone(!!darkMode);
+  const page = resultPresentation.canvas[darkMode ? 'dark' : 'light'];
+  const [phase, setPhase] = useState<'welcome' | 'legal'>('welcome');
 
-  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const slideIndex = Math.round(event.nativeEvent.contentOffset.x / SCREEN_WIDTH);
-    if (slideIndex !== currentSlide) {
-      setCurrentSlide(slideIndex);
+  const enterApp = () => {
+    navigation.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ name: 'Main', params: { screen: 'Scan', params: { screen: 'ScanHome' } } }],
+      })
+    );
+  };
+
+  const leaveWelcome = async () => {
+    if (phase !== 'welcome') return;
+    const { legalDisclaimersAcceptedAt, setHasCompletedOnboarding } = useSettingsStore.getState();
+    if (!legalDisclaimersAcceptedAt) {
+      setPhase('legal');
+      return;
     }
+    // A persisted acceptance already exists (e.g. onboarding flag was reset); do not ask again.
+    await setHasCompletedOnboarding(true);
+    requestFirstRunTutorial();
+    enterApp();
   };
 
-  const handleNext = () => {
-    if (currentSlide < slides.length - 1) {
-      const nextSlide = currentSlide + 1;
-      scrollViewRef.current?.scrollTo({
-        x: nextSlide * SCREEN_WIDTH,
-        animated: true,
-      });
-      setCurrentSlide(nextSlide);
-    } else {
-      const alreadyAccepted = !!useSettingsStore.getState().legalDisclaimersAcceptedAt;
-      if (alreadyAccepted) {
-        void handleComplete();
-      } else {
-        setPhase('legal');
-      }
-    }
-  };
+  const handleSkip = () => void leaveWelcome();
 
-  const handlePrevious = () => {
-    if (currentSlide > 0) {
-      const prevSlide = currentSlide - 1;
-      scrollViewRef.current?.scrollTo({
-        x: prevSlide * SCREEN_WIDTH,
-        animated: true,
-      });
-      setCurrentSlide(prevSlide);
-    }
-  };
-
-  const handleLegalContinue = async () => {
-    await setLegalDisclaimersAcceptedAt(new Date().toISOString());
-    await handleComplete();
-  };
-
-  const handleLegalBack = () => {
-    setPhase('slides');
-  };
-
-  const handleSkip = async () => {
-    if (phase !== 'slides') return;
-    await handleComplete();
-  };
-
-  const handleComplete = async () => {
-    try {
-      console.log('[Onboarding] Completing onboarding, setting hasCompletedOnboarding to true');
-      await setHasCompletedOnboarding(true);
-      
-      // Verify it was saved
-      const current = useSettingsStore.getState();
-      console.log('[Onboarding] After save, hasCompletedOnboarding:', current.hasCompletedOnboarding);
-      
-      // Navigate to Main (AppTabs) with Scan screen selected
-      // Scan is nested under Main, so we reset to Main and specify the Scan tab
-      console.log('[Onboarding] Navigating to Main screen (Scan tab)...');
-      
-      // Use reset to properly clear the stack and navigate to Main with Scan tab
-      navigation.dispatch(
-        CommonActions.reset({
-          index: 0,
-          routes: [
-            {
-              name: 'Main',
-              params: { screen: 'Scan', params: { screen: 'ScanHome' } },
-            },
-          ],
-        })
-      );
-      
-      console.log('[Onboarding] Navigation reset command sent');
-    } catch (error) {
-      console.error('[Onboarding] Error completing onboarding:', error);
-      // Try navigation anyway with reset
-      try {
-        navigation.dispatch(
-          CommonActions.reset({
-            index: 0,
-            routes: [{ name: 'Main', params: { screen: 'Scan' } }],
-          })
-        );
-      } catch (navError) {
-        console.error('[Onboarding] Navigation reset error:', navError);
-        // Last resort: try replace
-        try {
-          navigation.replace('Main', { screen: 'Scan', params: { screen: 'ScanHome' } });
-        } catch (replaceError) {
-          console.error('[Onboarding] Navigation replace error:', replaceError);
-          // Final fallback: navigate
-          navigation.navigate('Main', { screen: 'Scan', params: { screen: 'ScanHome' } });
-        }
-      }
-    }
-  };
-
-  const handleDotPress = (index: number) => {
-    scrollViewRef.current?.scrollTo({
-      x: index * SCREEN_WIDTH,
-      animated: true,
-    });
-    setCurrentSlide(index);
+  const handleLegalContinue = async (): Promise<boolean> => {
+    const result = await useSettingsStore
+      .getState()
+      .completeFirstRunWithLegalAcceptance(new Date().toISOString());
+    if (!result.ok) return false;
+    requestFirstRunTutorial();
+    enterApp();
+    return true;
   };
 
   if (phase === 'legal') {
     return (
-      <OnboardingLegalAcceptanceStep onContinue={handleLegalContinue} onBack={handleLegalBack} />
+      <OnboardingLegalAcceptanceStep onContinue={handleLegalContinue} onBack={() => setPhase('welcome')} />
     );
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top']}>
-      {/* Skip remaining onboarding and go to Scan (bypasses legal step — same as before) */}
+    <SafeAreaView style={[styles.container, { backgroundColor: page }]} edges={['top', 'bottom']}>
       <View style={styles.skipRow}>
         <TouchableOpacity
           style={styles.skipButton}
@@ -181,80 +86,54 @@ export default function OnboardingScreen() {
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityRole="button"
           accessibilityLabel={t('onboarding.skipIntro')}
+          accessibilityHint={t('onboarding.skipIntroHint')}
+          testID="onboarding-skip-intro"
         >
-          <Text style={[styles.skipButtonText, { color: colors.textSecondary }]}>
-            {t('onboarding.skipIntro')}
-          </Text>
+          <Text style={[styles.skipButtonText, { color: emerald.muted }]}>{t('onboarding.skipIntro')}</Text>
         </TouchableOpacity>
       </View>
 
-      {/* Slides */}
-      <ScrollView
-        ref={scrollViewRef}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
-        style={styles.scrollView}
-        contentContainerStyle={{
-          width: SCREEN_WIDTH * slides.length,
-          flexGrow: 1,
-        }}
-      >
-        {slides.map((slide, index) => (
-          <View key={slide.key} style={[styles.slide, { width: SCREEN_WIDTH }]}>
-            <View style={styles.slideContent}>
-              <Ionicons name={slide.icon} size={100} color={colors.primary} />
-              <Text style={[styles.title, { color: colors.text }]}>{t(slide.titleKey)}</Text>
-              <Text style={[styles.description, { color: colors.textSecondary }]}>
-                {t(slide.descriptionKey)}
+      {/* Welcome */}
+      <ScrollView style={styles.scrollView} contentContainerStyle={styles.welcome}>
+        <View style={[styles.lockupDisc, { backgroundColor: resultPresentation.emerald.action.light }]}>
+          <RveelLockup tone="light" height={44} />
+        </View>
+        <Text style={[styles.title, { color: emerald.ink }]} accessibilityRole="header" maxFontSizeMultiplier={1.6}>
+          {t('onboarding.title')}
+        </Text>
+        <Text style={[styles.description, { color: emerald.muted }]} maxFontSizeMultiplier={1.8}>
+          {t('onboarding.welcomeLead')}
+        </Text>
+        <View style={styles.points}>
+          {WELCOME_POINTS.map((point) => (
+            <View key={point.key} style={[styles.point, { borderColor: emerald.line, backgroundColor: emerald.card }]}>
+              <View style={[styles.pointIcon, { backgroundColor: emerald.chevronCircle }]}>
+                <Ionicons name={point.icon} size={22} color={emerald.action} />
+              </View>
+              <Text style={[styles.pointText, { color: emerald.ink }]} maxFontSizeMultiplier={1.8}>
+                {t(point.textKey)}
               </Text>
             </View>
-          </View>
-        ))}
+          ))}
+        </View>
       </ScrollView>
 
-      {/* Dots Indicator */}
-      <View style={styles.dotsContainer}>
-        {slides.map((_, index) => (
-          <TouchableOpacity
-            key={index}
-            style={[
-              styles.dot,
-              currentSlide === index && { ...styles.dotActive, backgroundColor: colors.primary },
-              { backgroundColor: currentSlide === index ? colors.primary : colors.border },
-            ]}
-            onPress={() => handleDotPress(index)}
-          />
-        ))}
-      </View>
-
-      {/* Navigation Buttons */}
       <View style={styles.navigationContainer}>
-        {currentSlide > 0 && (
-          <TouchableOpacity style={styles.backButton} onPress={handlePrevious}>
-            <Ionicons name="arrow-back" size={20} color={colors.primary} />
-            <Text style={[styles.backButtonText, { color: colors.primary }]}>
-              {t('common.cancel')}
-            </Text>
-          </TouchableOpacity>
-        )}
         <TouchableOpacity
-          style={[
-            styles.nextButton,
-            { backgroundColor: colors.primary },
-            currentSlide === 0 && styles.nextButtonFull,
-          ]}
-          onPress={handleNext}
+          style={[styles.nextButton, { backgroundColor: resultPresentation.emerald.action.light }]}
+          onPress={() => void leaveWelcome()}
+          accessibilityRole="button"
+          accessibilityLabel={t('onboarding.getStarted')}
+          testID="onboarding-get-started"
         >
-          <Text style={styles.nextButtonText}>
-            {currentSlide === slides.length - 1
-              ? t('onboarding.getStarted')
-              : t('common.ok')}
+          <Text style={styles.nextButtonText} maxFontSizeMultiplier={1.5}>
+            {t('onboarding.getStarted')}
           </Text>
           <Ionicons name="arrow-forward" size={20} color="#fff" />
         </TouchableOpacity>
+        <Text style={[styles.legalNote, { color: emerald.muted }]} maxFontSizeMultiplier={1.8}>
+          {t('onboarding.welcomeLegalNote')}
+        </Text>
       </View>
     </SafeAreaView>
   );
@@ -285,78 +164,81 @@ const styles = StyleSheet.create({
   scrollView: {
     flex: 1,
   },
-  slide: {
-    flex: 1,
+  welcome: {
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 40,
-    paddingTop: 120 - SKIP_ROW_HEIGHT,
+    paddingHorizontal: 28,
+    paddingVertical: 24,
   },
-  slideContent: {
-    alignItems: 'center',
-    maxWidth: 320,
+  lockupDisc: {
+    paddingHorizontal: 28,
+    paddingVertical: 22,
+    borderRadius: 28,
   },
   title: {
-    fontSize: 32,
+    fontSize: 30,
     fontWeight: 'bold',
     textAlign: 'center',
-    marginTop: 32,
-    marginBottom: 16,
+    marginTop: 28,
+    marginBottom: 12,
   },
   description: {
-    fontSize: 18,
+    fontSize: 17,
     textAlign: 'center',
-    lineHeight: 28,
+    lineHeight: 25,
+    maxWidth: 340,
   },
-  dotsContainer: {
+  points: {
+    alignSelf: 'stretch',
+    gap: 10,
+    marginTop: 28,
+  },
+  point: {
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 20,
-    gap: 8,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  dotActive: {
-    width: 24,
-  },
-  navigationContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
-    paddingBottom: 40,
     gap: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
-  backButton: {
-    flexDirection: 'row',
+  pointIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    gap: 8,
+    justifyContent: 'center',
   },
-  backButtonText: {
-    fontSize: 16,
+  pointText: {
+    flex: 1,
+    fontSize: 15,
+    lineHeight: 21,
     fontWeight: '600',
   },
+  navigationContainer: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 20,
+    gap: 10,
+  },
   nextButton: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 16,
-    borderRadius: 25,
+    minHeight: 52,
+    borderRadius: 26,
     gap: 8,
-  },
-  nextButtonFull: {
-    flex: 1,
   },
   nextButtonText: {
     color: '#fff',
     fontSize: 18,
     fontWeight: '600',
+  },
+  legalNote: {
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
   },
 });

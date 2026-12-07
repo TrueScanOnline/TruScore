@@ -27,6 +27,7 @@ import type { ScanStackParamList } from '../src/navigation/tabStackParamLists';
 import { useCameraLifecycle } from '../src/hooks/useCameraLifecycle';
 import { powershellLogger } from '../src/utils/powershellLogger';
 import { RveelLockup } from '../src/components/brand/RveelLockup';
+import TutorialAnchor from '../src/tutorial/TutorialAnchor';
 
 type NavigationProp = NativeStackNavigationProp<ScanStackParamList>;
 
@@ -256,6 +257,70 @@ export default function ScanScreen() {
     setManualBarcode('');
   };
 
+  const manualEntryModal = (
+    <Modal
+      visible={showManualEntry}
+      animationType="slide"
+      transparent={true}
+      onRequestClose={handleManualEntryCancel}
+    >
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.modalContainer}
+      >
+        <View style={[styles.modalContent, { backgroundColor: emerald.card }]}>
+          <Text style={[styles.modalTitle, { color: emerald.ink }]}>
+            {t('scan.manualEntry')}
+          </Text>
+          <Text style={[styles.modalDescription, { color: emerald.muted }]}>
+            {t('scan.manualEntryDescription', {
+              defaultValue: 'Enter barcode manually (8-14 digits)',
+            })}
+          </Text>
+          <TextInput
+            style={[styles.modalInput, { 
+              backgroundColor: page, 
+              color: emerald.ink,
+              borderColor: emerald.line 
+            }]}
+            placeholder={t('scan.barcodePlaceholder', { defaultValue: 'Enter barcode' })}
+            placeholderTextColor={emerald.muted}
+            value={manualBarcode}
+            onChangeText={setManualBarcode}
+            keyboardType="number-pad"
+            autoFocus={true}
+            maxLength={14}
+            returnKeyType="done"
+            onSubmitEditing={handleManualEntrySubmit}
+          />
+          <View style={styles.modalButtons}>
+            <TouchableOpacity
+              style={[styles.modalButton, styles.modalButtonCancel, { 
+                backgroundColor: page,
+                borderColor: emerald.line 
+              }]}
+              onPress={handleManualEntryCancel}
+            >
+              <Text style={[styles.modalButtonText, { color: emerald.ink }]}>
+                {t('common.cancel') || 'Cancel'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.modalButton, styles.modalButtonSubmit, { 
+                backgroundColor: filled 
+              }]}
+              onPress={handleManualEntrySubmit}
+            >
+              <Text style={[styles.modalButtonText, { color: '#fff' }]}>
+                {t('common.search') || 'Search'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+
   // Loading state
   if (!permission) {
     return (
@@ -279,12 +344,25 @@ export default function ScanScreen() {
         <Text style={[styles.permissionText, { color: emerald.muted }]}>
           {t('scan.permissionText')}
         </Text>
-        <TouchableOpacity
-          style={[styles.permissionButton, { backgroundColor: filled }]}
-          onPress={requestPermission}
-        >
-          <Text style={styles.permissionButtonText}>{t('scan.grantPermission')}</Text>
-        </TouchableOpacity>
+        <TutorialAnchor id="scan.permission" style={styles.permissionActions}>
+          <TouchableOpacity
+            style={[styles.permissionButton, { backgroundColor: filled }]}
+            onPress={requestPermission}
+            accessibilityRole="button"
+          >
+            <Text style={styles.permissionButtonText}>{t('scan.grantPermission')}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.permissionManualEntry}
+            onPress={handleManualEntry}
+            accessibilityRole="button"
+            accessibilityLabel={t('scan.manualEntry')}
+          >
+            <Ionicons name="keypad-outline" size={20} color={emerald.action} />
+            <Text style={[styles.actionButtonText, { color: emerald.action }]}>{t('scan.manualEntry')}</Text>
+          </TouchableOpacity>
+        </TutorialAnchor>
+        {manualEntryModal}
       </View>
     );
   }
@@ -399,6 +477,9 @@ export default function ScanScreen() {
 
             {/* Scanning Frame */}
             <View style={styles.scanFrame}>
+              <TutorialAnchor id="scan.area" style={StyleSheet.absoluteFill}>
+                {null}
+              </TutorialAnchor>
               <View style={styles.corner} />
               <View style={[styles.corner, styles.topRight]} />
               <View style={[styles.corner, styles.bottomLeft]} />
@@ -414,82 +495,25 @@ export default function ScanScreen() {
 
             {/* Bottom Actions */}
             <View style={styles.bottomActions}>
-              <TouchableOpacity
-                style={styles.actionButton}
-                onPress={handleManualEntry}
-              >
-                <Ionicons name="keypad-outline" size={24} color={filled} />
-                <Text style={[styles.actionButtonText, { color: filled }]}>
-                  {t('scan.manualEntry')}
-                </Text>
-              </TouchableOpacity>
+              <TutorialAnchor id="scan.manualEntry">
+                <TouchableOpacity
+                  style={styles.actionButton}
+                  onPress={handleManualEntry}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('scan.manualEntry')}
+                >
+                  <Ionicons name="keypad-outline" size={24} color={filled} />
+                  <Text style={[styles.actionButtonText, { color: filled }]}>
+                    {t('scan.manualEntry')}
+                  </Text>
+                </TouchableOpacity>
+              </TutorialAnchor>
             </View>
           </View>
         </>
       )}
 
-      {/* Manual Entry Modal */}
-      <Modal
-        visible={showManualEntry}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={handleManualEntryCancel}
-      >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.modalContainer}
-        >
-          <View style={[styles.modalContent, { backgroundColor: emerald.card }]}>
-            <Text style={[styles.modalTitle, { color: emerald.ink }]}>
-              {t('scan.manualEntry')}
-            </Text>
-            <Text style={[styles.modalDescription, { color: emerald.muted }]}>
-              {t('scan.manualEntryDescription', {
-                defaultValue: 'Enter barcode manually (8-14 digits)',
-              })}
-            </Text>
-            <TextInput
-              style={[styles.modalInput, { 
-                backgroundColor: page, 
-                color: emerald.ink,
-                borderColor: emerald.line 
-              }]}
-              placeholder={t('scan.barcodePlaceholder', { defaultValue: 'Enter barcode' })}
-              placeholderTextColor={emerald.muted}
-              value={manualBarcode}
-              onChangeText={setManualBarcode}
-              keyboardType="number-pad"
-              autoFocus={true}
-              maxLength={14}
-              returnKeyType="done"
-              onSubmitEditing={handleManualEntrySubmit}
-            />
-            <View style={styles.modalButtons}>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.modalButtonCancel, { 
-                  backgroundColor: page,
-                  borderColor: emerald.line 
-                }]}
-                onPress={handleManualEntryCancel}
-              >
-                <Text style={[styles.modalButtonText, { color: emerald.ink }]}>
-                  {t('common.cancel') || 'Cancel'}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.modalButtonSubmit, { 
-                  backgroundColor: filled 
-                }]}
-                onPress={handleManualEntrySubmit}
-              >
-                <Text style={[styles.modalButtonText, { color: '#fff' }]}>
-                  {t('common.search') || 'Search'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      {manualEntryModal}
     </View>
   );
 }
@@ -651,6 +675,18 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+  },
+  permissionActions: {
+    alignItems: 'center',
+    gap: 12,
+  },
+  permissionManualEntry: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 44,
+    paddingHorizontal: 16,
   },
   loadingText: {
     marginTop: 16,

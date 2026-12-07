@@ -14,6 +14,7 @@ import { productIdentity } from '../../config/productIdentity';
 import { getInstalledAppVersion } from '../../utils/appVersion';
 import { getHelpTopics, splitParagraphs, type HelpTopicId } from './helpTopics';
 import { isValidSupportEmail, openSupportEmail } from './supportContact';
+import { startTutorial } from '../../tutorial/tutorialController';
 
 /** No backend ticketing is authorised: contact is a mailto only when a support inbox is configured. */
 export default function HelpSupportScreen() {
@@ -63,6 +64,18 @@ export default function HelpSupportScreen() {
       <Text style={[styles.lead, { color: emerald.muted }]} maxFontSizeMultiplier={1.8}>
         {t('account.helpLead')}
       </Text>
+
+      <AccountSection title={t('account.helpTourSection')} grouped>
+        <AccountRow
+          icon="compass-outline"
+          label={t('account.helpTakeTour')}
+          subtitle={t('account.helpTakeTourSubtitle')}
+          accessibilityHint={t('account.helpTakeTourHint')}
+          onPress={() => startTutorial('replay')}
+          testID="account-help-take-tour"
+          isLast
+        />
+      </AccountSection>
 
       <AccountSection title={t('account.helpTopics')} grouped>
         {topics.map((topic, index) => (
