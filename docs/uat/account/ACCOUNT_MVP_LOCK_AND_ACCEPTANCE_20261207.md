@@ -4,6 +4,7 @@
 **Classification:** GREEN presentation / navigation only  
 **Protected tag:** `preserve/pre-account-mvp-20261207` → `80792e6dda6e3c02f98dadc1339d52be1169aba3`  
 **Branch:** `feat/w5-account-tab-mvp-20261207`  
+**Final Account SHA:** `671c15db2d25bb2c7f38c59831e77d88064f6f96`  
 **Repository:** `TrueScanOnline/TruScore`
 
 ## Gate 1 — Lock
