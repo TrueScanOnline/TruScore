@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, BackHandler } from 'react-native';
 import { useNavigation, CommonActions } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -36,6 +36,15 @@ export default function OnboardingScreen() {
   const emerald = resultEmeraldTone(!!darkMode);
   const page = resultPresentation.canvas[darkMode ? 'dark' : 'light'];
   const [phase, setPhase] = useState<'welcome' | 'legal'>('welcome');
+
+  useEffect(() => {
+    if (phase !== 'legal') return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setPhase('welcome');
+      return true;
+    });
+    return () => sub.remove();
+  }, [phase]);
 
   const enterApp = () => {
     navigation.dispatch(

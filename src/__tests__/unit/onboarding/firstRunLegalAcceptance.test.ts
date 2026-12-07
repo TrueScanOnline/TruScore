@@ -97,6 +97,13 @@ describe('Legal acknowledgement step contract', () => {
     expect(step).toContain('testID="onboarding-legal-data-limitations-checkbox"');
   });
 
+  it('Android back on the legal step returns to the welcome instead of leaving the app', () => {
+    const onboarding = read('app/onboarding.tsx');
+    expect(onboarding).toMatch(
+      /if \(phase !== 'legal'\) return undefined;\s*const sub = BackHandler\.addEventListener\('hardwareBackPress', \(\) => \{\s*setPhase\('welcome'\);\s*return true;/
+    );
+  });
+
   it('reports a failed save honestly and stays on the step', () => {
     expect(step).toContain("t('onboarding.legalStepSaveFailed')");
     expect(step).toContain('accessibilityRole="alert"');
