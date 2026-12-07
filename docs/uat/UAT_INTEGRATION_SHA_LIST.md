@@ -57,6 +57,15 @@ Record: `docs/uat/account/ACCOUNT_MVP_LOCK_AND_ACCEPTANCE_20261207.md`. Not merg
 | ACCOUNT-UX-02 shared Account components | `e86dd8d6a19745ed9294dcda09eb470506f149ec` | yes |
 | ACCOUNT-UX-02 Home, Preferences, Help, About refinement | `8d123c5fdddd2be33636839907de51a3ea6e0b4a` | yes |
 
+## Search 2.0 from 7 December 2026: `feat/w5-search2-mvp-20261207`
+
+Record: `docs/uat/search2/SEARCH2_MASTER_IMPLEMENTATION_AND_ACCEPTANCE_20261207.md`. Branched from `0d6096a45023acfa81cb67c3443730aebcb39841` (tag `preserve/pre-search2-mvp-20261207`). Not merged into the Account branch, the baseline or the integration branch; awaiting founder review. No native build and no backend deployment.
+
+| Change | SHA | On `feat/w5-search2-mvp-20261207` |
+| --- | --- | --- |
+| Search 2.0 engine, filters and consumer UI | `3db6a3d6f60946c31d5b0bdbf391137e22e1bad9` | yes |
+| Search home scroll reset after list changes | `21f56d9603420960b651675ccaf217e5ec9ba523` | yes |
+
 ## Founder feature restoration from 3 December 2026: `fix/w5-restore-founder-features-20261203`
 
 Branched from `7b8a39f00cc0a93712c24c536fce4196830ded7c` (unified live development baseline). Tag `w5-restore-founder-features-20261203`. Not merged into the baseline or the integration branch; awaiting external review. No native build was made from this branch.
