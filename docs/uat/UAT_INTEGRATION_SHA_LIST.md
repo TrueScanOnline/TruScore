@@ -75,6 +75,18 @@ Record: `docs/uat/history2/HISTORY2_MASTER_IMPLEMENTATION_AND_ACCEPTANCE_2026120
 | --- | --- | --- |
 | History 2.0 screen, row, view logic, store removal and serialised writes, tests | `feafd7afac4eb2168ab198e4ec19e45edb82032c` | yes |
 
+## First-run experience, contribution UX and unknown-product recovery from 7 December 2026: `feat/w5-first-run-experience-20261207`
+
+Record: `docs/uat/first-run/FIRST_RUN_CONTRIBUTION_UNKNOWN_MASTER_ACCEPTANCE_20261207.md`. Branched from tag `approved/history2-mvp-20261207` (`4e5f6601389cc247545fb159cbf00f417d9a77e7`). **Not merged into the UAT integration branch** or any other branch; awaiting founder review. No native build and no backend deployment. `EXPO_PUBLIC_MVP_GUIDED_CONTRIBUTION` stays off in store builds.
+
+| Change | SHA | On `feat/w5-first-run-experience-20261207` |
+| --- | --- | --- |
+| Welcome, then mandatory legal acceptance, then the app; interactive tour and replay | `5b33e1f5f26c2f19216d908cd50e7be89c41a010` | yes |
+| Result: four distinct no-product states; unknown-product manual button retired | `45aef1a3465e879ed00d0af63f57600670766846` | yes |
+| Contribution: Provide information, Review, Submit presentation | `e2c84ae086be6a63f3f5b557aa7dcce5e9ede11d` | yes |
+| Tour: settle-then-measure, unclipped card, Enter Manually copy, "Guided tour" section | `6f0c2f12d3fb13b09077ef39f308beff2ec9c070` | yes |
+| Onboarding: Android back on the legal step returns to the welcome | `6087e9218b37679ba7cfd9ec7991ffa732614f77` | yes |
+
 ## Founder feature restoration from 3 December 2026: `fix/w5-restore-founder-features-20261203`
 
 Branched from `7b8a39f00cc0a93712c24c536fce4196830ded7c` (unified live development baseline). Tag `w5-restore-founder-features-20261203`. Not merged into the baseline or the integration branch; awaiting external review. No native build was made from this branch.
