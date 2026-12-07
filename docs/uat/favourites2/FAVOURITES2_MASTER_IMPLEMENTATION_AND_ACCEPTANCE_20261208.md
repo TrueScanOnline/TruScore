@@ -60,7 +60,7 @@ Favs 2.0 Pixel evidence: `docs/uat/favourites2/evidence/fv-01` … `fv-08`.
 | SHA | Summary |
 | --- | --- |
 | `62a66b83d947d41d7a7497657f764ece6de22700` | Floating modals, advanced publication-safe sorting and score cards |
-| _(docs commit)_ | Acceptance record, Pixel 5 evidence and SHA list |
+| _20d1d9ff2bfad0e38f00a1533ba5637ab18342c3_ | Acceptance record, Pixel 5 evidence and SHA list |
 
 ### Changed files (2.1)
 

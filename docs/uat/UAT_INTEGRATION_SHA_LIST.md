@@ -86,7 +86,7 @@ Record: `docs/uat/favourites2/FAVOURITES2_MASTER_IMPLEMENTATION_AND_ACCEPTANCE_2
 | Favourites 2.0 acceptance record, Pixel 5 evidence and SHA list | `13ba138f34df141eda4d3ee5d59dd4788c95c74b` | yes |
 | Docs: fill Favourites 2.0 closure SHAs | `d57a60b48c4bbaa55ca33b386b84fdf0780efb42` | yes |
 | Favourites 2.1 floating modals, advanced sort, publication-safe cards | `62a66b83d947d41d7a7497657f764ece6de22700` | yes |
-| Favourites 2.1 acceptance record, Pixel 5 evidence and SHA list | _(fill after docs commit)_ | yes |
+| Favourites 2.1 acceptance record, Pixel 5 evidence and SHA list | _20d1d9ff2bfad0e38f00a1533ba5637ab18342c3_ | yes |
 
 ## First-run experience, contribution UX and unknown-product recovery from 7 December 2026: `feat/w5-first-run-experience-20261207`
 
