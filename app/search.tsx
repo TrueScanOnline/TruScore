@@ -290,6 +290,7 @@ export default function SearchScreen() {
 
   const renderHome = () => (
     <ScrollView
+      key={`home-${recentItems.length}-${favouriteItems.length}`}
       contentContainerStyle={styles.listContent}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
