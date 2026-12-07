@@ -77,7 +77,7 @@ Record: `docs/uat/history2/HISTORY2_MASTER_IMPLEMENTATION_AND_ACCEPTANCE_2026120
 
 ## Favourites 2.0 / 2.1 from 8 December 2026: `feat/w5-favourites2-mvp-20261208`
 
-Record: `docs/uat/favourites2/FAVOURITES2_MASTER_IMPLEMENTATION_AND_ACCEPTANCE_20261208.md`. Branched from tag `approved/first-run-experience-mvp-20261208` (`ccd60bd4dee8aff3d27c801478c315ad5b7295af`). Pre-2.1 preserve tag: `preserve/favourites2-pre-visual-sort-20261208` → `d57a60b48c4bbaa55ca33b386b84fdf0780efb42`. **Not merged into the UAT integration branch** or any other branch; awaiting founder review. No Favs 2.1 approval tag yet. No native build and no backend deployment.
+Record: `docs/uat/favourites2/FAVOURITES2_MASTER_IMPLEMENTATION_AND_ACCEPTANCE_20261208.md`. Branched from tag `approved/first-run-experience-mvp-20261208` (`ccd60bd4dee8aff3d27c801478c315ad5b7295af`). Pre-2.1 preserve tag: `preserve/favourites2-pre-visual-sort-20261208` → `d57a60b48c4bbaa55ca33b386b84fdf0780efb42`. **Approved** via `approved/favourites2-1-mvp-20261208` → `93823364eab79f86e41baab86008f91d3e3275f0`. **NOT MERGED** into the UAT integration branch or any other branch. No native build and no backend deployment. Previous recovery tags preserved.
 
 | Change | SHA | On `feat/w5-favourites2-mvp-20261208` |
 | --- | --- | --- |
@@ -86,7 +86,9 @@ Record: `docs/uat/favourites2/FAVOURITES2_MASTER_IMPLEMENTATION_AND_ACCEPTANCE_2
 | Favourites 2.0 acceptance record, Pixel 5 evidence and SHA list | `13ba138f34df141eda4d3ee5d59dd4788c95c74b` | yes |
 | Docs: fill Favourites 2.0 closure SHAs | `d57a60b48c4bbaa55ca33b386b84fdf0780efb42` | yes |
 | Favourites 2.1 floating modals, advanced sort, publication-safe cards | `62a66b83d947d41d7a7497657f764ece6de22700` | yes |
-| Favourites 2.1 acceptance record, Pixel 5 evidence and SHA list | _20d1d9ff2bfad0e38f00a1533ba5637ab18342c3_ | yes |
+| Favourites 2.1 acceptance record, Pixel 5 evidence and SHA list | `20d1d9ff2bfad0e38f00a1533ba5637ab18342c3` | yes |
+| Docs: fill Favourites 2.1 closure SHAs | `bc1e002c3146e276f8c2429c784623ced9e8c062` | yes |
+| Favourites 2.1 settled overall-sort publication safety (approval lock) | `93823364eab79f86e41baab86008f91d3e3275f0` | yes |
 
 ## First-run experience, contribution UX and unknown-product recovery from 7 December 2026: `feat/w5-first-run-experience-20261207`
 

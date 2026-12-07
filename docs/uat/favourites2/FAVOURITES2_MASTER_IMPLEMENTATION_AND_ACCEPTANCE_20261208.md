@@ -1,9 +1,11 @@
 # Favourites 2.0 / 2.1 — implementation and acceptance
 
 Date: 8 December 2026  
-Branch: `feat/w5-favourites2-mvp-20261208` (pushed, **not merged**)  
+Branch: `feat/w5-favourites2-mvp-20261208` (pushed, **NOT MERGED**)  
 Approved first-run starting SHA: `ccd60bd4dee8aff3d27c801478c315ad5b7295af`  
-Approval tag: `approved/first-run-experience-mvp-20261208` (remote verified → that SHA)
+First-run approval tag: `approved/first-run-experience-mvp-20261208` (remote verified → that SHA)  
+**Favourites 2.1 approval tag:** `approved/favourites2-1-mvp-20261208` → `93823364eab79f86e41baab86008f91d3e3275f0` (remote verified)  
+Final approved Favs 2.1 SHA: `93823364eab79f86e41baab86008f91d3e3275f0`
 
 No backend deployment, no native build, no merge into UAT. Premium/paywall gates remain disabled (`MVP_RUNTIME.subscriptionAndPaywall = false`).
 
@@ -60,7 +62,11 @@ Favs 2.0 Pixel evidence: `docs/uat/favourites2/evidence/fv-01` … `fv-08`.
 | SHA | Summary |
 | --- | --- |
 | `62a66b83d947d41d7a7497657f764ece6de22700` | Floating modals, advanced publication-safe sorting and score cards |
-| _20d1d9ff2bfad0e38f00a1533ba5637ab18342c3_ | Acceptance record, Pixel 5 evidence and SHA list |
+| `20d1d9ff2bfad0e38f00a1533ba5637ab18342c3` | Acceptance record, Pixel 5 evidence and SHA list |
+| `bc1e002c3146e276f8c2429c784623ced9e8c062` | Fill Favourites 2.1 closure SHAs |
+| `93823364eab79f86e41baab86008f91d3e3275f0` | Require settled publication before overall sort score (**approval lock**) |
+
+Founder approval includes the settled-overall-sort publication-safety correction: `favouritesPublishedOverallSortValue()` returns null unless `_publication.settled === true`, then uses `listPublishedOverallScore()` unchanged.
 
 ### Changed files (2.1)
 
@@ -78,8 +84,8 @@ Favs 2.0 Pixel evidence: `docs/uat/favourites2/evidence/fv-01` … `fv-08`.
 ### Automated tests
 
 - `tsc --noEmit`: clean.
-- Focused favourites suites: **32 passed**.
-- Full Jest: **231** suites, **2531** tests; **2521 passed**, **10 failed** across the same **7** inherited suites. No new regressions.
+- Focused favourites suites: **34 passed** (after settled-overall-sort regression).
+- Full Jest (approval lock): **231** suites, **2533** tests; **2523 passed**, **10 failed** across the same **7** inherited suites. No new regressions.
 
 ### Pixel 5 device acceptance (2.1)
 
