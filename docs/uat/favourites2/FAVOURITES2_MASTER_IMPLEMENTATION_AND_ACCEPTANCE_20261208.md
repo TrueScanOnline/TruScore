@@ -42,9 +42,9 @@ Invariants protected: no unpublished score leakage; no EA/outbox/credentials cle
 
 | SHA | Summary |
 | --- | --- |
-| `37e2528` | Favourites 2.0 store, lists, shopping, notes and Favs UI |
-| `…` | Avoid Open pillar-name leak in accessibility label |
-| docs | Acceptance record, evidence, SHA list |
+| `37e2528b999fdf97cadf563b41c3d8099ac0bc6d` | Favourites 2.0 store, lists, shopping, notes and Favs UI |
+| `1a0b989b3ad988ca91dc361b1d63724ce39dfbb6` | Avoid Open pillar-name leak in accessibility label |
+| `13ba138f34df141eda4d3ee5d59dd4788c95c74b` | Acceptance record, Pixel 5 evidence and SHA list |
 
 ## Automated tests
 

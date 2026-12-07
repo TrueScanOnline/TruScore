@@ -83,6 +83,7 @@ Record: `docs/uat/favourites2/FAVOURITES2_MASTER_IMPLEMENTATION_AND_ACCEPTANCE_2
 | --- | --- | --- |
 | Favourites 2.0 store integrity, lists, shopping, notes and consumer UI | `37e2528b999fdf97cadf563b41c3d8099ac0bc6d` | yes |
 | Avoid Open pillar-name leak in Favs accessibility label | `1a0b989b3ad988ca91dc361b1d63724ce39dfbb6` | yes |
+| Favourites 2.0 acceptance record, Pixel 5 evidence and SHA list | `13ba138f34df141eda4d3ee5d59dd4788c95c74b` | yes |
 
 ## First-run experience, contribution UX and unknown-product recovery from 7 December 2026: `feat/w5-first-run-experience-20261207`
 
