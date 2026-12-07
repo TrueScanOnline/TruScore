@@ -75,6 +75,15 @@ Record: `docs/uat/history2/HISTORY2_MASTER_IMPLEMENTATION_AND_ACCEPTANCE_2026120
 | --- | --- | --- |
 | History 2.0 screen, row, view logic, store removal and serialised writes, tests | `feafd7afac4eb2168ab198e4ec19e45edb82032c` | yes |
 
+## Favourites 2.0 from 8 December 2026: `feat/w5-favourites2-mvp-20261208`
+
+Record: `docs/uat/favourites2/FAVOURITES2_MASTER_IMPLEMENTATION_AND_ACCEPTANCE_20261208.md`. Branched from tag `approved/first-run-experience-mvp-20261208` (`ccd60bd4dee8aff3d27c801478c315ad5b7295af`). **Not merged into the UAT integration branch** or any other branch; awaiting founder review. No native build and no backend deployment.
+
+| Change | SHA | On `feat/w5-favourites2-mvp-20261208` |
+| --- | --- | --- |
+| Favourites 2.0 store integrity, lists, shopping, notes and consumer UI | `37e2528b999fdf97cadf563b41c3d8099ac0bc6d` | yes |
+| Avoid Open pillar-name leak in Favs accessibility label | `1a0b989b3ad988ca91dc361b1d63724ce39dfbb6` | yes |
+
 ## First-run experience, contribution UX and unknown-product recovery from 7 December 2026: `feat/w5-first-run-experience-20261207`
 
 Record: `docs/uat/first-run/FIRST_RUN_CONTRIBUTION_UNKNOWN_MASTER_ACCEPTANCE_20261207.md`. Branched from tag `approved/history2-mvp-20261207` (`4e5f6601389cc247545fb159cbf00f417d9a77e7`). **Not merged into the UAT integration branch** or any other branch; awaiting founder review. No native build and no backend deployment. `EXPO_PUBLIC_MVP_GUIDED_CONTRIBUTION` stays off in store builds.
