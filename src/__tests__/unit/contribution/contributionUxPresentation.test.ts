@@ -77,7 +77,7 @@ describe('stage progress', () => {
   });
 
   it('only submits from Review; the entry stage moves to Review first', () => {
-    expect(modal).toContain("onPress={() => setPhase('review')}");
+    expect(modal).toContain("setPhase('review')");
     expect(modal).toMatch(/phase === 'review' \? \(\s*<TouchableOpacity\s*onPress=\{\(\) => void handleSubmit\(\)\}/);
     expect(modal).not.toContain('onPress={submit}');
   });
@@ -125,7 +125,8 @@ describe('outcome notices are distinct and never celebrate', () => {
 describe('entry safety', () => {
   it('prevents duplicate submits', () => {
     expect(modal).toContain('if (submittingRef.current || busy) return;');
-    expect(modal).toContain('disabled={busy || !session}');
+    expect(modal).toMatch(/disabled=\{\s*busy \|\|/);
+    expect(modal).toContain('unknownProductMode ? !unknownReadiness?.allMandatory : !session');
   });
 
   it('asks before discarding unsent entries on Close or Android back, and blocks close while submitting', () => {

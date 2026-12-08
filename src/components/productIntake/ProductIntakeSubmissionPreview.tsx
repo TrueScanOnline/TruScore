@@ -70,14 +70,15 @@ export default function ProductIntakeSubmissionPreview({
           <View style={[styles.badge, { backgroundColor: track, borderColor: tone.line }]}>
             <Ionicons name="shield-checkmark-outline" size={16} color={tone.action} />
             <Text style={[styles.badgeText, { color: tone.muted }]} maxFontSizeMultiplier={1.4}>
-              User-submitted · unverified
+              Unverified product · user-submitted
             </Text>
           </View>
           <Text style={[styles.title, { color: tone.ink }]} accessibilityRole="header" maxFontSizeMultiplier={1.5}>
-            Submission preview
+            {draft.productName.trim() || 'Submitted product'}
           </Text>
           <Text style={[styles.body, { color: tone.muted }]} maxFontSizeMultiplier={1.4}>
-            This is what you sent. It is not a scored Product Result and has not been published as verified catalogue data.
+            Submitted — awaiting verification. This is not a scored Product Result and has not been published as
+            verified catalogue data. No Rveel Score is shown for unverified candidates.
           </Text>
 
           {front?.localUri ? (

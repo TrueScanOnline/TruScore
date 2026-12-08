@@ -123,6 +123,29 @@ import {
   contributionNoticePresentation,
   contributionStageIndex,
 } from '../contributionUx/noticeTone';
+import {
+  UNKNOWN_PRODUCT_OPTIONAL_SECTIONS,
+  UNKNOWN_PRODUCT_MANDATORY_SECTIONS,
+  UNKNOWN_PRODUCT_SECTION_LABEL,
+  buildUnknownProductDraft,
+  unknownProductReadiness,
+  validateUnknownProductForm,
+  type UnknownProductSection,
+} from '../contribution/unknownProductMode';
+import { loadIntakeDraft, saveIntakeDraft } from '../productIntake/draftStore';
+import { submitProductIntake } from '../productIntake/intakeClient';
+import {
+  hasCelebratedProductIntake,
+  markProductIntakeCelebrated,
+  productIntakeSubmissionKey,
+} from '../productIntake/celebration';
+import {
+  PRODUCT_INTAKE_MAX_PHOTO_BYTES,
+  type ProductIntakeDraft,
+  type ProductIntakePhoto,
+  type ProductIntakeStatus,
+} from '../productIntake/types';
+import { createIdempotencyKey } from '../productIntake/validation';
 
 function mergeCurrentWordings(initial: string[] | undefined, current: string[]): string[] {
   const out: string[] = [];
@@ -289,6 +312,7 @@ export default function PacketContributionModal({
   onClose,
   onSharedEvidenceAdmitted,
   onSharedEvidenceFailed,
+  onUnknownProductCandidateReceived,
 }: {
   visible: boolean;
   barcode: string;
@@ -298,8 +322,9 @@ export default function PacketContributionModal({
   /**
    * FM-03: `packet_absence` opens the guided packet journey toward absence confirmation.
    * Opening alone never sets `packetAbsence` / admits evidence.
+   * `unknown_product`: dedicated mode for unknown-barcode candidate intake (NPF 3.0).
    */
-  entryIntent?: 'default' | 'packet_absence';
+  entryIntent?: 'default' | 'packet_absence' | 'unknown_product';
   initialIngredients?: string;
   initialNutrition?: NutritionSourcePrefill;
   initialOriginContext?: OriginContributionDraft[];
@@ -312,7 +337,14 @@ export default function PacketContributionModal({
   onClose: () => void;
   onSharedEvidenceAdmitted?: (snapshot: SharedEvidenceSnapshot | null, complete: boolean) => void | Promise<void>;
   onSharedEvidenceFailed?: () => void;
+  /** Fired only after a durable product-intake receipt (never on local draft alone). */
+  onUnknownProductCandidateReceived?: (args: {
+    draft: ProductIntakeDraft;
+    receiptId: string;
+    status: Extract<ProductIntakeStatus, 'received' | 'under_review'>;
+  }) => void | Promise<void>;
 }) {
+  const unknownProductMode = entryIntent === 'unknown_product';
   const { darkMode } = useTheme();
   const insets = useSafeAreaInsets();
   const [session, setSession] = useState<PacketContributionSession | null>(null);
@@ -334,6 +366,10 @@ export default function PacketContributionModal({
   const pendingTouchedRef = useRef(false);
   const [editingPendingId, setEditingPendingId] = useState<string | null>(null);
   const [permissionNotice, setPermissionNotice] = useState<string | null>(null);
+  const [productName, setProductName] = useState('');
+  const [productPhotos, setProductPhotos] = useState<ProductIntakePhoto[]>([]);
+  const [unknownSection, setUnknownSection] = useState<UnknownProductSection>('name');
+  const [intakeIdempotencyKey, setIntakeIdempotencyKey] = useState(() => createIdempotencyKey(barcode || 'unknown'));
   const packetInputRef = useRef<TextInput>(null);
   const [acceptedProposals, setAcceptedProposals] = useState<string[]>([]);
   const [editingOrigin, setEditingOrigin] = useState<number | null>(null);
@@ -398,15 +434,28 @@ export default function PacketContributionModal({
     // FM-03 packet_absence: start on capture so a supporting pack photo can be taken.
     // Opening alone must not select or admit absence.
     const preferCaptureForAbsence = entryIntentRef.current === 'packet_absence';
+    const unknownMode = entryIntentRef.current === 'unknown_product';
     setPhase(
-      preferCaptureForAbsence
-        ? 'capture'
-        : packetInformationContext(entryContext) || openOnFormRef.current
-          ? 'entry'
-          : 'capture'
+      unknownMode
+        ? 'entry'
+        : preferCaptureForAbsence
+          ? 'capture'
+          : packetInformationContext(entryContext) || openOnFormRef.current
+            ? 'entry'
+            : 'capture'
     );
-    setActiveContext(entryContext);
-    setIncludedContexts(packetInformationContext(entryContext) ? ['packetClaims', 'certifications'] : [entryContext]);
+    setActiveContext(unknownMode ? 'ingredients' : entryContext);
+    setIncludedContexts(
+      unknownMode
+        ? ['ingredients', 'nutrition', 'origins', 'packetClaims']
+        : packetInformationContext(entryContext)
+          ? ['packetClaims', 'certifications']
+          : [entryContext]
+    );
+    setUnknownSection('name');
+    setProductName('');
+    setProductPhotos([]);
+    setIntakeIdempotencyKey(createIdempotencyKey(barcode));
     setIngredientsText(initialIngredientsRef.current || '');
     const nutrition = initialNutritionRef.current;
     const mvpNutrition: NutritionSourcePrefill = {
@@ -453,6 +502,27 @@ export default function PacketContributionModal({
     setProposalSupport({});
     setPartialNotice(null);
     (async () => {
+      if (unknownMode) {
+        const existing = await loadIntakeDraft(barcode);
+        if (cancelled) return;
+        if (existing) {
+          setProductName(existing.productName || '');
+          setIngredientsText(existing.ingredientsText || initialIngredientsRef.current || '');
+          setProductPhotos(existing.photos || []);
+          if (existing.idempotencyKey) setIntakeIdempotencyKey(existing.idempotencyKey);
+          if (existing.receiptId && existing.receiptToken && existing.serverStatus) {
+            // Already received — leave form empty of duplicate submit; parent may show preview.
+            setPartialNotice('This barcode already has a submitted candidate on this device.');
+          }
+        }
+        // Unknown-product submit uses candidate intake only — still open a session so
+        // optional packet/origins EA controls that expect a session remain stable, but
+        // the unknown-product submit path never transmits EA units.
+        await activateDevicePrivateByteStore();
+        const opened = await openSessionForProduct({ barcode, variantKey });
+        if (!cancelled) setSession(opened);
+        return;
+      }
       await activateDevicePrivateByteStore();
       const opened = await openSessionForProduct({ barcode, variantKey });
       if (cancelled) return;
@@ -546,10 +616,155 @@ export default function PacketContributionModal({
   );
   const hidePacketPhotos = packetMvpHidesPhotoCapture(activeContext, entryIntent);
   const showReadPhotos = !hidePacketPhotos && producer.kind !== 'abstaining' && targeted.length > 0;
-  const primaryActionLabel =
-    packetInformationContext(activeContext) && surfaceMode === 'change'
+  const packetDraftLists = packetInformationContext(activeContext) || unknownProductMode
+    ? pendingContributionLists(pending)
+    : null;
+  const unknownSnapshotClaims = packetDraftLists
+    ? packetDraftLists.claims
+    : claims.map((row) => textField(row));
+  const unknownSnapshotCerts = packetDraftLists
+    ? packetDraftLists.certifications
+    : certs.map((row) => textField(row));
+  const unknownReadiness = unknownProductMode
+    ? unknownProductReadiness({
+        barcode,
+        productName,
+        ingredientsText: textField(ingredientsText),
+        nutrition: {
+          basis: basis || 'per_100g',
+          amounts: Object.fromEntries(
+            Object.entries(amounts).map(([key, value]) => [key, textField(value)])
+          ) as typeof amounts,
+          sodiumUnit,
+        },
+        origins: origins.map((row) => safeOrigin(row)),
+        claims: unknownSnapshotClaims,
+        certifications: unknownSnapshotCerts,
+        photos: productPhotos,
+        idempotencyKey: intakeIdempotencyKey,
+      })
+    : null;
+  const primaryActionLabel = unknownProductMode
+    ? 'Submit product information'
+    : packetInformationContext(activeContext) && surfaceMode === 'change'
       ? PACKET_CLAIMS_UPDATE_ACTION
       : JOURNEY[activeContext].submit;
+
+  const selectUnknownSection = (section: UnknownProductSection) => {
+    setUnknownSection(section);
+    if (section === 'nutrition') setActiveContext('nutrition');
+    else if (section === 'ingredients') setActiveContext('ingredients');
+    else if (section === 'origins') setActiveContext('origins');
+    else if (section === 'packetClaims') setActiveContext('packetClaims');
+    if (phase === 'capture') setPhase('entry');
+  };
+
+  const acceptUnknownProductPhoto = async (asset: ImagePicker.ImagePickerAsset) => {
+    const base64 = asset.base64;
+    if (!base64) return;
+    const mimeType =
+      asset.mimeType === 'image/png' || asset.mimeType === 'image/webp' ? asset.mimeType : 'image/jpeg';
+    const byteLength = Math.floor((base64.length * 3) / 4);
+    if (byteLength > PRODUCT_INTAKE_MAX_PHOTO_BYTES) {
+      Alert.alert('Photo too large', 'Choose a smaller image and try again.');
+      return;
+    }
+    const photo: ProductIntakePhoto = {
+      kind: 'front_of_pack',
+      localUri: asset.uri,
+      mimeType,
+      byteLength,
+      base64,
+    };
+    setProductPhotos([photo]);
+  };
+
+  const captureUnknownProductCamera = async () => {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      setPermissionNotice('Camera access is off. Allow camera access in Settings, or choose a gallery photo.');
+      return;
+    }
+    setPermissionNotice(null);
+    const shot = await ImagePicker.launchCameraAsync({ quality: 0.7, exif: false, base64: true });
+    if (shot.canceled || !shot.assets[0]?.base64) return;
+    await acceptUnknownProductPhoto(shot.assets[0]);
+  };
+
+  const captureUnknownProductGallery = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      setPermissionNotice('Photo library access is off. Allow photo access in Settings, or use the camera.');
+      return;
+    }
+    setPermissionNotice(null);
+    const picked = await ImagePicker.launchImageLibraryAsync({
+      quality: 0.7,
+      exif: false,
+      base64: true,
+      allowsMultipleSelection: false,
+    });
+    if (picked.canceled || !picked.assets[0]?.base64) return;
+    await acceptUnknownProductPhoto(picked.assets[0]);
+  };
+
+  const unknownFormSnapshot = () => ({
+    barcode,
+    productName,
+    ingredientsText: textField(ingredientsText),
+    nutrition: {
+      basis: (basis || 'per_100g') as NutritionBasis,
+      amounts: Object.fromEntries(
+        Object.entries(amounts).map(([key, value]) => [key, textField(value)])
+      ) as typeof amounts,
+      sodiumUnit,
+    },
+    origins: origins.map((row) => safeOrigin(row)),
+    claims: unknownSnapshotClaims,
+    certifications: unknownSnapshotCerts,
+    photos: productPhotos,
+    idempotencyKey: intakeIdempotencyKey,
+  });
+
+  const persistUnknownDraft = async () => {
+    const snapshot = unknownFormSnapshot();
+    const local = buildUnknownProductDraft(snapshot);
+    await saveIntakeDraft(local);
+    return validateUnknownProductForm(snapshot);
+  };
+
+  const submitUnknownProductCandidate = async () => {
+    const validated = await persistUnknownDraft();
+    if (!validated.ok) {
+      setPartialNotice(validated.reason);
+      setPhase('entry');
+      return;
+    }
+    const result = await submitProductIntake(validated.payload);
+    if (!result.ok) {
+      setPartialNotice(result.message);
+      setPhase('review');
+      return;
+    }
+    const draft = buildUnknownProductDraft(unknownFormSnapshot());
+    const received: ProductIntakeDraft = {
+      ...draft,
+      receiptId: result.receiptId,
+      receiptToken: result.receiptToken,
+      serverStatus: result.status,
+      updatedAt: Date.now(),
+    };
+    await saveIntakeDraft(received);
+    const key = productIntakeSubmissionKey({ barcode: result.barcode, receiptId: result.receiptId });
+    const already = await hasCelebratedProductIntake(key);
+    if (!already) await markProductIntakeCelebrated(key);
+    await onUnknownProductCandidateReceived?.({
+      draft: received,
+      receiptId: result.receiptId,
+      status: result.status,
+    });
+    onClose();
+  };
   const packetSuggestions = useMemo(() => searchDiscoveryCatalogue(packetQuery), [packetQuery]);
   const proposals = useMemo(() => {
     if (producer.kind === 'abstaining' || !session) return [];
@@ -872,6 +1087,22 @@ export default function PacketContributionModal({
   };
 
   const submit = async () => {
+    if (unknownProductMode) {
+      setBusy(true);
+      try {
+        await submitUnknownProductCandidate();
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : null;
+        setPartialNotice(
+          reason
+            ? `Submission could not be completed. Your entries were kept. (${reason})`
+            : 'Submission could not be completed. Your entries were kept.'
+        );
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (!session) {
       setPartialNotice('This form is still opening. Submit again in a moment.');
       return;
@@ -1257,6 +1488,11 @@ export default function PacketContributionModal({
   };
 
   const formDirty = () =>
+    (unknownProductMode &&
+      (productName.trim().length > 0 ||
+        productPhotos.length > 0 ||
+        textField(ingredientsText).length > 0 ||
+        Object.values(amounts).some((value) => textField(value).length > 0))) ||
     previews.length > 0 ||
     pendingTouchedRef.current ||
     packetQuery.trim().length > 0 ||
@@ -1336,21 +1572,74 @@ export default function PacketContributionModal({
         </View>
         <View
           style={[styles.categoryChip, { borderColor: action, backgroundColor: fieldBg }]}
-          accessibilityLabel={`${surfaceMode === 'change' ? 'Change' : 'Add'} ${categoryTitle}, barcode ${barcode}`}
+          accessibilityLabel={
+            unknownProductMode
+              ? `Add this product, barcode ${barcode}`
+              : `${surfaceMode === 'change' ? 'Change' : 'Add'} ${categoryTitle}, barcode ${barcode}`
+          }
           testID="contribution-category"
         >
           <View style={[styles.categoryIcon, { backgroundColor: emerald.chevronCircle }]}>
-            <Ionicons name={CONTRIBUTION_CATEGORY_ICON[activeContext]} size={22} color={action} />
+            <Ionicons
+              name={unknownProductMode ? 'add-circle-outline' : CONTRIBUTION_CATEGORY_ICON[activeContext]}
+              size={22}
+              color={action}
+            />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[styles.categoryTitle, { color: ink }]} maxFontSizeMultiplier={1.6}>
-              {categoryTitle}
+              {unknownProductMode ? 'Add this product' : categoryTitle}
             </Text>
             <Text style={{ color: muted, fontSize: 13, marginTop: 2 }} maxFontSizeMultiplier={1.6}>
-              {surfaceMode === 'change' ? 'Change' : 'Add'} · barcode {barcode}
+              {unknownProductMode ? 'Unknown product' : surfaceMode === 'change' ? 'Change' : 'Add'} · barcode{' '}
+              {barcode}
             </Text>
           </View>
         </View>
+        {unknownProductMode ? (
+          <View style={styles.unknownSectionNav} testID="unknown-product-section-nav">
+            <Text style={[styles.fieldHelp, { color: muted }]}>
+              Required: name, photo, nutrition, ingredients. Origins and packet claims are optional.
+            </Text>
+            <View style={styles.row}>
+              {[...UNKNOWN_PRODUCT_MANDATORY_SECTIONS, ...UNKNOWN_PRODUCT_OPTIONAL_SECTIONS].map((section) => {
+                const selected = unknownSection === section;
+                const mandatory = (UNKNOWN_PRODUCT_MANDATORY_SECTIONS as readonly string[]).includes(section);
+                const ready =
+                  section === 'name'
+                    ? unknownReadiness?.name
+                    : section === 'photo'
+                      ? unknownReadiness?.photo
+                      : section === 'nutrition'
+                        ? unknownReadiness?.nutrition
+                        : section === 'ingredients'
+                          ? unknownReadiness?.ingredients
+                          : true;
+                return (
+                  <TouchableOpacity
+                    key={section}
+                    onPress={() => selectUnknownSection(section)}
+                    style={[
+                      styles.unknownSectionChip,
+                      {
+                        borderColor: selected ? action : line,
+                        backgroundColor: selected ? emerald.chevronCircle : fieldBg,
+                      },
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    testID={`unknown-product-section-${section}`}
+                  >
+                    <Text style={{ color: ink, fontWeight: selected ? '700' : '500', fontSize: 13 }}>
+                      {UNKNOWN_PRODUCT_SECTION_LABEL[section]}
+                      {mandatory ? (ready ? ' ✓' : ' *') : ''}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
         <View
           style={styles.stepper}
           accessibilityRole="progressbar"
@@ -1379,7 +1668,7 @@ export default function PacketContributionModal({
             );
           })}
         </View>
-        {phase === 'capture' ? (
+        {phase === 'capture' && !unknownProductMode ? (
           <View style={phaseCard}>
             <Text style={[styles.body, { color: ink }]}>{journey.instruction}</Text>
             <View style={[styles.guidance, { borderColor: line }]} testID="contribution-capture-guidance">
@@ -1537,6 +1826,13 @@ export default function PacketContributionModal({
               : null}
             <TouchableOpacity
               onPress={() => {
+                if (unknownProductMode) {
+                  if (phase === 'review') {
+                    setPhase('entry');
+                    return;
+                  }
+                  return;
+                }
                 if (phase === 'review' && activeContext !== entryContext) {
                   setActiveContext(entryContext);
                   setPhase('entry');
@@ -1557,11 +1853,97 @@ export default function PacketContributionModal({
               </View>
             ) : (
               <Text style={[styles.fieldHelp, { color: muted }]} testID="contribution-field-help">
-                {fieldHelp}
+                {unknownProductMode && (unknownSection === 'name' || unknownSection === 'photo')
+                  ? unknownSection === 'name'
+                    ? 'Enter the product name exactly as it appears on the pack.'
+                    : 'Take or choose a clear photo that identifies the product.'
+                  : fieldHelp}
               </Text>
             )}
-            {activeContext === 'ingredients' ? (
-              <View style={{ gap: 6 }}>
+            {unknownProductMode && phase === 'review' ? (
+              <View style={{ gap: 10 }} testID="unknown-product-review-summary">
+                <Text style={[styles.fieldLabel, { color: ink }]}>Product name</Text>
+                <Text style={{ color: ink }}>{productName.trim() || '—'}</Text>
+                <Text style={[styles.fieldLabel, { color: ink }]}>Barcode</Text>
+                <Text style={{ color: ink }}>{barcode}</Text>
+                {productPhotos[0]?.localUri ? (
+                  <Image
+                    source={{ uri: productPhotos[0].localUri }}
+                    style={styles.thumb}
+                    accessibilityLabel="Product photo"
+                  />
+                ) : null}
+                <Text style={[styles.fieldLabel, { color: ink }]}>Ingredients</Text>
+                <Text style={{ color: ink }}>{textField(ingredientsText) || '—'}</Text>
+                <Text style={[styles.fieldLabel, { color: ink }]}>Nutrition</Text>
+                <Text style={{ color: ink }}>
+                  {Object.entries(amounts)
+                    .filter(([, value]) => textField(value))
+                    .map(([key, value]) => `${key}: ${value}`)
+                    .join(', ') || '—'}
+                </Text>
+                <Text style={{ color: muted }}>
+                  Origins:{' '}
+                  {origins
+                    .filter((row) => row.claimType && row.place.trim())
+                    .map((row) => `${ORIGIN_LABELS[row.claimType!]} ${row.place.trim()}`)
+                    .join('; ') || 'not provided (optional)'}
+                </Text>
+                <Text style={{ color: muted }}>
+                  Packet claims:{' '}
+                  {unknownSnapshotClaims.concat(unknownSnapshotCerts).filter(Boolean).join('; ') ||
+                    'not provided (optional)'}
+                </Text>
+              </View>
+            ) : null}
+            {unknownProductMode && phase !== 'review' && unknownSection === 'name' ? (
+              <View style={{ gap: 6 }} testID="unknown-product-name">
+                <Text style={[styles.fieldLabel, { color: ink }]}>Product name</Text>
+                <TextInput
+                  value={productName}
+                  onChangeText={setProductName}
+                  placeholder="e.g. Organic Strawberry Jam"
+                  placeholderTextColor={muted}
+                  accessibilityLabel="Product name"
+                  style={[styles.input, { color: ink, borderColor: line, backgroundColor: fieldBg }]}
+                />
+                <Text style={{ color: muted, fontSize: 13 }}>Barcode {barcode} (from scan)</Text>
+              </View>
+            ) : null}
+            {unknownProductMode && phase !== 'review' && unknownSection === 'photo' ? (
+              <View style={{ gap: 10 }} testID="unknown-product-photo">
+                <View style={styles.row}>
+                  <TouchableOpacity
+                    onPress={() => void captureUnknownProductCamera()}
+                    style={filledButton}
+                    accessibilityRole="button"
+                    accessibilityLabel="Camera"
+                  >
+                    <Text style={styles.buttonText}>Camera</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => void captureUnknownProductGallery()}
+                    style={filledButton}
+                    accessibilityRole="button"
+                    accessibilityLabel="Gallery"
+                  >
+                    <Text style={styles.buttonText}>Gallery</Text>
+                  </TouchableOpacity>
+                </View>
+                {permissionNotice ? <Text style={{ color: ink }}>{permissionNotice}</Text> : null}
+                {productPhotos.map((photo) => (
+                  <View key={photo.localUri} style={styles.previewRow}>
+                    <Image source={{ uri: photo.localUri }} style={styles.thumb} accessibilityLabel="Product photo" />
+                    <TouchableOpacity onPress={() => setProductPhotos([])} accessibilityRole="button">
+                      <Text style={{ color: action }}>Remove</Text>
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            {(!unknownProductMode || (phase !== 'review' && unknownSection === 'ingredients')) &&
+            activeContext === 'ingredients' ? (
+              <View style={{ gap: 6 }} testID="unknown-product-ingredients">
                 <Text style={[styles.fieldLabel, { color: ink }]} nativeID="contribution-ingredients-label">
                   Ingredients list
                 </Text>
@@ -1582,8 +1964,9 @@ export default function PacketContributionModal({
                 </TouchableOpacity>
               </View>
             ) : null}
-            {activeContext === 'nutrition' ? (
-              <View style={styles.nutritionList}>
+            {(!unknownProductMode || (phase !== 'review' && unknownSection === 'nutrition')) &&
+            activeContext === 'nutrition' ? (
+              <View style={styles.nutritionList} testID="unknown-product-nutrition">
                 <Text style={styles.nutritionBasis}>{NUTRITION_CONTRIBUTION_BASES[0].label}</Text>
                 {NUTRITION_FIELDS.map((field) => {
                   const unit = field.attribute === 'sodium' ? sodiumUnit : field.acceptedUnits[0];
@@ -1642,7 +2025,8 @@ export default function PacketContributionModal({
                 })}
               </View>
             ) : null}
-            {activeContext === 'origins'
+            {(!unknownProductMode || (phase !== 'review' && unknownSection === 'origins')) &&
+            activeContext === 'origins'
               ? origins.map((row, index) => {
                   const country = governedOriginCountryNames(row.place)[0] || row.place.trim();
                   const currentProposition =
@@ -1971,7 +2355,9 @@ export default function PacketContributionModal({
                   );
                 })
               : null}
-            {activeContext === 'origins' && journey.another ? (
+            {(!unknownProductMode || unknownSection === 'origins') &&
+            activeContext === 'origins' &&
+            journey.another ? (
               <TouchableOpacity
                 onPress={() => {
                   setOrigins((rows) => [...rows, EMPTY_ORIGIN]);
@@ -1981,8 +2367,9 @@ export default function PacketContributionModal({
                 <Text style={{ color: action }}>{journey.another}</Text>
               </TouchableOpacity>
             ) : null}
-            {packetInformationContext(activeContext) ? (
-              <View>
+            {(!unknownProductMode || (phase !== 'review' && unknownSection === 'packetClaims')) &&
+            packetInformationContext(activeContext) ? (
+              <View testID="unknown-product-packet">
                 <Text style={[styles.body, { color: ink }]}>{PACKET_INPUT_INSTRUCTION}</Text>
                 {entryIntent === 'packet_absence' ? (
                   <View style={[styles.notice, { backgroundColor: emerald.chevronCircle, marginBottom: 8 }]}>
@@ -2203,11 +2590,24 @@ export default function PacketContributionModal({
             {phase === 'review' ? (
               <TouchableOpacity
                 onPress={() => void handleSubmit()}
-                disabled={busy || !session}
-                style={[filledButton, styles.primaryAction, { opacity: busy || !session ? 0.6 : 1 }]}
+                disabled={
+                  busy ||
+                  (unknownProductMode ? !unknownReadiness?.allMandatory : !session)
+                }
+                style={[
+                  filledButton,
+                  styles.primaryAction,
+                  {
+                    opacity:
+                      busy || (unknownProductMode ? !unknownReadiness?.allMandatory : !session) ? 0.6 : 1,
+                  },
+                ]}
                 accessibilityRole="button"
                 accessibilityLabel={primaryActionLabel}
-                accessibilityState={{ disabled: busy || !session, busy }}
+                accessibilityState={{
+                  disabled: busy || (unknownProductMode ? !unknownReadiness?.allMandatory : !session),
+                  busy,
+                }}
                 testID="contribution-submit"
               >
                 {busy ? <ActivityIndicator color="#fff" /> : null}
@@ -2215,8 +2615,24 @@ export default function PacketContributionModal({
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
-                onPress={() => setPhase('review')}
-                style={[filledButton, styles.primaryAction]}
+                onPress={() => {
+                  if (unknownProductMode && !unknownReadiness?.allMandatory) {
+                    const labels = (unknownReadiness?.missing || [])
+                      .map((key) => UNKNOWN_PRODUCT_SECTION_LABEL[key])
+                      .join(', ');
+                    setPartialNotice(`Complete required sections before review: ${labels}.`);
+                    return;
+                  }
+                  setPartialNotice(null);
+                  setPhase('review');
+                }}
+                style={[
+                  filledButton,
+                  styles.primaryAction,
+                  {
+                    opacity: unknownProductMode && !unknownReadiness?.allMandatory ? 0.6 : 1,
+                  },
+                ]}
                 accessibilityRole="button"
                 accessibilityLabel="Review before submitting"
                 testID="contribution-review"
@@ -2305,4 +2721,11 @@ const styles = StyleSheet.create({
   nutritionField: { gap: 6 },
   nutritionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   nutritionHeadingText: { fontSize: 16, lineHeight: 22, fontWeight: '700', flexShrink: 1 },
+  unknownSectionNav: { gap: 8 },
+  unknownSectionChip: {
+    borderWidth: 1.5,
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
 });

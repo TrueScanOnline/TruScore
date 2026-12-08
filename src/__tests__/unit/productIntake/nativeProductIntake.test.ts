@@ -126,7 +126,7 @@ describe('product intake celebration semantics', () => {
     expect(intake.body).toBe(PRODUCT_INTAKE_RECEIVED_COPY.body);
     expect(intake.status).toBe(PRODUCT_INTAKE_RECEIVED_COPY.status);
     expect(intake.title).not.toBe(admitted.title);
-    expect(intake.status).toMatch(/not yet published/i);
+    expect(intake.status).toMatch(/awaiting verification/i);
   });
 
   it('celebrates a receipt key only once', async () => {
@@ -161,10 +161,10 @@ describe('native product intake wiring and separation', () => {
     expect(modal).toContain('product-intake-barcode');
     expect(modal).toContain('brandUnknown');
     expect(modal).toContain('product_intake_received');
-    expect(preview).toContain('User-submitted');
+    expect(preview).toMatch(/[Uu]nverified product|user-submitted/i);
     expect(preview).toContain('product-intake-check-again');
     expect(preview).toContain('not a scored Product Result');
-    expect(preview).toContain('unverified');
+    expect(preview).toContain('awaiting verification');
     expect(modal).not.toMatch(/ManualProductEntryModal|saveManualProduct|\/api\/manual-products/);
   });
 

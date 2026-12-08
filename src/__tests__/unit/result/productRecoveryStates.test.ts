@@ -196,11 +196,13 @@ describe('product recovery contribution contact', () => {
 
   it('Result recovery opens PacketContributionModal, not the native-intake card', () => {
     expect(result).toContain('onAddThisProduct');
-    expect(result).toContain("openContribution('ingredients', 'add', true)");
-    expect(result).toContain('Existing USER CONTRIBUTION modal — not NativeProductIntakeModal');
+    expect(result).toContain("openContribution('ingredients', 'add', true, 'unknown_product')");
+    expect(result).toContain('Existing USER CONTRIBUTION modal in unknown-product mode — not NativeProductIntakeModal');
     const recoveryReturn = result.slice(result.indexOf('if (recoveryKind || !product)'));
     const recoveryBlock = recoveryReturn.slice(0, recoveryReturn.indexOf('const originsCard'));
     expect(recoveryBlock).toContain('PacketContributionModal');
+    expect(recoveryBlock).toContain('onUnknownProductCandidateReceived');
+    expect(recoveryBlock).toContain('ProductIntakeSubmissionPreview');
     expect(recoveryBlock).not.toContain('<NativeProductIntakeModal');
   });
 });

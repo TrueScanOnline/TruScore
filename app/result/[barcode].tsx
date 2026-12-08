@@ -161,6 +161,12 @@ import {
 import ProductRecoveryState from '../../src/components/productRecovery/ProductRecoveryState';
 import { classifyProductRecovery, type ProductRecoveryAction } from '../../src/components/productRecovery/productRecoveryCopy';
 import PacketContributionModal from '../../src/components/PacketContributionModal';
+import ProductIntakeSubmissionPreview from '../../src/components/productIntake/ProductIntakeSubmissionPreview';
+import {
+  productIntakeSubmissionKey,
+  type ProductIntakeDraft,
+  type ProductIntakeStatus,
+} from '../../src/productIntake';
 import {
   displayCertificationName,
   ordinaryLinesBesideRecognisedCertifications,
@@ -688,9 +694,15 @@ function ResultScreenContent() {
   const [contributionJourney, setContributionJourney] = useState<'add' | 'change'>('add');
   const [contributionFormFirst, setContributionFormFirst] = useState(false);
   /** Guided contribution entry intent (photo absence path retained for post-MVP; FM-03R does not use it). */
-  const [contributionEntryIntent, setContributionEntryIntent] = useState<'default' | 'packet_absence'>(
-    'default'
-  );
+  const [contributionEntryIntent, setContributionEntryIntent] = useState<
+    'default' | 'packet_absence' | 'unknown_product'
+  >('default');
+  /** Unverified candidate preview after durable product-intake receipt — never a scored Result. */
+  const [unknownIntakePreview, setUnknownIntakePreview] = useState<{
+    draft: ProductIntakeDraft;
+    receiptId: string;
+    status: ProductIntakeStatus;
+  } | null>(null);
   /** FM-03R: photo-free Claims absence attestation UI state. */
   const [claimsAbsenceAttestationState, setClaimsAbsenceAttestationState] = useState<
     'idle' | 'submitting' | 'failed'
@@ -1744,7 +1756,7 @@ function ResultScreenContent() {
     entry: ContributionEntryContext,
     journey: 'add' | 'change',
     formFirst = false,
-    entryIntent: 'default' | 'packet_absence' = 'default'
+    entryIntent: 'default' | 'packet_absence' | 'unknown_product' = 'default'
   ) => {
     // MVP: do not open guided submit when the feature gate is off.
     if (!isGuidedContributionSubmitEnabled()) return;
@@ -2070,6 +2082,32 @@ function ResultScreenContent() {
 
   if (recoveryKind || !product) {
     const recoveryBarcode = typeof barcode === 'string' ? barcode : '';
+    if (unknownIntakePreview) {
+      return (
+        <>
+          <ProductIntakeSubmissionPreview
+            draft={unknownIntakePreview.draft}
+            status={unknownIntakePreview.status}
+            receiptId={unknownIntakePreview.receiptId}
+            darkMode={!!darkMode}
+            onScanAgain={() => {
+              setUnknownIntakePreview(null);
+              navigateToScanHome(navigation);
+            }}
+            onCheckAgain={() => {
+              setUnknownIntakePreview(null);
+              void loadProduct();
+            }}
+            checkAgainBusy={loading}
+          />
+          <ContributionCelebrationOverlay
+            visible={celebrationVisible}
+            variant={celebrationVariant}
+            onDismiss={dismissContributionCelebration}
+          />
+        </>
+      );
+    }
     return (
       <>
         <ProductRecoveryState
@@ -2082,8 +2120,8 @@ function ResultScreenContent() {
             void loadProduct();
           }}
           onAddThisProduct={() => {
-            // Existing USER CONTRIBUTION modal — not NativeProductIntakeModal.
-            openContribution('ingredients', 'add', true);
+            // Existing USER CONTRIBUTION modal in unknown-product mode — not NativeProductIntakeModal.
+            openContribution('ingredients', 'add', true, 'unknown_product');
           }}
           onAction={(action: ProductRecoveryAction) => {
             switch (action) {
@@ -2114,14 +2152,26 @@ function ResultScreenContent() {
           initialCertifications={[]}
           packetAbsenceAvailable
           openOnForm={
-            contributionEntryIntent === 'packet_absence' ? false : contributionFormFirst || contributionJourney === 'add'
+            contributionEntryIntent === 'packet_absence'
+              ? false
+              : contributionFormFirst || contributionJourney === 'add' || contributionEntryIntent === 'unknown_product'
           }
           onClose={() => {
             setPacketContributionVisible(false);
             setContributionEntryIntent('default');
           }}
+          onUnknownProductCandidateReceived={async ({ draft, receiptId, status }) => {
+            // Durable candidate receipt only — never fabricate a scored Result or cache as published.
+            setUnknownIntakePreview({ draft, receiptId, status });
+            presentContributionCelebration(
+              productIntakeSubmissionKey({ barcode: draft.barcode, receiptId }),
+              'product_intake_received'
+            );
+          }}
           onSharedEvidenceAdmitted={async (snapshot, complete) => {
             // Unknown / limited recovery: no canonical product to reassess. Do not fabricate one.
+            // Unknown-product mode submits via candidate intake and never reaches here for completion.
+            if (contributionEntryIntent === 'unknown_product') return;
             if (!snapshot || !complete) return;
             showContributionNotice(CONTRIBUTION_NOTICE_ADDED);
             const variant = celebrationVariantForAdmission({
@@ -2140,6 +2190,7 @@ function ResultScreenContent() {
             }
           }}
           onSharedEvidenceFailed={() => {
+            if (contributionEntryIntent === 'unknown_product') return;
             showContributionNotice(CONTRIBUTION_NOTICE_SAVED);
           }}
         />

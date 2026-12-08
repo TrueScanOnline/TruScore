@@ -91,6 +91,8 @@ Record: `docs/uat/native-product-intake/NATIVE_PRODUCT_INTAKE_MASTER_ACCEPTANCE_
 | Change | SHA | On `feat/w5-native-product-intake-20261208` |
 | --- | --- | --- |
 | Native product-intake client, segregated API, celebration, docs, Pixel evidence | `b341554af14b7343ac0ecf5cd2d807d62da751da` | yes |
+| Recovery CTA opens existing PacketContributionModal (ingredients open correction) | `88160ab9e303743d60d3df7d92d0075d6cc9af9f` | yes |
+| Unknown-product mode in PacketContributionModal + candidate-intake submit + unverified preview (AMBER) | _pending commit on this branch_ | yes (this branch; **NOT** on UAT integration) |
 
 ## Favourites 2.0 / 2.1 from 8 December 2026: `feat/w5-favourites2-mvp-20261208`
 

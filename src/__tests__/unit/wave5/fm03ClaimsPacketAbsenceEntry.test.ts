@@ -41,7 +41,7 @@ describe('FM-03R Claims packet-absence direct attestation entry', () => {
 
   it('retains guided packet_absence capture infrastructure without pillar invocation', () => {
     const modal = fs.readFileSync(path.join(REPO, 'src/components/PacketContributionModal.tsx'), 'utf8');
-    expect(modal).toContain("entryIntent?: 'default' | 'packet_absence'");
+    expect(modal).toContain("entryIntent?: 'default' | 'packet_absence' | 'unknown_product'");
     expect(modal).toContain("preferCaptureForAbsence = entryIntentRef.current === 'packet_absence'");
     expect(modal).toContain('Opening alone must not select or admit absence');
   });
