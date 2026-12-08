@@ -75,6 +75,15 @@ Record: `docs/uat/history2/HISTORY2_MASTER_IMPLEMENTATION_AND_ACCEPTANCE_2026120
 | --- | --- | --- |
 | History 2.0 screen, row, view logic, store removal and serialised writes, tests | `feafd7afac4eb2168ab198e4ec19e45edb82032c` | yes |
 
+## No Product Found 2.0 from 8 December 2026: `feat/w5-no-product-found2-20261208`
+
+Record: `docs/uat/no-product-found2/NO_PRODUCT_FOUND2_MASTER_ACCEPTANCE_20261208.md`. Branched from `preserve/pre-no-product-found2-20261208` (`a2ebb4ae5e1f5099f919246e3165153dcaf21901`) after Favs 2.1 approval. **NOT MERGED** into the UAT integration branch or any other branch. No native build and no backend deployment. Favs / Search / History / Account / first-run tags preserved.
+
+| Change | SHA | On `feat/w5-no-product-found2-20261208` |
+| --- | --- | --- |
+| No Product Found 2.0 recovery redesign + Result wiring | `beebb33923c0ea631dd84ccc0192739000de4b5c` | yes |
+| No Product Found 2.0 acceptance record and Pixel evidence | _(fill after docs commit)_ | yes |
+
 ## Favourites 2.0 / 2.1 from 8 December 2026: `feat/w5-favourites2-mvp-20261208`
 
 Record: `docs/uat/favourites2/FAVOURITES2_MASTER_IMPLEMENTATION_AND_ACCEPTANCE_20261208.md`. Branched from tag `approved/first-run-experience-mvp-20261208` (`ccd60bd4dee8aff3d27c801478c315ad5b7295af`). Pre-2.1 preserve tag: `preserve/favourites2-pre-visual-sort-20261208` → `d57a60b48c4bbaa55ca33b386b84fdf0780efb42`. **Approved** via `approved/favourites2-1-mvp-20261208` → `93823364eab79f86e41baab86008f91d3e3275f0`. **NOT MERGED** into the UAT integration branch or any other branch. No native build and no backend deployment. Previous recovery tags preserved.
