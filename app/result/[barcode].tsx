@@ -2084,14 +2084,12 @@ function ResultScreenContent() {
             case 'search':
               navigateToSearchHome(navigation);
               return;
-            case 'open_food_facts':
-              handleContribute();
-              return;
             case 'go_back':
               if (navigation.canGoBack()) navigation.goBack();
               else navigateToScanHome(navigation);
               return;
             default:
+              // scan_again / scan_another → Scan tab. No external catalogue contribution from recovery.
               navigateToScanHome(navigation);
           }
         }}
