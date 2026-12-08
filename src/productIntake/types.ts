@@ -95,6 +95,16 @@ export type ProductIntakeSubmitFailure = {
 
 export type ProductIntakeSubmitResult = ProductIntakeSubmitSuccess | ProductIntakeSubmitFailure;
 
+export type ProductIntakeHandoffStatusView = {
+  eaStatus: string;
+  offFieldsStatus: string;
+  offImageStatus: string;
+  eaDetail?: string | null;
+  offFieldsDetail?: string | null;
+  offImageDetail?: string | null;
+  updatedAt?: string;
+};
+
 export type ProductIntakeStatusResponse = {
   ok: true;
   receiptId: string;
@@ -113,6 +123,7 @@ export type ProductIntakeStatusResponse = {
   /** Token-gated only — never a public CDN URL. Present when includePhoto requested. */
   frontPhotoBase64?: string | null;
   frontPhotoMimeType?: 'image/jpeg' | 'image/png' | 'image/webp' | null;
+  handoff?: ProductIntakeHandoffStatusView | null;
   receivedAt: string | null;
 };
 

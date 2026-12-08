@@ -17,6 +17,7 @@ export type CandidateRestoreResult =
       receiptId: string;
       status: ProductIntakeStatus;
       source: 'uat_receipt' | 'local_draft_offline';
+      handoff?: import('./types').ProductIntakeHandoffStatusView | null;
     }
   | {
       ok: false;
@@ -169,7 +170,14 @@ export async function restoreSubmittedCandidatePreview(
       frontPhotoMime: mime,
     });
     await saveIntakeDraft(draft);
-    return { ok: true, draft, receiptId: remote.receiptId, status, source: 'uat_receipt' };
+    return {
+      ok: true,
+      draft,
+      receiptId: remote.receiptId,
+      status,
+      source: 'uat_receipt',
+      handoff: remote.handoff ?? null,
+    };
   }
 
   // GET failed — honest offline restore only when this device already holds the submitted draft.

@@ -205,7 +205,9 @@ describe('native product intake wiring and separation', () => {
     expect(pg).toContain('rveel_product_intake_candidates');
     expect(pg).toMatch(/Never writes evidence_responses/);
     expect(api).toMatch(/Never writes evidence_responses/);
-    expect(api).not.toMatch(/new EvidenceAuthority|from ['"].*evidenceAuthority/);
+    // Insert path stays segregated; EA is only reached via the post-receipt handoff module.
+    expect(api).not.toMatch(/new EvidenceAuthority/);
+    expect(api).toContain('runProductIntakeHandoff');
   });
 
   it('allows full confetti for product_intake_received without reusing admitted_visible copy', () => {

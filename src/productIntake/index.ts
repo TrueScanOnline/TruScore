@@ -16,6 +16,11 @@ export {
 export { restoreSubmittedCandidatePreview } from './candidateRestore';
 export type { CandidateRestoreResult } from './candidateRestore';
 export {
+  parseIntakeNutritionText,
+  parseIntakeOriginsText,
+  isSyntheticIntakeBarcode,
+} from './handoffParse';
+export {
   hasIdentityEvidence,
   validateIntakeDraftForSubmit,
   validateUnknownProductIntakeDraft,

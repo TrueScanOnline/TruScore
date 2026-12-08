@@ -703,6 +703,7 @@ function ResultScreenContent() {
     draft: ProductIntakeDraft;
     receiptId: string;
     status: ProductIntakeStatus;
+    handoff?: import('../../src/productIntake/types').ProductIntakeHandoffStatusView | null;
   } | null>(null);
   /** Honest restore failure when a local receipt credential exists but UAT/local restore failed. */
   const [unknownIntakeRestoreError, setUnknownIntakeRestoreError] = useState<string | null>(null);
@@ -1665,6 +1666,7 @@ function ResultScreenContent() {
                 draft: restored.draft,
                 receiptId: restored.receiptId,
                 status: restored.status,
+                handoff: restored.handoff ?? null,
               });
               setUnknownIntakeRestoreError(null);
             } else if (restored.reason === 'no_credential' || restored.reason === 'barcode_mismatch') {
@@ -2135,6 +2137,7 @@ function ResultScreenContent() {
             draft={unknownIntakePreview.draft}
             status={unknownIntakePreview.status}
             receiptId={unknownIntakePreview.receiptId}
+            handoff={unknownIntakePreview.handoff}
             darkMode={!!darkMode}
             onScanAgain={() => {
               setUnknownIntakePreview(null);
@@ -2144,6 +2147,7 @@ function ResultScreenContent() {
             onCheckAgain={() => {
               setUnknownIntakePreview(null);
               setUnknownIntakeRestoreError(null);
+              // Re-run authoritative retrieval first; candidate restore runs again on miss.
               void loadProduct();
             }}
             checkAgainBusy={loading || unknownIntakeRestoring}

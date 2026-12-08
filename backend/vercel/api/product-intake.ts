@@ -1,16 +1,21 @@
 /**
  * POST/GET /api/product-intake
  *
- * Segregated native product-intake (candidate records only).
+ * Segregated native product-intake (candidate records only on insert).
+ * Never writes evidence_responses, canonical products, or EA tables from the insert path.
+ * After durable receipt, a founder-authorised handoff module may invoke existing EA/OFF
+ * contracts asynchronously (UAT-gated) without changing admission rules.
  * Default OFF via RVEEL_NATIVE_PRODUCT_INTAKE_ENABLED !== '1'.
- * Never writes evidence_responses, canonical products, or EA tables.
- * Never exposes uploaded photos as public URLs.
+ * Never exposes uploaded photos as public URLs or public barcode→candidate lookup.
  *
  * Mandatory on POST: productName, front_of_pack photo, nutritionText, ingredientsText.
  * Optional: originsText, claimsText, certificationsText.
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { continueAfterResponse } from '../lib/continueAfterResponse';
+import { handoffPublicView, runProductIntakeHandoff } from '../lib/productIntakeHandoff';
+import { ensureProductIntakeHandoffSchema, getIntakeHandoff } from '../lib/productIntakeHandoffPg';
 import {
   checkIntakeRateLimit,
   ensureProductIntakeSchema,
@@ -18,6 +23,7 @@ import {
   getIntakeByReceipt,
   insertIntakeCandidate,
   newReceiptPair,
+  type IntakeRecord,
 } from '../lib/productIntakePg';
 import {
   PRODUCT_INTAKE_BARCODE_RE,
@@ -46,6 +52,21 @@ function clientKey(req: VercelRequest): string {
   const realIp = req.headers['x-real-ip'];
   if (typeof realIp === 'string' && realIp.trim()) return realIp.trim();
   return 'unknown';
+}
+
+function scheduleHandoff(poolFactory: () => Promise<import('pg').Pool>, record: IntakeRecord): void {
+  continueAfterResponse(
+    (async () => {
+      const pool = await poolFactory();
+      try {
+        await runProductIntakeHandoff(pool, record);
+      } finally {
+        await pool.end().catch(() => undefined);
+      }
+    })().catch((error) => {
+      console.error('[product-intake-handoff]', error instanceof Error ? error.message : error);
+    })
+  );
 }
 
 async function getPool() {
@@ -87,9 +108,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const pool = await getPool();
       try {
         await ensureProductIntakeSchema(pool);
+        await ensureProductIntakeHandoffSchema(pool);
         const record = await getIntakeByReceipt(pool, receiptId, token);
         if (!record) {
           return res.status(404).json({ ok: false, reason: 'not_found', message: 'Receipt not found.' });
+        }
+        const retryHandoff =
+          req.query.retryHandoff === '1' ||
+          req.query.retryHandoff === 'true' ||
+          req.query.retryHandoff === 'yes';
+        if (retryHandoff) {
+          // Token-gated retry only — never exposes private candidates by barcode alone.
+          await runProductIntakeHandoff(pool, record);
         }
         const photoMeta = Array.isArray(record.photoMeta) ? record.photoMeta : [];
         const hasFrontPhoto = photoMeta.some(
@@ -121,6 +151,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                 : 'image/jpeg';
           }
         }
+        const handoff = handoffPublicView(await getIntakeHandoff(pool, record.receiptId));
         // Token-gated candidate restore fields only — never a public product URL or catalogue insert.
         return res.status(200).json({
           ok: true,
@@ -141,6 +172,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           photoMeta,
           frontPhotoBase64,
           frontPhotoMimeType,
+          handoff,
           receivedAt: record.receivedAt.toISOString(),
         });
       } finally {
@@ -212,6 +244,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           });
         }
         // Same key + same context: return original candidate. Never overwrite with a new payload.
+        // Retry incomplete downstream handoff without duplicating the candidate.
+        scheduleHandoff(getPool, existing);
         return res.status(200).json({
           ok: true,
           receiptId: existing.receiptId,
@@ -220,6 +254,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           status: existing.status,
           receivedAt: existing.receivedAt.toISOString(),
           idempotentReplay: true,
+          handoffScheduled: true,
         });
       }
 
@@ -249,6 +284,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         clientKey: requestClientKey,
       });
 
+      // Durable receipt first; EA/OFF handoff is independent follow-up work.
+      scheduleHandoff(getPool, record);
+
       return res.status(201).json({
         ok: true,
         receiptId: record.receiptId,
@@ -258,6 +296,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         receivedAt: record.receivedAt.toISOString(),
         durableFrontPhotoBytes: true,
         additionalPhotosMetadataOnly: photos.photos.nonFrontPhotoCount > 0,
+        handoffScheduled: true,
       });
     } finally {
       await pool.end().catch(() => undefined);

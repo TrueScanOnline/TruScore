@@ -16,7 +16,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { resultEmeraldCard, resultEmeraldTone, resultPresentation } from '../../theme/resultPresentation';
-import type { ProductIntakeDraft, ProductIntakeStatus } from '../../productIntake/types';
+import type {
+  ProductIntakeDraft,
+  ProductIntakeHandoffStatusView,
+  ProductIntakeStatus,
+} from '../../productIntake/types';
 import { PRODUCT_INTAKE_RECEIVED_COPY } from '../../productIntake/celebration';
 
 type Props = {
@@ -27,7 +31,18 @@ type Props = {
   onScanAgain: () => void;
   onCheckAgain: () => void;
   checkAgainBusy?: boolean;
+  handoff?: ProductIntakeHandoffStatusView | null;
 };
+
+function handoffSummary(handoff: ProductIntakeHandoffStatusView | null | undefined): string | null {
+  if (!handoff) return 'Shared OFF/Vercel processing queued after receipt.';
+  const parts = [
+    `Evidence Authority: ${handoff.eaStatus}`,
+    `OFF fields: ${handoff.offFieldsStatus}`,
+    `OFF photo: ${handoff.offImageStatus}`,
+  ];
+  return parts.join(' · ');
+}
 
 function statusLabel(status: ProductIntakeStatus): string {
   switch (status) {
@@ -56,6 +71,7 @@ export default function ProductIntakeSubmissionPreview({
   onScanAgain,
   onCheckAgain,
   checkAgainBusy = false,
+  handoff = null,
 }: Props) {
   const tone = resultEmeraldTone(darkMode);
   const page = resultPresentation.canvas[darkMode ? 'dark' : 'light'];
@@ -95,6 +111,9 @@ export default function ProductIntakeSubmissionPreview({
           <Row label="Barcode" value={draft.barcode} tone={tone} track={track} />
           <Row label="Receipt" value={receiptId} tone={tone} track={track} />
           <Row label="Status" value={statusLabel(status)} tone={tone} track={track} />
+          {handoffSummary(handoff) ? (
+            <Row label="Shared processing" value={handoffSummary(handoff) || ''} tone={tone} track={track} />
+          ) : null}
 
           {draft.ingredientsText ? <Row label="Ingredients" value={draft.ingredientsText} tone={tone} track={track} /> : null}
           {draft.nutritionText ? <Row label="Nutrition" value={draft.nutritionText} tone={tone} track={track} /> : null}
