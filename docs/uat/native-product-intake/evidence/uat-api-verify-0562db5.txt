@@ -1,0 +1,13 @@
+﻿idem_prefix=pi_uat_0562db5_d5f2d...
+barcode=2099000000001
+receiptId_present=True
+receiptToken_present=True
+receiptId_prefix=pir_657d
+1_missing_name={"ok":false,"reason":"validation","message":"Add the product name."}
+2_missing_photo={"ok":false,"reason":"validation","message":"Add a product-identifying front-of-pack photo."}
+3_missing_nutrition={"ok":false,"reason":"validation","message":"Add nutrition information."}
+4_missing_ingredients={"ok":false,"reason":"validation","message":"Add the ingredients list."}
+5_accept={"ok":true,"receiptId":"pir_657d1f48f83e976905cf8250","receiptToken":"[REDACTED]"","barcode":"2099000000001","status":"received","receivedAt":"2026-12-08T03:07:32.812Z","durableFrontPhotoBytes":true,"additionalPhotosMetadataOnly":true}
+6_replay={"ok":true,"receiptId":"pir_657d1f48f83e976905cf8250","receiptToken":"[REDACTED]"","barcode":"2099000000001","status":"received","receivedAt":"2026-12-08T03:07:32.812Z","idempotentReplay":true}
+7_valid_receipt=
+8_invalid_token=
