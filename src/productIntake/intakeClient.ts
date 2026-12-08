@@ -11,11 +11,31 @@ import type {
   ProductIntakeSubmitResult,
 } from './types';
 
+/** Local demo harness host — unreachable on physical devices; never treat as genuine UAT. */
+const LOCAL_INTAKE_HARNESS_RE = /^(https?:\/\/)?(10\.0\.2\.2|127\.0\.0\.1|localhost):8791\b/i;
+
+export function isLocalProductIntakeHarnessUrl(url: string): boolean {
+  return LOCAL_INTAKE_HARNESS_RE.test(url.trim());
+}
+
+function intakeBaseUrl(): { ok: true; base: string } | { ok: false; message: string } {
+  const base = getBackendUrl().replace(/\/$/, '');
+  if (isLocalProductIntakeHarnessUrl(base)) {
+    return {
+      ok: false,
+      message:
+        'Product intake is pointed at a local demonstration harness, not UAT. Set EXPO_PUBLIC_BACKEND_URL to https://truscoreapi-uat.vercel.app and reload Metro.',
+    };
+  }
+  return { ok: true, base };
+}
+
 export async function probeNativeProductIntakeAvailable(): Promise<boolean> {
   if (!isNativeProductIntakeEnabled()) return false;
+  const dest = intakeBaseUrl();
+  if (!dest.ok) return false;
   try {
-    const base = getBackendUrl().replace(/\/$/, '');
-    const res = await fetch(`${base}/api/product-intake`, { method: 'GET' });
+    const res = await fetch(`${dest.base}/api/product-intake`, { method: 'GET' });
     if (!res.ok) return false;
     const body = (await res.json()) as { enabled?: boolean };
     return body.enabled === true;
@@ -30,8 +50,21 @@ export async function submitProductIntake(
   if (!isNativeProductIntakeEnabled()) {
     return { ok: false, reason: 'not_enabled', message: 'Native product intake is not enabled.' };
   }
+  const dest = intakeBaseUrl();
+  if (!dest.ok) {
+    return { ok: false, reason: 'unavailable', message: dest.message };
+  }
   try {
-    const base = getBackendUrl().replace(/\/$/, '');
+    const base = dest.base;
+    if (__DEV__) {
+      console.info('[productIntake] POST', `${base}/api/product-intake`, {
+        barcode: payload.barcode,
+        idempotencyKeyPrefix: payload.idempotencyKey.slice(0, 24),
+        photoCount: payload.photos.length,
+        hasNutrition: Boolean(payload.nutritionText),
+        hasIngredients: Boolean(payload.ingredientsText),
+      });
+    }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 45000);
     const res = await fetch(`${base}/api/product-intake`, {
@@ -44,6 +77,9 @@ export async function submitProductIntake(
       signal: controller.signal,
     });
     clearTimeout(timer);
+    if (__DEV__) {
+      console.info('[productIntake] response', { status: res.status, ok: res.ok });
+    }
     const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (res.status === 503 || body.reason === 'not_enabled' || body.reason === 'unavailable') {
       return {

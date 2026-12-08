@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isNativeProductIntakeEnabled } from '../../../config/nativeProductIntakeGate';
+import { isLocalProductIntakeHarnessUrl, submitProductIntake } from '../../../productIntake/intakeClient';
 import {
   PRODUCT_INTAKE_RECEIVED_COPY,
   hasCelebratedProductIntake,
@@ -27,10 +28,13 @@ const read = (rel: string) => fs.readFileSync(path.join(REPO, rel), 'utf8');
 
 describe('native product intake gate', () => {
   const original = process.env.EXPO_PUBLIC_NATIVE_PRODUCT_INTAKE;
+  const originalBackend = process.env.EXPO_PUBLIC_BACKEND_URL;
 
   afterEach(() => {
     if (original === undefined) delete process.env.EXPO_PUBLIC_NATIVE_PRODUCT_INTAKE;
     else process.env.EXPO_PUBLIC_NATIVE_PRODUCT_INTAKE = original;
+    if (originalBackend === undefined) delete process.env.EXPO_PUBLIC_BACKEND_URL;
+    else process.env.EXPO_PUBLIC_BACKEND_URL = originalBackend;
   });
 
   it('defaults OFF unless EXPO_PUBLIC_NATIVE_PRODUCT_INTAKE=1', () => {
@@ -40,6 +44,31 @@ describe('native product intake gate', () => {
     expect(isNativeProductIntakeEnabled()).toBe(false);
     process.env.EXPO_PUBLIC_NATIVE_PRODUCT_INTAKE = '1';
     expect(isNativeProductIntakeEnabled()).toBe(true);
+  });
+
+  it('refuses the local demonstration harness as a UAT intake destination', async () => {
+    expect(isLocalProductIntakeHarnessUrl('http://10.0.2.2:8791')).toBe(true);
+    expect(isLocalProductIntakeHarnessUrl('https://truscoreapi-uat.vercel.app')).toBe(false);
+    process.env.EXPO_PUBLIC_NATIVE_PRODUCT_INTAKE = '1';
+    process.env.EXPO_PUBLIC_BACKEND_URL = 'http://10.0.2.2:8791';
+    const result = await submitProductIntake({
+      barcode: '9414125000103',
+      productName: 'Test',
+      brand: null,
+      brandUnknown: true,
+      ingredientsText: 'Sugar',
+      nutritionText: 'Basis: per_100g\nfat: 1 g',
+      originsText: null,
+      claimsText: null,
+      certificationsText: null,
+      photos: [{ kind: 'front_of_pack', mimeType: 'image/jpeg', base64: 'YQ==' }],
+      idempotencyKey: 'pi_test_harness_guard',
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.reason).toBe('unavailable');
+      expect(result.message).toMatch(/demonstration harness|UAT/i);
+    }
   });
 
   it('app.config.js defaults the public gate to 0', () => {
