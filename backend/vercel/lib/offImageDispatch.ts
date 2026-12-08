@@ -1,5 +1,6 @@
 import { liveOffNetworkWriteAllowed } from '../truescan-src/evidenceAuthority/authority';
 import { offImageDispatchDecision, offImageFieldAllowed } from '../truescan-src/evidenceAuthority/offImageDispatchGate';
+import { offLiveWriteGateFromEnv } from '../truescan-src/evidenceAuthority/offLiveWriteGate';
 import { summarizeOffWriteResponse } from '../truescan-src/evidenceAuthority/offWriteResponse';
 
 const OFF_IMAGE_UPLOAD = 'https://world.openfoodfacts.org/cgi/product_image_upload.pl';
@@ -42,6 +43,11 @@ export async function dispatchOffImage(input: {
   });
   if (decision !== 'ok') {
     return { ok: false, status: decision === 'disabled' ? 403 : 409, reason: `off_image_dispatch_${decision}` };
+  }
+  const barcodeGate = offLiveWriteGateFromEnv(barcode, env);
+  if (!barcodeGate.allowed) {
+    console.log('[off-image-dispatch-blocked]', JSON.stringify({ barcode, reason: barcodeGate.reason }));
+    return { ok: false, status: 403, reason: `off_image_dispatch_${barcodeGate.reason}` };
   }
   const bytes = Buffer.from(input.imageBase64, 'base64');
   const form = new FormData();

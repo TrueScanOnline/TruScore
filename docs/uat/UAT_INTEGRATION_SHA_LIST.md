@@ -93,7 +93,9 @@ Record: `docs/uat/native-product-intake/NATIVE_PRODUCT_INTAKE_MASTER_ACCEPTANCE_
 | Native product-intake client, segregated API, celebration, docs, Pixel evidence | `b341554af14b7343ac0ecf5cd2d807d62da751da` | yes |
 | Recovery CTA opens existing PacketContributionModal (ingredients open correction) | `88160ab9e303743d60d3df7d92d0075d6cc9af9f` | yes |
 | Unknown-product mode in PacketContributionModal + candidate-intake submit + unverified preview (AMBER) | `1482cb9ee90e9b3f8abbb5c4f39328adce78048b` | yes (this branch; **NOT** on UAT integration) |
-| Server product-intake: four mandatory fields + idempotent client binding (AMBER; UAT deploy pending) | `0562db5d184b8a0bf88978a0f41629972de4320b` | yes (this branch; **NOT** on UAT integration; **NOT deployed**) |
+| Server product-intake: four mandatory fields + idempotent client binding (AMBER; UAT deploy pending) | `0562db5d184b8a0bf88978a0f41629972de4320b` | yes (this branch; **NOT** on UAT integration) |
+| Authorised post-receipt EA + OFF handoff (RED; UAT only) | `31971d7` / `c8193cd` / `73092a4` / `718b71a` | yes (this branch; **NOT** on UAT integration) |
+| Fail-closed OFF live-write allowlist on every outbound transport | _(stamp after commit)_ | yes (this branch; **NOT** on UAT integration; production gate OFF) |
 
 ## Favourites 2.0 / 2.1 from 8 December 2026: `feat/w5-favourites2-mvp-20261208`
 

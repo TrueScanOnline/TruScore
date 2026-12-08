@@ -94,9 +94,13 @@ describe('handoff wiring contracts', () => {
     expect(handoff).toContain('runEaHandoff');
     expect(handoff).toContain('dispatchPendingOff');
     expect(handoff).toContain('dispatchOffImage');
-    expect(handoff).toContain('isSyntheticIntakeBarcode');
-    expect(handoff).toContain('RVEEL_PRODUCT_INTAKE_OFF_HANDOFF_EXECUTE');
+    expect(handoff).toContain('offLiveWriteGateFromEnv');
+    expect(handoff).toContain('RVEEL_PRODUCT_INTAKE_OFF_LIVE_BARCODES');
     expect(handoff).toContain('pending_founder_live_approval');
     expect(handoff).toContain('product-intake:');
+    const ea = read('backend/vercel/api/evidence-authority.ts');
+    expect(ea).toContain('offLiveWriteGateFromEnv');
+    const img = read('backend/vercel/lib/offImageDispatch.ts');
+    expect(img).toContain('offLiveWriteGateFromEnv');
   });
 });

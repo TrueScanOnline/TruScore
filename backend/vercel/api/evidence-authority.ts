@@ -90,13 +90,22 @@ async function authority(): Promise<EvidenceAuthority> {
         offExecute: execute,
         offTransport: async ({ target: offTarget, fields }) => {
           const accepted = officialOffWriteTarget(offTarget);
+          const barcode = typeof fields.code === 'string' ? fields.code : '';
+          // Fail closed: every EA-triggered OFF send must pass the explicit barcode allowlist.
+          const { offLiveWriteGateFromEnv } = await import('../truescan-src/evidenceAuthority/offLiveWriteGate');
+          const gate = offLiveWriteGateFromEnv(barcode, process.env);
           if (
             !execute ||
             !liveCredentials ||
             !accepted ||
             new URL(accepted).hostname !== OFF_LIVE_WRITE_HOSTNAME ||
-            !liveOffNetworkWriteAllowed()
+            !liveOffNetworkWriteAllowed() ||
+            !gate.allowed
           ) {
+            console.log(
+              '[off-live-write-blocked]',
+              JSON.stringify({ barcode: barcode || null, reason: gate.allowed ? 'transport_gate' : gate.reason })
+            );
             return { ok: false, status: 0 };
           }
           const form = new URLSearchParams(fields);

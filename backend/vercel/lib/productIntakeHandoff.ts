@@ -22,8 +22,8 @@ import {
   type IntakeHandoffRecord,
 } from './productIntakeHandoffPg';
 import type { IntakeRecord } from './productIntakePg';
+import { offLiveWriteGateFromEnv } from '../truescan-src/evidenceAuthority/offLiveWriteGate';
 import {
-  isSyntheticIntakeBarcode,
   parseIntakeNutritionText,
   parseIntakeOriginsText,
   splitIntakeLines,
@@ -51,13 +51,20 @@ function createAuthority(pool: Pool, opts?: { allowOffExecute?: boolean }): Evid
     offExecute: execute,
     offTransport: async ({ target: offTarget, fields }) => {
       const accepted = officialOffWriteTarget(offTarget);
+      const barcode = typeof fields.code === 'string' ? fields.code : '';
+      const gate = offLiveWriteGateFromEnv(barcode, process.env);
       if (
         !execute ||
         !liveCredentials ||
         !accepted ||
         new URL(accepted).hostname !== OFF_LIVE_WRITE_HOSTNAME ||
-        !liveOffNetworkWriteAllowed()
+        !liveOffNetworkWriteAllowed() ||
+        !gate.allowed
       ) {
+        console.log(
+          '[off-live-write-blocked]',
+          JSON.stringify({ barcode: barcode || null, reason: gate.allowed ? 'transport_gate' : gate.reason })
+        );
         return { ok: false, status: 0 };
       }
       const form = new URLSearchParams(fields);
@@ -77,41 +84,33 @@ function createAuthority(pool: Pool, opts?: { allowOffExecute?: boolean }): Evid
 }
 
 function allowLiveOffHandoff(barcode: string): { ok: true } | { ok: false; status: HandoffOpStatus; detail: string } {
-  if (isSyntheticIntakeBarcode(barcode)) {
+  const gate = offLiveWriteGateFromEnv(barcode, process.env);
+  if (gate.allowed) return { ok: true };
+  if (gate.reason === 'synthetic') {
     return {
       ok: false,
       status: 'skipped_synthetic',
       detail: 'Synthetic test barcode — live OFF write blocked.',
     };
   }
-  // Explicit founder gate for live OFF create from intake handoff (in addition to OFF_LIVE_WRITE_*).
-  const execute = process.env.RVEEL_PRODUCT_INTAKE_OFF_HANDOFF_EXECUTE === '1';
-  const allowlist = (process.env.RVEEL_PRODUCT_INTAKE_OFF_LIVE_BARCODES || '')
-    .split(',')
-    .map((row) => row.trim())
-    .filter(Boolean);
-  if (!execute && allowlist.length === 0) {
-    return {
-      ok: false,
-      status: 'pending_founder_live_approval',
-      detail:
-        'OFF handoff prepared; set RVEEL_PRODUCT_INTAKE_OFF_HANDOFF_EXECUTE=1 or allowlist barcode for live write.',
-    };
-  }
-  if (!execute && allowlist.length > 0 && !allowlist.includes(barcode)) {
+  if (gate.reason === 'not_allowlisted') {
     return {
       ok: false,
       status: 'pending_founder_live_approval',
       detail: `Barcode ${barcode} not on RVEEL_PRODUCT_INTAKE_OFF_LIVE_BARCODES allowlist.`,
     };
   }
-  if (process.env.RVEEL_EVIDENCE_AUTHORITY_ENV === 'production') {
-    return { ok: false, status: 'skipped_unconfigured', detail: 'Production authority disables OFF writes.' };
+  if (gate.reason === 'production' || gate.reason === 'execute_unset') {
+    return {
+      ok: false,
+      status: 'skipped_unconfigured',
+      detail:
+        gate.reason === 'production'
+          ? 'Production authority disables OFF writes.'
+          : 'OFF_LIVE_WRITE_EXECUTE is not enabled.',
+    };
   }
-  if (process.env.OFF_LIVE_WRITE_EXECUTE !== '1') {
-    return { ok: false, status: 'skipped_unconfigured', detail: 'OFF_LIVE_WRITE_EXECUTE is not enabled.' };
-  }
-  return { ok: true };
+  return { ok: false, status: 'skipped_unconfigured', detail: `OFF gate blocked: ${gate.reason}` };
 }
 
 async function submitOneFact(args: {
