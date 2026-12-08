@@ -2,6 +2,8 @@
 
 **Date:** 2026-12-08  
 **Continuation SHA (prior):** `73092a40172bcad6f1edeac5773d5e089fdf857f`  
+**Safeguard SHA:** `435114e06d9946248f70e3ce51d206d7ea021a9f`  
+**UAT deploy:** `dpl_BSUrJXViWV65hejKpYnxUUbGLLFN` → `https://truscoreapi-uat.vercel.app`  
 **Branch:** `feat/w5-native-product-intake-20261208` (unmerged)
 
 ## 1. OFF synthetic-write incident
@@ -40,6 +42,19 @@ So the gap was **EA-triggered snapshot dispatch**, not only the intake handoff p
 - **Unrestricted** `RVEEL_PRODUCT_INTAKE_OFF_HANDOFF_EXECUTE=1` bypass removed.
 
 Live UAT OFF writes now **fail closed** until a specific genuine barcode is allowlisted.
+
+### Post-deploy verification (2026-12-08)
+
+| Check | Result |
+| --- | --- |
+| Alias points at safeguard deploy | `truscoreapi-uat.vercel.app` → `dpl_BSUrJXViWV65hejKpYnxUUbGLLFN` |
+| Image dispatch `2099000000088` | **403** `off_image_dispatch_synthetic` |
+| Image dispatch `516095099046` / `9414125000103` | **403** `off_image_dispatch_not_allowlisted` |
+| Handoff OFF ops (empty allowlist) | `pending_founder_live_approval` with allowlist detail |
+| Production intake | still **404** on `truscoreapi.vercel.app` |
+| Further OFF contamination | no new synthetic products observed; `2099000000088` unchanged |
+
+`RVEEL_PRODUCT_INTAKE_OFF_LIVE_BARCODES` is **unset** on UAT. Unrestricted `RVEEL_PRODUCT_INTAKE_OFF_HANDOFF_EXECUTE` bypass removed from code.
 
 ## 2. Founder barcode recovery
 
@@ -90,6 +105,23 @@ Safety controls after approval:
 
 If founder instead wants `9414125000103`, that barcode must be **re-submitted on live UAT Metro** first (no server receipt exists today).
 
-## 4. Physical acceptance
+## 4. EA admission already completed for the recoverable genuine candidate
 
-Pending founder approval of the live OFF barcode and device re-verification on Metro `exp://192.168.1.228:8081`.
+Receipt `pir_5b982e586aed1796598f7ec6` / barcode `516095099046`:
+
+- `eaStatus=ok` — `ingredients:admitted:1|nutrition:admitted:7`
+- Prevailing subjects present (ingredients + 7 nutrients)
+- Origins / packet claims: none supplied on candidate
+- OFF field/image rows remain blocked pending founder allowlist approval (`pending_unconfigured` / `pending_founder_live_approval`)
+
+## 5. Physical acceptance
+
+**Not complete.** Pending:
+
+1. Founder approval of the live OFF barcode/payload below (or re-submit of `9414125000103` on live UAT Metro).
+2. Allowlist set to that barcode only; live OFF write + OFF read-back.
+3. Full Android journey checklist (submit → receipt → confetti → Product Page → rescan → Expo Go restart → second device → governed analysis).
+
+Metro remains available: `exp://192.168.1.228:8081` (QR: `docs/uat/native-product-intake/evidence/npi-metro-live-qr.png`).
+
+**NPF 3.0 is not declared complete.**
