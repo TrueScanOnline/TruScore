@@ -77,7 +77,7 @@ export default function ProductIntakeSubmissionPreview({
             {draft.productName.trim() || 'Submitted product'}
           </Text>
           <Text style={[styles.body, { color: tone.muted }]} maxFontSizeMultiplier={1.4}>
-            Submitted — awaiting verification. This is not a scored Product Result and has not been published as
+            Contributed — awaiting verification. This is not a scored Product Result and has not been published as
             verified catalogue data. No Rveel Score is shown for unverified candidates.
           </Text>
 

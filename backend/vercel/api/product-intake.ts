@@ -99,6 +99,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const durableFrontBytes = Buffer.isBuffer(record.photoBytes)
           ? record.photoBytes.length > 0
           : record.photoBytes != null;
+        const includePhoto =
+          req.query.includePhoto === '1' ||
+          req.query.includePhoto === 'true' ||
+          req.query.includePhoto === 'yes';
+        let frontPhotoBase64: string | null = null;
+        let frontPhotoMimeType: 'image/jpeg' | 'image/png' | 'image/webp' | null = null;
+        if (includePhoto && durableFrontBytes === true && record.photoBytes) {
+          const buf = Buffer.isBuffer(record.photoBytes)
+            ? record.photoBytes
+            : Buffer.from(record.photoBytes as ArrayBuffer);
+          if (buf.length > 0 && buf.length <= 2_500_000) {
+            frontPhotoBase64 = buf.toString('base64');
+            const metaFront = photoMeta.find(
+              (p: { kind?: string; mimeType?: string }) => p && p.kind === 'front_of_pack'
+            ) as { mimeType?: string } | undefined;
+            const mime = metaFront?.mimeType;
+            frontPhotoMimeType =
+              mime === 'image/png' || mime === 'image/webp' || mime === 'image/jpeg'
+                ? mime
+                : 'image/jpeg';
+          }
+        }
+        // Token-gated candidate restore fields only — never a public product URL or catalogue insert.
         return res.status(200).json({
           ok: true,
           receiptId: record.receiptId,
@@ -106,10 +129,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           status: record.status,
           productName: record.productName,
           brand: record.brand,
+          brandUnknown: record.brandUnknown === true,
+          ingredientsText: record.ingredientsText,
+          nutritionText: record.nutritionText,
+          originsText: record.originsText,
+          claimsText: record.claimsText,
+          certificationsText: record.certificationsText,
           hasFrontPhoto,
           /** True when front-of-pack BYTEA is present. Other photo kinds are metadata-only. */
           durableFrontPhotoBytes: durableFrontBytes === true,
           photoMeta,
+          frontPhotoBase64,
+          frontPhotoMimeType,
           receivedAt: record.receivedAt.toISOString(),
         });
       } finally {

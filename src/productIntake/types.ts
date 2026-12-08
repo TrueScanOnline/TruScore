@@ -102,7 +102,17 @@ export type ProductIntakeStatusResponse = {
   status: ProductIntakeStatus;
   productName: string | null;
   brand: string | null;
+  brandUnknown?: boolean;
   hasFrontPhoto: boolean;
+  durableFrontPhotoBytes?: boolean;
+  ingredientsText?: string | null;
+  nutritionText?: string | null;
+  originsText?: string | null;
+  claimsText?: string | null;
+  certificationsText?: string | null;
+  /** Token-gated only — never a public CDN URL. Present when includePhoto requested. */
+  frontPhotoBase64?: string | null;
+  frontPhotoMimeType?: 'image/jpeg' | 'image/png' | 'image/webp' | null;
   receivedAt: string | null;
 };
 

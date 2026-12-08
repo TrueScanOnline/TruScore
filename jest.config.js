@@ -26,6 +26,7 @@ module.exports = {
     '^expo-sqlite/build/index$': '<rootDir>/src/__tests__/__mocks__/expo-sqlite.ts',
     '^expo-linking$': '<rootDir>/src/__tests__/__mocks__/expo-linking.ts',
     '^expo-constants$': '<rootDir>/src/__tests__/__mocks__/expo-constants.ts',
+    '^expo-secure-store$': '<rootDir>/src/__tests__/__mocks__/expo-secure-store.ts',
     // Native-only capture module: mocked so share services can be tested on their live path
     '^react-native-view-shot$': '<rootDir>/src/__tests__/__mocks__/react-native-view-shot.ts',
     '\\.(png|jpg|jpeg|webp)$': '<rootDir>/src/__tests__/__mocks__/imageAsset.ts',

@@ -43,6 +43,14 @@ describe('product-intake server contract readiness', () => {
     expect(api).toContain('getIntakeByReceipt(pool, receiptId, token)');
   });
 
+  it('exposes token-gated restore fields on GET without public photo URLs', () => {
+    expect(api).toContain('ingredientsText: record.ingredientsText');
+    expect(api).toContain('nutritionText: record.nutritionText');
+    expect(api).toContain('frontPhotoBase64');
+    expect(api).toContain('includePhoto');
+    expect(api).not.toMatch(/cdn\.|publicUrl|signedUrl/);
+  });
+
   it('replays idempotent posts without inserting a second candidate', () => {
     expect(api).toContain('findByIdempotency');
     expect(api).toContain('idempotentReplay: true');

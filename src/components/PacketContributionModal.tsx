@@ -134,6 +134,7 @@ import {
 } from '../contribution/unknownProductMode';
 import { loadIntakeDraft, saveIntakeDraft } from '../productIntake/draftStore';
 import { submitProductIntake } from '../productIntake/intakeClient';
+import { loadReceiptCredential, saveReceiptCredential } from '../productIntake/receiptCredentialStore';
 import {
   hasCelebratedProductIntake,
   markProductIntakeCelebrated,
@@ -504,16 +505,22 @@ export default function PacketContributionModal({
     (async () => {
       if (unknownMode) {
         const existing = await loadIntakeDraft(barcode);
+        const credential = await loadReceiptCredential(barcode);
         if (cancelled) return;
         if (existing) {
           setProductName(existing.productName || '');
           setIngredientsText(existing.ingredientsText || initialIngredientsRef.current || '');
           setProductPhotos(existing.photos || []);
           if (existing.idempotencyKey) setIntakeIdempotencyKey(existing.idempotencyKey);
-          if (existing.receiptId && existing.receiptToken && existing.serverStatus) {
+          if (
+            (credential && existing.receiptId === credential.receiptId && existing.serverStatus) ||
+            (existing.receiptId && existing.receiptToken && existing.serverStatus)
+          ) {
             // Already received — leave form empty of duplicate submit; parent may show preview.
             setPartialNotice('This barcode already has a submitted candidate on this device.');
           }
+        } else if (credential) {
+          setPartialNotice('This barcode already has a submitted candidate on this device.');
         }
         // Unknown-product submit uses candidate intake only — still open a session so
         // optional packet/origins EA controls that expect a session remain stable, but
@@ -747,10 +754,16 @@ export default function PacketContributionModal({
       return;
     }
     const draft = buildUnknownProductDraft(unknownFormSnapshot());
+    // Capability secret goes to SecureStore only — not AsyncStorage / product caches / logs.
+    await saveReceiptCredential({
+      barcode: result.barcode,
+      receiptId: result.receiptId,
+      receiptToken: result.receiptToken,
+    });
     const received: ProductIntakeDraft = {
       ...draft,
       receiptId: result.receiptId,
-      receiptToken: result.receiptToken,
+      receiptToken: undefined,
       serverStatus: result.status,
       updatedAt: Date.now(),
     };

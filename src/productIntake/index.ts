@@ -8,6 +8,14 @@ export {
 export { emptyIntakeDraft, loadIntakeDraft, saveIntakeDraft, clearIntakeDraft } from './draftStore';
 export { probeNativeProductIntakeAvailable, submitProductIntake, fetchProductIntakeStatus } from './intakeClient';
 export {
+  saveReceiptCredential,
+  loadReceiptCredential,
+  clearReceiptCredential,
+  intakeEnvTag,
+} from './receiptCredentialStore';
+export { restoreSubmittedCandidatePreview } from './candidateRestore';
+export type { CandidateRestoreResult } from './candidateRestore';
+export {
   hasIdentityEvidence,
   validateIntakeDraftForSubmit,
   validateUnknownProductIntakeDraft,

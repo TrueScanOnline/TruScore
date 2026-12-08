@@ -134,16 +134,20 @@ export async function submitProductIntake(
 
 export async function fetchProductIntakeStatus(
   receiptId: string,
-  receiptToken: string
+  receiptToken: string,
+  options?: { includePhoto?: boolean }
 ): Promise<ProductIntakeStatusResponse | null> {
   if (!isNativeProductIntakeEnabled()) return null;
+  const dest = intakeBaseUrl();
+  if (!dest.ok) return null;
   try {
-    const base = getBackendUrl().replace(/\/$/, '');
-    const url = `${base}/api/product-intake?receiptId=${encodeURIComponent(receiptId)}&token=${encodeURIComponent(receiptToken)}`;
+    const photoQ = options?.includePhoto ? '&includePhoto=1' : '';
+    // Token is a capability secret for this authorised GET only — never log the full URL.
+    const url = `${dest.base}/api/product-intake?receiptId=${encodeURIComponent(receiptId)}&token=${encodeURIComponent(receiptToken)}${photoQ}`;
     const res = await fetch(url, { method: 'GET' });
     if (!res.ok) return null;
     const body = (await res.json()) as ProductIntakeStatusResponse;
-    if (!body?.ok || typeof body.receiptId !== 'string') return null;
+    if (!body?.ok || typeof body.receiptId !== 'string' || typeof body.barcode !== 'string') return null;
     return body;
   } catch {
     return null;

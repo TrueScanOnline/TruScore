@@ -193,6 +193,7 @@ describe('native product intake wiring and separation', () => {
     expect(preview).toMatch(/[Uu]nverified product|user-submitted/i);
     expect(preview).toContain('product-intake-check-again');
     expect(preview).toContain('not a scored Product Result');
+    expect(preview).toContain('Contributed — awaiting verification');
     expect(preview).toContain('awaiting verification');
     expect(modal).not.toMatch(/ManualProductEntryModal|saveManualProduct|\/api\/manual-products/);
   });

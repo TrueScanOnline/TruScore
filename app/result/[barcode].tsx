@@ -164,6 +164,7 @@ import PacketContributionModal from '../../src/components/PacketContributionModa
 import ProductIntakeSubmissionPreview from '../../src/components/productIntake/ProductIntakeSubmissionPreview';
 import {
   productIntakeSubmissionKey,
+  restoreSubmittedCandidatePreview,
   type ProductIntakeDraft,
   type ProductIntakeStatus,
 } from '../../src/productIntake';
@@ -703,6 +704,9 @@ function ResultScreenContent() {
     receiptId: string;
     status: ProductIntakeStatus;
   } | null>(null);
+  /** Honest restore failure when a local receipt credential exists but UAT/local restore failed. */
+  const [unknownIntakeRestoreError, setUnknownIntakeRestoreError] = useState<string | null>(null);
+  const [unknownIntakeRestoring, setUnknownIntakeRestoring] = useState(false);
   /** FM-03R: photo-free Claims absence attestation UI state. */
   const [claimsAbsenceAttestationState, setClaimsAbsenceAttestationState] = useState<
     'idle' | 'submitting' | 'failed'
@@ -777,6 +781,10 @@ function ResultScreenContent() {
     setError(null);
     setLoading(true);
     setLoadingPhase('initializing');
+    // Candidate preview is barcode-scoped — never carry another barcode's unverified card.
+    setUnknownIntakePreview(null);
+    setUnknownIntakeRestoreError(null);
+    setUnknownIntakeRestoring(false);
     // W5-ADD-SHARE-01 — drop stale additives share payload / open sheet on barcode change.
     setAdditiveShare(null);
     setShareModalVisible(false);
@@ -1591,6 +1599,9 @@ function ResultScreenContent() {
             trust_score: productData.trust_score ?? null,
           });
         }
+        // Authoritative catalogue wins — drop any unverified candidate preview for this barcode.
+        setUnknownIntakePreview(null);
+        setUnknownIntakeRestoreError(null);
         // Prefer acceptProductUpdate so a late unsettled return cannot overwrite a settled refine.
         await acceptProductUpdate(productData, { loadGeneration: loadGen });
         if (!isCurrentLoad()) return;
@@ -1642,6 +1653,30 @@ function ResultScreenContent() {
           }
           setError('Product not found in our databases. You can help by adding this product manually.');
           setLoadingPhase('not_found');
+        }
+        // After authoritative miss: restore this device's previously received candidate (if any).
+        if (typeof barcode === 'string' && barcode.length >= 8) {
+          setUnknownIntakeRestoring(true);
+          try {
+            const restored = await restoreSubmittedCandidatePreview(barcode);
+            if (!isCurrentLoad()) return;
+            if (restored.ok) {
+              setUnknownIntakePreview({
+                draft: restored.draft,
+                receiptId: restored.receiptId,
+                status: restored.status,
+              });
+              setUnknownIntakeRestoreError(null);
+            } else if (restored.reason === 'no_credential' || restored.reason === 'barcode_mismatch') {
+              setUnknownIntakePreview(null);
+              setUnknownIntakeRestoreError(null);
+            } else {
+              setUnknownIntakePreview(null);
+              setUnknownIntakeRestoreError(restored.message);
+            }
+          } finally {
+            if (isCurrentLoad()) setUnknownIntakeRestoring(false);
+          }
         }
       }
     } catch (err) {
@@ -1942,8 +1977,15 @@ function ResultScreenContent() {
   );
 
   // OPTIMIZED: Progressive loading - show product as soon as available
-  // Only show full loading spinner if we don't have any product data yet
-  if (loading && !product && !progressiveProduct) {
+  // Only show full loading spinner if we don't have any product data yet.
+  // Unverified candidate preview must not be blanked by a concurrent reload.
+  if (
+    loading &&
+    !product &&
+    !progressiveProduct &&
+    !unknownIntakePreview &&
+    !unknownIntakeRestoring
+  ) {
     const loadingMessages: Record<string, string> = {
       'initializing': t('result.loading', 'Initializing...'),
       'fast_sources': t('result.loading', 'Searching databases...'),
@@ -2082,7 +2124,11 @@ function ResultScreenContent() {
 
   if (recoveryKind || !product) {
     const recoveryBarcode = typeof barcode === 'string' ? barcode : '';
-    if (unknownIntakePreview) {
+    const previewMatchesBarcode =
+      !!unknownIntakePreview &&
+      unknownIntakePreview.draft.barcode === recoveryBarcode &&
+      unknownIntakePreview.receiptId;
+    if (previewMatchesBarcode && unknownIntakePreview) {
       return (
         <>
           <ProductIntakeSubmissionPreview
@@ -2092,13 +2138,15 @@ function ResultScreenContent() {
             darkMode={!!darkMode}
             onScanAgain={() => {
               setUnknownIntakePreview(null);
+              setUnknownIntakeRestoreError(null);
               navigateToScanHome(navigation);
             }}
             onCheckAgain={() => {
               setUnknownIntakePreview(null);
+              setUnknownIntakeRestoreError(null);
               void loadProduct();
             }}
-            checkAgainBusy={loading}
+            checkAgainBusy={loading || unknownIntakeRestoring}
           />
           <ContributionCelebrationOverlay
             visible={celebrationVisible}
@@ -2108,6 +2156,16 @@ function ResultScreenContent() {
         </>
       );
     }
+    if (unknownIntakeRestoring) {
+      return (
+        <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+            Restoring your contributed product…
+          </Text>
+        </View>
+      );
+    }
     return (
       <>
         <ProductRecoveryState
@@ -2115,8 +2173,9 @@ function ResultScreenContent() {
           barcode={barcode}
           offline={isOffline}
           darkMode={!!darkMode}
-          busy={loading}
+          busy={loading || unknownIntakeRestoring}
           onCheckProductAgain={() => {
+            setUnknownIntakeRestoreError(null);
             void loadProduct();
           }}
           onAddThisProduct={() => {
@@ -2126,6 +2185,7 @@ function ResultScreenContent() {
           onAction={(action: ProductRecoveryAction) => {
             switch (action) {
               case 'try_again':
+                setUnknownIntakeRestoreError(null);
                 void loadProduct();
                 return;
               case 'search':
@@ -2141,6 +2201,27 @@ function ResultScreenContent() {
             }
           }}
         />
+        {unknownIntakeRestoreError ? (
+          <View
+            style={{
+              position: 'absolute',
+              left: 16,
+              right: 16,
+              bottom: Platform.OS === 'android' ? 28 : 24,
+              padding: 12,
+              borderRadius: 12,
+              backgroundColor: darkMode ? '#1f2937' : '#fff7ed',
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: darkMode ? '#4b5563' : '#fdba74',
+            }}
+            accessibilityRole="alert"
+            testID="product-intake-restore-error"
+          >
+            <Text style={{ color: darkMode ? '#fde68a' : '#9a3412', fontSize: 14, lineHeight: 20 }}>
+              {unknownIntakeRestoreError}
+            </Text>
+          </View>
+        ) : null}
         <PacketContributionModal
           visible={packetContributionVisible}
           barcode={recoveryBarcode}
@@ -2162,6 +2243,7 @@ function ResultScreenContent() {
           }}
           onUnknownProductCandidateReceived={async ({ draft, receiptId, status }) => {
             // Durable candidate receipt only — never fabricate a scored Result or cache as published.
+            setUnknownIntakeRestoreError(null);
             setUnknownIntakePreview({ draft, receiptId, status });
             presentContributionCelebration(
               productIntakeSubmissionKey({ barcode: draft.barcode, receiptId }),

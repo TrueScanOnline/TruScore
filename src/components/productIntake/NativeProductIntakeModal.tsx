@@ -30,6 +30,7 @@ import {
   upsertDraftPhoto,
 } from '../../productIntake/draftStore';
 import { submitProductIntake } from '../../productIntake/intakeClient';
+import { saveReceiptCredential } from '../../productIntake/receiptCredentialStore';
 import {
   hasCelebratedProductIntake,
   markProductIntakeCelebrated,
@@ -228,10 +229,15 @@ export default function NativeProductIntakeModal({
         setError('Receipt barcode did not match this submission.');
         return;
       }
+      await saveReceiptCredential({
+        barcode: result.barcode,
+        receiptId: result.receiptId,
+        receiptToken: result.receiptToken,
+      });
       const next: ProductIntakeDraft = {
         ...draft,
         receiptId: result.receiptId,
-        receiptToken: result.receiptToken,
+        receiptToken: undefined,
         serverStatus: result.status,
         updatedAt: Date.now(),
       };

@@ -8,7 +8,7 @@ import { PRODUCT_INTAKE_CELEBRATED_KEY } from './types';
 export const PRODUCT_INTAKE_RECEIVED_COPY = {
   title: 'You found a missing piece!',
   body: "Thanks for helping us discover this product. We've received your information and it's awaiting review.",
-  status: 'Submitted — awaiting verification',
+  status: 'Contributed — awaiting verification',
 } as const;
 
 export function productIntakeSubmissionKey(args: { barcode: string; receiptId: string }): string {
