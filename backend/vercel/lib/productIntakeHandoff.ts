@@ -113,160 +113,223 @@ function allowLiveOffHandoff(barcode: string): { ok: true } | { ok: false; statu
   return { ok: true };
 }
 
+async function submitOneFact(args: {
+  service: EvidenceAuthority;
+  contributorId: string;
+  barcode: string;
+  receiptId: string;
+  unitSuffix: string;
+  draft: Parameters<EvidenceAuthority['finalizeManualTextAsset']>[0] extends infer T
+    ? Omit<Extract<T, object>, 'contributorId'>
+    : never;
+  fact: Omit<EvidenceFactInput, 'finalizedAssetId' | 'unitId'>;
+  offProductName?: string;
+  offIngredientsFallback?: string;
+}): Promise<{ ok: boolean; detail: string; submissionKey: string }> {
+  const sessionId = `intake:${args.receiptId}`;
+  const unitId = `${sessionId}:${args.unitSuffix}`;
+  const submissionKey = `product-intake:${args.receiptId}:${args.unitSuffix}`;
+  const finalized = await args.service.finalizeManualTextAsset({
+    ...args.draft,
+    contributorId: args.contributorId,
+    barcode: args.barcode,
+    sessionId,
+    unitId,
+  });
+  if (!finalized.ok) {
+    return { ok: false, detail: `finalize:${finalized.reason}`, submissionKey };
+  }
+  const outcome = await args.service.submit(args.contributorId, {
+    idempotencyKey: submissionKey,
+    barcode: args.barcode,
+    facts: [
+      {
+        ...args.fact,
+        unitId,
+        finalizedAssetId: finalized.assetId,
+      },
+    ],
+    offProductName: args.offProductName,
+    offIngredientsFallback: args.offIngredientsFallback,
+  });
+  if (outcome.status === 'admitted' && outcome.admissionSeqs.length > 0) {
+    return { ok: true, detail: `admitted:${outcome.admissionSeqs.length}`, submissionKey };
+  }
+  return {
+    ok: false,
+    detail: `status=${outcome.status};admitted=${outcome.admissionSeqs.length}`,
+    submissionKey,
+  };
+}
+
 async function runEaHandoff(
   service: EvidenceAuthority,
   record: IntakeRecord
 ): Promise<{ status: HandoffOpStatus; submissionKey: string; detail: string }> {
-  const submissionKey = `product-intake:${record.receiptId}`;
-  const sessionId = `intake:${record.receiptId}`;
+  const rootKey = `product-intake:${record.receiptId}`;
   const credential = await service.issueCredential();
   const contributorId = credential.contributorId;
-  const facts: EvidenceFactInput[] = [];
+  const results: string[] = [];
+  let admitted = 0;
+  let attempted = 0;
+  let primarySubmissionKey = rootKey;
 
   const ingredients = record.ingredientsText?.trim() || '';
   if (ingredients) {
-    const unitId = `${sessionId}:ingredients`;
-    const finalized = await service.finalizeManualTextAsset({
+    attempted += 1;
+    const result = await submitOneFact({
+      service,
       contributorId,
       barcode: record.barcode,
-      sessionId,
-      unitId,
-      domain: 'ingredients_nutrition',
-      ingredientsText: ingredients,
-      statement: ingredients,
+      receiptId: record.receiptId,
+      unitSuffix: 'ingredients',
+      draft: {
+        barcode: record.barcode,
+        sessionId: `intake:${record.receiptId}`,
+        unitId: `intake:${record.receiptId}:ingredients`,
+        domain: 'ingredients_nutrition',
+        ingredientsText: ingredients,
+        statement: ingredients,
+      },
+      fact: {
+        domain: 'ingredients_nutrition',
+        ingredientsText: ingredients,
+      },
+      offProductName: record.productName || undefined,
+      offIngredientsFallback: ingredients,
     });
-    if (!finalized.ok) {
-      return { status: 'failed', submissionKey, detail: `finalize_ingredients:${finalized.reason}` };
-    }
-    facts.push({
-      domain: 'ingredients_nutrition',
-      unitId,
-      finalizedAssetId: finalized.assetId,
-      ingredientsText: ingredients,
-    });
+    primarySubmissionKey = result.submissionKey;
+    results.push(`ingredients:${result.detail}`);
+    if (result.ok) admitted += 1;
   }
 
   const nutrition = parseIntakeNutritionText(record.nutritionText);
   if (nutrition) {
-    const unitId = `${sessionId}:nutrition`;
-    const finalized = await service.finalizeManualTextAsset({
+    attempted += 1;
+    const result = await submitOneFact({
+      service,
       contributorId,
       barcode: record.barcode,
-      sessionId,
-      unitId,
-      domain: 'ingredients_nutrition',
-      nutritionBasis: nutrition.basis,
-      nutritionAmounts: nutrition.amounts,
-      statement: nutrition.amounts.map((row) => `${row.attribute}=${row.value} ${row.unit}`).join(';'),
+      receiptId: record.receiptId,
+      unitSuffix: 'nutrition',
+      draft: {
+        barcode: record.barcode,
+        sessionId: `intake:${record.receiptId}`,
+        unitId: `intake:${record.receiptId}:nutrition`,
+        domain: 'ingredients_nutrition',
+        nutritionBasis: nutrition.basis,
+        nutritionAmounts: nutrition.amounts,
+      },
+      fact: {
+        domain: 'ingredients_nutrition',
+        nutritionBasis: nutrition.basis,
+        nutriments: nutrition.amounts,
+      },
     });
-    if (!finalized.ok) {
-      return { status: 'failed', submissionKey, detail: `finalize_nutrition:${finalized.reason}` };
-    }
-    facts.push({
-      domain: 'ingredients_nutrition',
-      unitId,
-      finalizedAssetId: finalized.assetId,
-      nutritionBasis: nutrition.basis,
-      nutriments: nutrition.amounts,
-    });
+    results.push(`nutrition:${result.detail}`);
+    if (result.ok) admitted += 1;
   }
 
   for (const [index, origin] of parseIntakeOriginsText(record.originsText).entries()) {
-    const unitId = `${sessionId}:origins:${index}`;
-    const finalized = await service.finalizeManualTextAsset({
+    attempted += 1;
+    const result = await submitOneFact({
+      service,
       contributorId,
       barcode: record.barcode,
-      sessionId,
-      unitId,
-      domain: 'origins',
-      originClaimType: origin.claimType,
-      originCountry: origin.primaryCountry,
-      ingredientSubject: origin.ingredientSubject,
-      statement: origin.statement,
-    });
-    if (!finalized.ok) {
-      return { status: 'failed', submissionKey, detail: `finalize_origins:${finalized.reason}` };
-    }
-    facts.push({
-      domain: 'origins',
-      unitId,
-      finalizedAssetId: finalized.assetId,
-      claimValue: origin.primaryCountry,
-      originStructured: {
-        claimType: origin.claimType,
-        primaryCountry: origin.primaryCountry,
-        ...(origin.ingredientSubject ? { ingredientSubject: origin.ingredientSubject } : {}),
+      receiptId: record.receiptId,
+      unitSuffix: `origins:${index}`,
+      draft: {
+        barcode: record.barcode,
+        sessionId: `intake:${record.receiptId}`,
+        unitId: `intake:${record.receiptId}:origins:${index}`,
+        domain: 'origins',
+        originClaimType: origin.claimType,
+        originCountry: origin.primaryCountry,
+        ingredientSubject: origin.ingredientSubject,
+        statement: origin.statement,
+      },
+      fact: {
+        domain: 'origins',
+        exactWording: origin.statement,
+        claimValue: origin.primaryCountry,
+        originStructured: {
+          claimType: origin.claimType,
+          primaryCountry: origin.primaryCountry,
+          ...(origin.ingredientSubject ? { ingredientSubject: origin.ingredientSubject } : {}),
+        },
       },
     });
+    results.push(`origins${index}:${result.detail}`);
+    if (result.ok) admitted += 1;
   }
 
   for (const [index, claim] of splitIntakeLines(record.claimsText).entries()) {
-    const unitId = `${sessionId}:claims:${index}`;
-    const finalized = await service.finalizeManualTextAsset({
+    attempted += 1;
+    const result = await submitOneFact({
+      service,
       contributorId,
       barcode: record.barcode,
-      sessionId,
-      unitId,
-      domain: 'packet_claims',
-      statement: claim,
+      receiptId: record.receiptId,
+      unitSuffix: `claims:${index}`,
+      draft: {
+        barcode: record.barcode,
+        sessionId: `intake:${record.receiptId}`,
+        unitId: `intake:${record.receiptId}:claims:${index}`,
+        domain: 'packet_claims',
+        statement: claim,
+      },
+      fact: {
+        domain: 'packet_claims',
+        exactWording: claim,
+        claimValue: claim,
+      },
     });
-    if (!finalized.ok) {
-      return { status: 'failed', submissionKey, detail: `finalize_claims:${finalized.reason}` };
-    }
-    facts.push({
-      domain: 'packet_claims',
-      unitId,
-      finalizedAssetId: finalized.assetId,
-      exactWording: claim,
-      claimValue: claim,
-    });
+    results.push(`claims${index}:${result.detail}`);
+    if (result.ok) admitted += 1;
   }
 
   for (const [index, cert] of splitIntakeLines(record.certificationsText).entries()) {
-    const unitId = `${sessionId}:certs:${index}`;
-    const finalized = await service.finalizeManualTextAsset({
+    attempted += 1;
+    const result = await submitOneFact({
+      service,
       contributorId,
       barcode: record.barcode,
-      sessionId,
-      unitId,
-      domain: 'certifications',
-      statement: cert,
+      receiptId: record.receiptId,
+      unitSuffix: `certs:${index}`,
+      draft: {
+        barcode: record.barcode,
+        sessionId: `intake:${record.receiptId}`,
+        unitId: `intake:${record.receiptId}:certs:${index}`,
+        domain: 'certifications',
+        statement: cert,
+      },
+      fact: {
+        domain: 'certifications',
+        claimValue: cert,
+        exactWording: cert,
+      },
     });
-    if (!finalized.ok) {
-      return { status: 'failed', submissionKey, detail: `finalize_certs:${finalized.reason}` };
-    }
-    facts.push({
-      domain: 'certifications',
-      unitId,
-      finalizedAssetId: finalized.assetId,
-      claimValue: cert,
-      exactWording: cert,
-    });
+    results.push(`certs${index}:${result.detail}`);
+    if (result.ok) admitted += 1;
   }
 
-  if (facts.length === 0) {
-    return { status: 'skipped_no_data', submissionKey, detail: 'No mappable EA facts on candidate.' };
+  if (attempted === 0) {
+    return { status: 'skipped_no_data', submissionKey: rootKey, detail: 'No mappable EA facts on candidate.' };
   }
-
-  const outcome = await service.submit(contributorId, {
-    idempotencyKey: submissionKey,
-    barcode: record.barcode,
-    facts,
-    offProductName: record.productName || undefined,
-    offIngredientsFallback: ingredients || undefined,
-  });
-
-  if (outcome.status === 'admitted' && outcome.admissionSeqs.length > 0) {
+  if (admitted === attempted) {
+    return { status: 'ok', submissionKey: primarySubmissionKey, detail: results.join('|') };
+  }
+  if (admitted > 0) {
     return {
       status: 'ok',
-      submissionKey,
-      detail: `admitted:${outcome.admissionSeqs.length};units:${outcome.admittedUnitIds.length}`,
+      submissionKey: primarySubmissionKey,
+      detail: `partial:${admitted}/${attempted}|${results.join('|')}`,
     };
   }
   return {
     status: 'failed',
-    submissionKey,
-    detail: `EA submit status=${outcome.status}; admitted=${outcome.admissionSeqs.length}`,
+    submissionKey: primarySubmissionKey,
+    detail: `none_admitted|${results.join('|')}`,
   };
 }
 
