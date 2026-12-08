@@ -92,5 +92,6 @@ Founder release approval is still required before:
 | Item | Value |
 | --- | --- |
 | Implementation + acceptance commit | `b341554af14b7343ac0ecf5cd2d807d62da751da` |
+| Docs stamp / branch HEAD | `04e3de1449362929c43ecada17b1b86ea2f83cc6` |
 | Branch | `feat/w5-native-product-intake-20261208` |
 | Merge status | **NOT MERGED** |
