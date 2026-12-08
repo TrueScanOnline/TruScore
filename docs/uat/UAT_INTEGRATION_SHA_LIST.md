@@ -84,6 +84,14 @@ Record: `docs/uat/no-product-found2/NO_PRODUCT_FOUND2_MASTER_ACCEPTANCE_20261208
 | No Product Found 2.0 recovery redesign + Result wiring | `beebb33923c0ea631dd84ccc0192739000de4b5c` | yes |
 | No Product Found 2.0 acceptance record and Pixel evidence | _9f532c2c77f5191abe9ff0f4e71561f5842c20bf_ | yes |
 
+## Native Product Intake (NPF 3.0) from 8 December 2026: `feat/w5-native-product-intake-20261208`
+
+Record: `docs/uat/native-product-intake/NATIVE_PRODUCT_INTAKE_MASTER_ACCEPTANCE_20261208.md`. Branched from `preserve/npf2-pre-native-intake-20261208` (`856e668dfc5d92d37884d427a9a9ed8da2a5942b`). **Architecture: RED (candidate intake only).** **NOT MERGED** into the UAT integration branch or any other branch. Public feature gate OFF. No production backend deploy. UAT `/api/product-intake` not yet deployed (404) — live UAT receipt blocked until non-production deploy + `RVEEL_NATIVE_PRODUCT_INTAKE_ENABLED=1`.
+
+| Change | SHA | On `feat/w5-native-product-intake-20261208` |
+| --- | --- | --- |
+| Native product-intake client, segregated API, celebration, docs, Pixel evidence | _(fill after commit)_ | yes |
+
 ## Favourites 2.0 / 2.1 from 8 December 2026: `feat/w5-favourites2-mvp-20261208`
 
 Record: `docs/uat/favourites2/FAVOURITES2_MASTER_IMPLEMENTATION_AND_ACCEPTANCE_20261208.md`. Branched from tag `approved/first-run-experience-mvp-20261208` (`ccd60bd4dee8aff3d27c801478c315ad5b7295af`). Pre-2.1 preserve tag: `preserve/favourites2-pre-visual-sort-20261208` → `d57a60b48c4bbaa55ca33b386b84fdf0780efb42`. **Approved** via `approved/favourites2-1-mvp-20261208` → `93823364eab79f86e41baab86008f91d3e3275f0`. **NOT MERGED** into the UAT integration branch or any other branch. No native build and no backend deployment. Previous recovery tags preserved.

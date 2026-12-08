@@ -3,6 +3,7 @@ import * as path from 'path';
 import {
   ABSENT_HERO_BODY,
   ABSENT_HERO_TITLE,
+  CONTRIBUTION_ADD_PRODUCT_LABEL,
   CONTRIBUTION_CARD_TITLE,
   CONTRIBUTION_CHANNEL_PREPARING,
   CONTRIBUTION_SEND_LABEL,
@@ -179,9 +180,12 @@ describe('product recovery contribution contact', () => {
   it('UI exposes send CTA only when configured, otherwise preparing copy', () => {
     expect(recoveryUi).toContain('product-recovery-send_details');
     expect(recoveryUi).toContain('product-recovery-contribution-preparing');
+    expect(recoveryUi).toContain('product-recovery-add_this_product');
     expect(recoveryUi).toContain('CONTRIBUTION_SEND_LABEL');
+    expect(recoveryUi).toContain('CONTRIBUTION_ADD_PRODUCT_LABEL');
     expect(recoveryUi).toContain('CONTRIBUTION_CHANNEL_PREPARING');
     expect(recoveryUi).toContain('isValidSupportEmail(productIdentity.supportEmail)');
+    expect(recoveryUi).toContain('isNativeProductIntakeEnabled');
     expect(recoveryUi).not.toMatch(/submitted successfully|submission complete|thank you for submitting/i);
     expect(CONTRIBUTION_SEND_LABEL).toBe('Send us product details');
     expect(CONTRIBUTION_CHANNEL_PREPARING).toMatch(/being prepared/i);

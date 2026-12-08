@@ -25,6 +25,10 @@
                                                      "maxDuration":  30,
                                                      "memory":  1024
                                                  },
+                      "api/product-intake.ts":  {
+                                                   "maxDuration":  60,
+                                                   "memory":  1024
+                                               },
                       "api/user-prices.ts":  {
                                                  "maxDuration":  30,
                                                  "memory":  1024
@@ -195,6 +199,23 @@
                                         {
                                             "key":  "Access-Control-Allow-Headers",
                                             "value":  "Content-Type"
+                                        }
+                                    ]
+                    },
+                    {
+                        "source":  "/api/product-intake",
+                        "headers":  [
+                                        {
+                                            "key":  "Access-Control-Allow-Origin",
+                                            "value":  "*"
+                                        },
+                                        {
+                                            "key":  "Access-Control-Allow-Methods",
+                                            "value":  "GET, POST, OPTIONS"
+                                        },
+                                        {
+                                            "key":  "Access-Control-Allow-Headers",
+                                            "value":  "Content-Type, Idempotency-Key"
                                         }
                                     ]
                     },

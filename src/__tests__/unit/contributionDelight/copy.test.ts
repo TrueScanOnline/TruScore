@@ -39,4 +39,11 @@ describe('W5-CD-01 celebration copy', () => {
     const admitted = copyForCelebrationVariant('admitted_visible');
     expect(admitted.status).not.toBe(CONTRIBUTION_NOTICE_SAVED);
   });
+
+  it('offers a distinct product_intake_received outcome that is not admitted_visible', () => {
+    const intake = copyForCelebrationVariant('product_intake_received');
+    expect(intake.title).toBe('You found a missing piece!');
+    expect(intake.status).toMatch(/not yet published/i);
+    expect(intake.status).not.toBe(CONTRIBUTION_NOTICE_ADDED);
+  });
 });

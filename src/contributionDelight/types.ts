@@ -9,7 +9,12 @@ export type ContributionCelebrationVariant =
   /** Same admission path, but the journey was a correction/removal (surfaceMode change). */
   | 'correction'
   /** Community Agreement POST succeeded (server ack). Compact acknowledgement only. */
-  | 'agreement_compact';
+  | 'agreement_compact'
+  /**
+   * Native product-intake server receipt confirmed (candidate only — not published).
+   * Distinct from admitted_visible; never implies canonical Product Result.
+   */
+  | 'product_intake_received';
 
 export type ContributionCelebrationRequest = {
   /** Stable id for one logical submission. Duplicates are suppressed. */

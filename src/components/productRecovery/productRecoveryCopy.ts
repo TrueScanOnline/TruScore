@@ -13,7 +13,8 @@
  * No Product Found 2.0: consumer recovery must not name or deep-link an external
  * public product database, ManualProductEntryModal, saveManualProduct,
  * /api/manual-products, or legacy local scoring.
- * A future native Rveel new-product intake is intentionally not built here (founder-gated).
+ * Native Rveel product-intake is founder-gated (EXPO_PUBLIC_NATIVE_PRODUCT_INTAKE)
+ * and only offered when the intake destination reports enabled.
  */
 export type ProductRecoveryKind = 'invalid' | 'technical' | 'absent' | 'limited';
 
@@ -77,6 +78,7 @@ export const CONTRIBUTION_DETAILS_HINT =
   'Useful details can include the product name, brand, barcode, a front-of-pack photo, and ingredients or nutrition information from the packaging. These stay suggestions from you — they are not treated as verified product facts just because you share them.';
 
 export const CONTRIBUTION_SEND_LABEL = 'Send us product details';
+export const CONTRIBUTION_ADD_PRODUCT_LABEL = 'Add this product';
 export const CONTRIBUTION_EMAIL_HINT =
   'This opens your email app with the barcode ready. You choose whether to send the message.';
 export const CONTRIBUTION_CHANNEL_PREPARING =
@@ -85,7 +87,7 @@ export const CONTRIBUTION_CHANNEL_PREPARING =
 export const EXPLORE_CARD_TITLE = 'Keep exploring';
 export const EXPLORE_CARD_BODY = 'Plenty more products to discover. Shall we try another?';
 
-/** Integration seam for a future founder-approved native new-product intake (not active). */
+/** Integration seam for founder-gated native new-product intake (activated only when destination is available). */
 export const FUTURE_NATIVE_PRODUCT_INTAKE_POINT = 'rveel.nativeNewProductIntake.v1';
 
 export function productRecoveryCopy(

@@ -25,6 +25,10 @@ if (process.env.EXPO_PUBLIC_MVP_GUIDED_CONTRIBUTION === undefined) {
 if (process.env.EXPO_PUBLIC_MVP_COMMUNITY_AGREEMENTS === undefined) {
   process.env.EXPO_PUBLIC_MVP_COMMUNITY_AGREEMENTS = '0';
 }
+/** Native product-intake (candidate only). Production-default OFF until founder release approval. */
+if (process.env.EXPO_PUBLIC_NATIVE_PRODUCT_INTAKE === undefined) {
+  process.env.EXPO_PUBLIC_NATIVE_PRODUCT_INTAKE = '0';
+}
 
 module.exports = {
   expo: {

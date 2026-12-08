@@ -366,8 +366,11 @@ export default function ContributionCelebrationOverlay({
 
   const copy = variant ? copyForCelebrationVariant(variant) : null;
   const compact = variant === 'agreement_compact';
-  /** Strong radial confetti only for full admitted-visible success. */
-  const fullConfetti = variant === 'admitted_visible';
+  /**
+   * Strong radial confetti for full EA admitted-visible success OR a confirmed
+   * native product-intake receipt (never for drafts, failures, or compact ack).
+   */
+  const fullConfetti = variant === 'admitted_visible' || variant === 'product_intake_received';
 
   useEffect(() => {
     introAnimRef.current?.stop?.();

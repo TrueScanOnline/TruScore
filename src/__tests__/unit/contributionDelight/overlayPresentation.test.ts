@@ -25,8 +25,9 @@ describe('W5-CD-01 ContributionCelebrationOverlay presentation', () => {
     expect(overlay).toMatch(/secondary = gentle \? 6 : 28/);
   });
 
-  it('applies the strong burst only to admitted_visible full success', () => {
+  it('applies the strong burst to admitted_visible or product_intake_received success', () => {
     expect(overlay).toContain("variant === 'admitted_visible'");
+    expect(overlay).toContain("variant === 'product_intake_received'");
     expect(overlay).toContain('fullConfetti');
     expect(overlay).toContain('gentle={!fullConfetti}');
   });

@@ -2076,6 +2076,9 @@ function ResultScreenContent() {
         offline={isOffline}
         darkMode={!!darkMode}
         busy={loading}
+        onCheckProductAgain={() => {
+          void loadProduct();
+        }}
         onAction={(action: ProductRecoveryAction) => {
           switch (action) {
             case 'try_again':

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Linking,
@@ -13,8 +13,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { productIdentity } from '../../config/productIdentity';
+import { isNativeProductIntakeEnabled } from '../../config/nativeProductIntakeGate';
+import { probeNativeProductIntakeAvailable } from '../../productIntake/intakeClient';
+import { isValidLookupBarcode } from './productRecoveryCopy';
+import NativeProductIntakeModal from '../productIntake/NativeProductIntakeModal';
 import { resultEmeraldCard, resultEmeraldTone, resultPresentation } from '../../theme/resultPresentation';
 import {
+  CONTRIBUTION_ADD_PRODUCT_LABEL,
   CONTRIBUTION_CARD_BODY,
   CONTRIBUTION_CARD_TITLE,
   CONTRIBUTION_CHANNEL_PREPARING,
@@ -38,12 +43,14 @@ type Props = {
   darkMode: boolean;
   busy?: boolean;
   onAction: (action: ProductRecoveryAction) => void;
+  /** Optional: reload Result after intake (Check product again). */
+  onCheckProductAgain?: (barcode: string) => void;
 };
 
 /**
- * No Product Found 2.0 — welcoming recovery presentation.
+ * No Product Found 2.0 / 3.0 — welcoming recovery presentation.
  * GREEN presentation. Does not invent scores, admit evidence, or open external product databases.
- * FUTURE_NATIVE_PRODUCT_INTAKE_POINT is reserved for a founder-approved native intake (inactive).
+ * Native intake CTA appears only when the client gate is ON and the intake destination reports enabled.
  */
 export default function ProductRecoveryState({
   kind,
@@ -52,6 +59,7 @@ export default function ProductRecoveryState({
   darkMode,
   busy = false,
   onAction,
+  onCheckProductAgain,
 }: Props) {
   const copy = productRecoveryCopy(kind, { barcode, offline });
   const tone = resultEmeraldTone(darkMode);
@@ -62,8 +70,29 @@ export default function ProductRecoveryState({
   const supportEmail = isValidSupportEmail(productIdentity.supportEmail) ? productIdentity.supportEmail : null;
   const [note, setNote] = useState('');
   const openingMail = useRef(false);
+  const [intakeAvailable, setIntakeAvailable] = useState(false);
+  const [intakeOpen, setIntakeOpen] = useState(false);
+  const canOfferIntake =
+    copy.showContributionExplore &&
+    isNativeProductIntakeEnabled() &&
+    isValidLookupBarcode(barcode) &&
+    intakeAvailable;
 
-  // Reserved seam — do not activate without founder approval of a native intake architecture.
+  useEffect(() => {
+    let cancelled = false;
+    if (!copy.showContributionExplore || !isNativeProductIntakeEnabled() || !isValidLookupBarcode(barcode)) {
+      setIntakeAvailable(false);
+      return;
+    }
+    void probeNativeProductIntakeAvailable().then((ok) => {
+      if (!cancelled) setIntakeAvailable(ok);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [copy.showContributionExplore, barcode]);
+
+  // Seam retained for tests / docs — activated only via canOfferIntake.
   void FUTURE_NATIVE_PRODUCT_INTAKE_POINT;
 
   const handleSendDetails = async () => {
@@ -75,7 +104,6 @@ export default function ProductRecoveryState({
         note,
       });
       if (outcome === 'opened') {
-        // Composer opened only — the consumer still chooses whether to send.
         return;
       }
       if (outcome === 'no-mail-app') {
@@ -175,7 +203,19 @@ export default function ProductRecoveryState({
                 {CONTRIBUTION_DETAILS_HINT}
               </Text>
 
-              {supportEmail ? (
+              {canOfferIntake ? (
+                <TouchableOpacity
+                  style={[styles.primary, { backgroundColor: filled, marginTop: 10 }]}
+                  onPress={() => setIntakeOpen(true)}
+                  accessibilityRole="button"
+                  testID="product-recovery-add_this_product"
+                >
+                  <Ionicons name="add-circle-outline" size={18} color="#fff" style={{ marginRight: 8 }} />
+                  <Text style={styles.primaryText} maxFontSizeMultiplier={1.5}>
+                    {CONTRIBUTION_ADD_PRODUCT_LABEL}
+                  </Text>
+                </TouchableOpacity>
+              ) : supportEmail && !isNativeProductIntakeEnabled() ? (
                 <>
                   <TextInput
                     value={note}
@@ -252,6 +292,24 @@ export default function ProductRecoveryState({
           </>
         ) : null}
       </ScrollView>
+
+      {canOfferIntake && typeof barcode === 'string' ? (
+        <NativeProductIntakeModal
+          visible={intakeOpen}
+          barcode={barcode}
+          darkMode={darkMode}
+          onClose={() => setIntakeOpen(false)}
+          onReturnToScan={() => {
+            setIntakeOpen(false);
+            onAction('scan_another');
+          }}
+          onCheckProductAgain={(code) => {
+            setIntakeOpen(false);
+            if (onCheckProductAgain) onCheckProductAgain(code);
+            else onAction('try_again');
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

@@ -11,10 +11,14 @@
  */
 
 import { CONTRIBUTION_NOTICE_ADDED } from '../contribution/resultContributionActions';
+import { PRODUCT_INTAKE_RECEIVED_COPY } from '../productIntake/celebration';
 import type { ContributionCelebrationCopy, ContributionCelebrationVariant } from './types';
 
 const ADMITTED_SECONDARY_DETAIL =
   'Your contribution was admitted into this product’s evidence and is reflected on the result you see here. Community checks may continue where Rveel’s existing agreement process applies.';
+
+const PRODUCT_INTAKE_SECONDARY_DETAIL =
+  'Your packaging details were received as a candidate submission. They are not verified product facts and are not published as a Product Result until independent Rveel review authorises that.';
 
 export function copyForCelebrationVariant(
   variant: ContributionCelebrationVariant
@@ -49,6 +53,16 @@ export function copyForCelebrationVariant(
         primaryAction: 'OK',
         secondaryAction: null,
         secondaryDetail: null,
+      };
+    case 'product_intake_received':
+      return {
+        title: PRODUCT_INTAKE_RECEIVED_COPY.title,
+        body: PRODUCT_INTAKE_RECEIVED_COPY.body,
+        status: PRODUCT_INTAKE_RECEIVED_COPY.status,
+        qualification: 'User-submitted information — awaiting review. Not yet published.',
+        primaryAction: 'View submission',
+        secondaryAction: 'What happens next?',
+        secondaryDetail: PRODUCT_INTAKE_SECONDARY_DETAIL,
       };
   }
 }
