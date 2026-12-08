@@ -185,11 +185,23 @@ describe('product recovery contribution contact', () => {
     expect(recoveryUi).toContain('CONTRIBUTION_ADD_PRODUCT_LABEL');
     expect(recoveryUi).toContain('CONTRIBUTION_CHANNEL_PREPARING');
     expect(recoveryUi).toContain('isValidSupportEmail(productIdentity.supportEmail)');
-    expect(recoveryUi).toContain('isNativeProductIntakeEnabled');
+    expect(recoveryUi).toContain('isGuidedContributionSubmitEnabled');
+    expect(recoveryUi).toContain('onAddThisProduct');
+    expect(recoveryUi).not.toContain('NativeProductIntakeModal');
     expect(recoveryUi).not.toMatch(/submitted successfully|submission complete|thank you for submitting/i);
     expect(CONTRIBUTION_SEND_LABEL).toBe('Send us product details');
     expect(CONTRIBUTION_CHANNEL_PREPARING).toMatch(/being prepared/i);
     expect(FUTURE_NATIVE_PRODUCT_INTAKE_POINT).toBe('rveel.nativeNewProductIntake.v1');
+  });
+
+  it('Result recovery opens PacketContributionModal, not the native-intake card', () => {
+    expect(result).toContain('onAddThisProduct');
+    expect(result).toContain("openContribution('ingredients', 'add', true)");
+    expect(result).toContain('Existing USER CONTRIBUTION modal — not NativeProductIntakeModal');
+    const recoveryReturn = result.slice(result.indexOf('if (recoveryKind || !product)'));
+    const recoveryBlock = recoveryReturn.slice(0, recoveryReturn.indexOf('const originsCard'));
+    expect(recoveryBlock).toContain('PacketContributionModal');
+    expect(recoveryBlock).not.toContain('<NativeProductIntakeModal');
   });
 });
 

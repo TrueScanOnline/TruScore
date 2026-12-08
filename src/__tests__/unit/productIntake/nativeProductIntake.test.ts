@@ -145,13 +145,14 @@ describe('native product intake wiring and separation', () => {
   const pg = read('backend/vercel/lib/productIntakePg.ts');
   const overlay = read('src/contributionDelight/ContributionCelebrationOverlay.tsx');
 
-  it('offers Add this product only when gate + destination allow it', () => {
+  it('keeps candidate-intake infrastructure while recovery CTA uses existing contribution modal', () => {
     expect(CONTRIBUTION_ADD_PRODUCT_LABEL).toBe('Add this product');
     expect(recoveryUi).toContain('product-recovery-add_this_product');
-    expect(recoveryUi).toContain('isNativeProductIntakeEnabled');
-    expect(recoveryUi).toContain('probeNativeProductIntakeAvailable');
-    expect(recoveryUi).toContain('canOfferIntake');
+    expect(recoveryUi).toContain('onAddThisProduct');
+    expect(recoveryUi).toContain('isGuidedContributionSubmitEnabled');
+    expect(recoveryUi).not.toContain('NativeProductIntakeModal');
     expect(recoveryUi).not.toMatch(/ManualProductEntryModal|manualProductService|\/api\/manual-products/);
+    expect(read('backend/vercel/api/product-intake.ts')).toContain('product-intake');
   });
 
   it('implements three-stage form, review, and submission preview without scores', () => {

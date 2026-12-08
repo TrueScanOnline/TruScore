@@ -2069,34 +2069,86 @@ function ResultScreenContent() {
   });
 
   if (recoveryKind || !product) {
+    const recoveryBarcode = typeof barcode === 'string' ? barcode : '';
     return (
-      <ProductRecoveryState
-        kind={recoveryKind ?? 'technical'}
-        barcode={barcode}
-        offline={isOffline}
-        darkMode={!!darkMode}
-        busy={loading}
-        onCheckProductAgain={() => {
-          void loadProduct();
-        }}
-        onAction={(action: ProductRecoveryAction) => {
-          switch (action) {
-            case 'try_again':
-              void loadProduct();
-              return;
-            case 'search':
-              navigateToSearchHome(navigation);
-              return;
-            case 'go_back':
-              if (navigation.canGoBack()) navigation.goBack();
-              else navigateToScanHome(navigation);
-              return;
-            default:
-              // scan_again / scan_another → Scan tab. No external catalogue contribution from recovery.
-              navigateToScanHome(navigation);
+      <>
+        <ProductRecoveryState
+          kind={recoveryKind ?? 'technical'}
+          barcode={barcode}
+          offline={isOffline}
+          darkMode={!!darkMode}
+          busy={loading}
+          onCheckProductAgain={() => {
+            void loadProduct();
+          }}
+          onAddThisProduct={() => {
+            // Existing USER CONTRIBUTION modal — not NativeProductIntakeModal.
+            openContribution('ingredients', 'add', true);
+          }}
+          onAction={(action: ProductRecoveryAction) => {
+            switch (action) {
+              case 'try_again':
+                void loadProduct();
+                return;
+              case 'search':
+                navigateToSearchHome(navigation);
+                return;
+              case 'go_back':
+                if (navigation.canGoBack()) navigation.goBack();
+                else navigateToScanHome(navigation);
+                return;
+              default:
+                // scan_again / scan_another → Scan tab. No external catalogue contribution from recovery.
+                navigateToScanHome(navigation);
+            }
+          }}
+        />
+        <PacketContributionModal
+          visible={packetContributionVisible}
+          barcode={recoveryBarcode}
+          entryContext={contributionEntry}
+          surfaceMode={contributionJourney}
+          entryIntent={contributionEntryIntent}
+          initialIngredients=""
+          initialClaims={[]}
+          initialCertifications={[]}
+          packetAbsenceAvailable
+          openOnForm={
+            contributionEntryIntent === 'packet_absence' ? false : contributionFormFirst || contributionJourney === 'add'
           }
-        }}
-      />
+          onClose={() => {
+            setPacketContributionVisible(false);
+            setContributionEntryIntent('default');
+          }}
+          onSharedEvidenceAdmitted={async (snapshot, complete) => {
+            // Unknown / limited recovery: no canonical product to reassess. Do not fabricate one.
+            if (!snapshot || !complete) return;
+            showContributionNotice(CONTRIBUTION_NOTICE_ADDED);
+            const variant = celebrationVariantForAdmission({
+              complete: true,
+              journey: contributionJourney,
+            });
+            if (variant) {
+              presentContributionCelebration(
+                admissionSubmissionKey({
+                  barcode: recoveryBarcode,
+                  snapshotGeneratedAt: snapshot.generatedAt,
+                  journey: contributionJourney,
+                }),
+                variant
+              );
+            }
+          }}
+          onSharedEvidenceFailed={() => {
+            showContributionNotice(CONTRIBUTION_NOTICE_SAVED);
+          }}
+        />
+        <ContributionCelebrationOverlay
+          visible={celebrationVisible}
+          variant={celebrationVariant}
+          onDismiss={dismissContributionCelebration}
+        />
+      </>
     );
   }
 

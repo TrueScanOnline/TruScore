@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Alert,
   Linking,
@@ -13,10 +13,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { productIdentity } from '../../config/productIdentity';
-import { isNativeProductIntakeEnabled } from '../../config/nativeProductIntakeGate';
-import { probeNativeProductIntakeAvailable } from '../../productIntake/intakeClient';
+import { isGuidedContributionSubmitEnabled } from '../../config/mvpFeatureGates';
 import { isValidLookupBarcode } from './productRecoveryCopy';
-import NativeProductIntakeModal from '../productIntake/NativeProductIntakeModal';
 import { resultEmeraldCard, resultEmeraldTone, resultPresentation } from '../../theme/resultPresentation';
 import {
   CONTRIBUTION_ADD_PRODUCT_LABEL,
@@ -43,14 +41,16 @@ type Props = {
   darkMode: boolean;
   busy?: boolean;
   onAction: (action: ProductRecoveryAction) => void;
-  /** Optional: reload Result after intake (Check product again). */
+  /** Opens the existing PacketContributionModal (Result-orchestrated). */
+  onAddThisProduct?: () => void;
+  /** Optional: reload Result after contribution. */
   onCheckProductAgain?: (barcode: string) => void;
 };
 
 /**
- * No Product Found 2.0 / 3.0 — welcoming recovery presentation.
- * GREEN presentation. Does not invent scores, admit evidence, or open external product databases.
- * Native intake CTA appears only when the client gate is ON and the intake destination reports enabled.
+ * No Product Found recovery presentation.
+ * "+ Add this product" must open the established PacketContributionModal via Result,
+ * not a standalone native-intake card.
  */
 export default function ProductRecoveryState({
   kind,
@@ -59,7 +59,7 @@ export default function ProductRecoveryState({
   darkMode,
   busy = false,
   onAction,
-  onCheckProductAgain,
+  onAddThisProduct,
 }: Props) {
   const copy = productRecoveryCopy(kind, { barcode, offline });
   const tone = resultEmeraldTone(darkMode);
@@ -70,29 +70,14 @@ export default function ProductRecoveryState({
   const supportEmail = isValidSupportEmail(productIdentity.supportEmail) ? productIdentity.supportEmail : null;
   const [note, setNote] = useState('');
   const openingMail = useRef(false);
-  const [intakeAvailable, setIntakeAvailable] = useState(false);
-  const [intakeOpen, setIntakeOpen] = useState(false);
-  const canOfferIntake =
+
+  const canOfferExistingContribution =
     copy.showContributionExplore &&
-    isNativeProductIntakeEnabled() &&
+    isGuidedContributionSubmitEnabled() &&
     isValidLookupBarcode(barcode) &&
-    intakeAvailable;
+    typeof onAddThisProduct === 'function';
 
-  useEffect(() => {
-    let cancelled = false;
-    if (!copy.showContributionExplore || !isNativeProductIntakeEnabled() || !isValidLookupBarcode(barcode)) {
-      setIntakeAvailable(false);
-      return;
-    }
-    void probeNativeProductIntakeAvailable().then((ok) => {
-      if (!cancelled) setIntakeAvailable(ok);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [copy.showContributionExplore, barcode]);
-
-  // Seam retained for tests / docs — activated only via canOfferIntake.
+  // Seam retained for docs/tests — NPF3 candidate intake stays in tree but is not this CTA.
   void FUTURE_NATIVE_PRODUCT_INTAKE_POINT;
 
   const handleSendDetails = async () => {
@@ -103,16 +88,13 @@ export default function ProductRecoveryState({
         barcode: barcodeLabel === '(missing)' ? '' : barcodeLabel,
         note,
       });
-      if (outcome === 'opened') {
-        return;
-      }
+      if (outcome === 'opened') return;
       if (outcome === 'no-mail-app') {
         Alert.alert(
           'Email app unavailable',
           `No mail app could be opened. You can still write to ${supportEmail} with barcode ${barcodeLabel}.`,
           [{ text: 'OK' }]
         );
-        return;
       }
     } finally {
       openingMail.current = false;
@@ -203,10 +185,10 @@ export default function ProductRecoveryState({
                 {CONTRIBUTION_DETAILS_HINT}
               </Text>
 
-              {canOfferIntake ? (
+              {canOfferExistingContribution ? (
                 <TouchableOpacity
                   style={[styles.primary, { backgroundColor: filled, marginTop: 10 }]}
-                  onPress={() => setIntakeOpen(true)}
+                  onPress={() => onAddThisProduct?.()}
                   accessibilityRole="button"
                   testID="product-recovery-add_this_product"
                 >
@@ -215,7 +197,7 @@ export default function ProductRecoveryState({
                     {CONTRIBUTION_ADD_PRODUCT_LABEL}
                   </Text>
                 </TouchableOpacity>
-              ) : supportEmail && !isNativeProductIntakeEnabled() ? (
+              ) : supportEmail && !isGuidedContributionSubmitEnabled() ? (
                 <>
                   <TextInput
                     value={note}
@@ -292,24 +274,6 @@ export default function ProductRecoveryState({
           </>
         ) : null}
       </ScrollView>
-
-      {canOfferIntake && typeof barcode === 'string' ? (
-        <NativeProductIntakeModal
-          visible={intakeOpen}
-          barcode={barcode}
-          darkMode={darkMode}
-          onClose={() => setIntakeOpen(false)}
-          onReturnToScan={() => {
-            setIntakeOpen(false);
-            onAction('scan_another');
-          }}
-          onCheckProductAgain={(code) => {
-            setIntakeOpen(false);
-            if (onCheckProductAgain) onCheckProductAgain(code);
-            else onAction('try_again');
-          }}
-        />
-      ) : null}
     </SafeAreaView>
   );
 }
