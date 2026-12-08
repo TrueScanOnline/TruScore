@@ -513,11 +513,17 @@ export class EvidenceAuthority {
   /**
    * Send eligible pending or failed OFF dispatches for a barcode.
    * Admission rows are not revised. A failed write stays failed_retryable.
+   * When live execute later becomes available, pending_unconfigured rows with a
+   * valid target are armed and sent (idempotent retry — no re-admission).
    */
   async dispatchPendingOff(barcode: string): Promise<{ sent: number; failed: number }> {
     if (!this.config.offTransport || this.config.offExecute !== true) return { sent: 0, failed: 0 };
     const ready = (await this.snapshot(barcode)).offDispatch.filter(
-      (row) => (row.status === 'pending' || row.status === 'failed_retryable') && row.target
+      (row) =>
+        (row.status === 'pending' ||
+          row.status === 'failed_retryable' ||
+          row.status === 'pending_unconfigured') &&
+        row.target
     );
     let sent = 0;
     let failed = 0;
@@ -531,7 +537,14 @@ export class EvidenceAuthority {
       let applied = false;
       await this.store.transaction(async (tx) => {
         const current = (await tx.dispatchesForBarcode(barcode)).find((item) => item.dispatchId === row.dispatchId);
-        if (!current || (current.status !== 'pending' && current.status !== 'failed_retryable')) return;
+        if (
+          !current ||
+          (current.status !== 'pending' &&
+            current.status !== 'failed_retryable' &&
+            current.status !== 'pending_unconfigured')
+        ) {
+          return;
+        }
         await tx.updateDispatch(row.dispatchId, {
           status: result.ok ? 'sent' : 'failed_retryable',
           readBackStatus: result.note || 'not_run',
