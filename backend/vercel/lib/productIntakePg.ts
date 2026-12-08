@@ -29,9 +29,12 @@ export type IntakeRecord = {
   claimsText: string | null;
   certificationsText: string | null;
   photoMeta: unknown;
+  /** Durable front-of-pack bytes only — additional photo kinds are metadata-only. */
   photoBytes: Buffer | null;
   status: IntakeStatus;
   idempotencyKey: string;
+  /** Submission context key (typically edge IP). Used to bound idempotent token replay. */
+  clientKey: string | null;
   receivedAt: Date;
 };
 
@@ -122,7 +125,7 @@ export async function findByIdempotency(pool: Pool, idempotencyKey: string): Pro
   const { rows } = await pool.query(
     `SELECT receipt_id, receipt_token_hash, receipt_token, barcode, product_name, brand, brand_unknown,
             ingredients_text, nutrition_text, origins_text, claims_text, certifications_text,
-            photo_meta, photo_bytes, status, idempotency_key, received_at
+            photo_meta, photo_bytes, status, idempotency_key, client_key, received_at
      FROM rveel_product_intake_candidates WHERE idempotency_key = $1`,
     [idempotencyKey]
   );
@@ -144,7 +147,7 @@ export async function insertIntakeCandidate(
     )
     RETURNING receipt_id, receipt_token_hash, receipt_token, barcode, product_name, brand, brand_unknown,
               ingredients_text, nutrition_text, origins_text, claims_text, certifications_text,
-              photo_meta, photo_bytes, status, idempotency_key, received_at`,
+              photo_meta, photo_bytes, status, idempotency_key, client_key, received_at`,
     [
       record.receiptId,
       record.receiptTokenHash,
@@ -176,7 +179,7 @@ export async function getIntakeByReceipt(
   const { rows } = await pool.query(
     `SELECT receipt_id, receipt_token_hash, receipt_token, barcode, product_name, brand, brand_unknown,
             ingredients_text, nutrition_text, origins_text, claims_text, certifications_text,
-            photo_meta, photo_bytes, status, idempotency_key, received_at
+            photo_meta, photo_bytes, status, idempotency_key, client_key, received_at
      FROM rveel_product_intake_candidates WHERE receipt_id = $1`,
     [receiptId]
   );
@@ -204,6 +207,7 @@ function mapRow(row: any): IntakeRecord {
     photoBytes: row.photo_bytes ?? null,
     status: row.status,
     idempotencyKey: row.idempotency_key,
+    clientKey: typeof row.client_key === 'string' ? row.client_key : null,
     receivedAt: new Date(row.received_at),
   };
 }

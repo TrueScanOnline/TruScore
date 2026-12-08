@@ -29,15 +29,14 @@ describe('product-intake server contract readiness', () => {
     expect(pg).toMatch(/Never writes evidence_responses/);
   });
 
-  it('documents that server identity gate is still name-OR-photo (not four mandatory fields)', () => {
-    // Readiness FAIL for founder Task 1.2 until tightened — keep this assertion intentional.
-    expect(api).toContain('if (!productName && !hasFront)');
-    expect(api).not.toMatch(/if\s*\(\s*!ingredientsText/);
-    expect(api).not.toMatch(/if\s*\(\s*!nutritionText/);
+  it('requires all four mandatory fields via shared validation (name, front photo, nutrition, ingredients)', () => {
+    expect(api).toContain('validateIntakeMandatoryTexts');
+    expect(api).toContain('validateIntakePhotos');
+    expect(api).not.toContain('if (!productName && !hasFront)');
   });
 
   it('stores front photo bytes and authorises receipt reads by token hash', () => {
-    expect(api).toContain('photoBytes: frontBytes');
+    expect(api).toContain('photoBytes: photos.photos.frontBytes');
     expect(pg).toContain('photo_bytes BYTEA');
     expect(pg).toContain('hashReceiptToken');
     expect(pg).toContain('receipt_token_hash');

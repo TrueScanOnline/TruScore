@@ -5,6 +5,9 @@
  * Default OFF via RVEEL_NATIVE_PRODUCT_INTAKE_ENABLED !== '1'.
  * Never writes evidence_responses, canonical products, or EA tables.
  * Never exposes uploaded photos as public URLs.
+ *
+ * Mandatory on POST: productName, front_of_pack photo, nutritionText, ingredientsText.
+ * Optional: originsText, claimsText, certificationsText.
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
@@ -16,21 +19,13 @@ import {
   insertIntakeCandidate,
   newReceiptPair,
 } from '../lib/productIntakePg';
-
-const MAX_TEXT = 4000;
-const MAX_PHOTOS = 6;
-const MAX_PHOTO_BYTES = 2_500_000;
-const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const BARCODE_RE = /^\d{8,14}$/;
-const PHOTO_KINDS = new Set([
-  'front_of_pack',
-  'ingredients',
-  'nutrition',
-  'origins',
-  'claims',
-  'certifications',
-  'other',
-]);
+import {
+  PRODUCT_INTAKE_BARCODE_RE,
+  cleanIntakeText,
+  evaluateIdempotentReplay,
+  validateIntakeMandatoryTexts,
+  validateIntakePhotos,
+} from '../lib/productIntakeValidation';
 
 function handleCORS(res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -51,22 +46,6 @@ function clientKey(req: VercelRequest): string {
   const realIp = req.headers['x-real-ip'];
   if (typeof realIp === 'string' && realIp.trim()) return realIp.trim();
   return 'unknown';
-}
-
-function cleanText(value: unknown, max = MAX_TEXT): string | null {
-  if (typeof value !== 'string') return null;
-  const t = value.replace(/\u0000/g, '').trim().slice(0, max);
-  return t.length ? t : null;
-}
-
-function decodeBase64(raw: string): Buffer | null {
-  try {
-    const buf = Buffer.from(raw, 'base64');
-    if (!buf.length) return null;
-    return buf;
-  } catch {
-    return null;
-  }
 }
 
 async function getPool() {
@@ -114,8 +93,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
         const photoMeta = Array.isArray(record.photoMeta) ? record.photoMeta : [];
         const hasFrontPhoto = photoMeta.some(
-          (p: any) => p && p.kind === 'front_of_pack'
+          (p: { kind?: string; bytesStored?: boolean }) =>
+            p && p.kind === 'front_of_pack' && (p.bytesStored === true || p.bytesStored === undefined)
         );
+        const durableFrontBytes = Buffer.isBuffer(record.photoBytes)
+          ? record.photoBytes.length > 0
+          : record.photoBytes != null;
         return res.status(200).json({
           ok: true,
           receiptId: record.receiptId,
@@ -124,6 +107,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           productName: record.productName,
           brand: record.brand,
           hasFrontPhoto,
+          /** True when front-of-pack BYTEA is present. Other photo kinds are metadata-only. */
+          durableFrontPhotoBytes: durableFrontBytes === true,
+          photoMeta,
           receivedAt: record.receivedAt.toISOString(),
         });
       } finally {
@@ -142,81 +128,59 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       (typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : '') || headerIdem;
     const barcode = typeof body.barcode === 'string' ? body.barcode : '';
 
-    if (!BARCODE_RE.test(barcode)) {
+    if (!PRODUCT_INTAKE_BARCODE_RE.test(barcode)) {
       return res.status(400).json({ ok: false, reason: 'validation', message: 'Barcode is missing or invalid.' });
     }
     if (!idempotencyKey || idempotencyKey.length > 120) {
       return res.status(400).json({ ok: false, reason: 'validation', message: 'Idempotency key required.' });
     }
 
-    const productName = cleanText(body.productName) ?? '';
+    const productNameRaw = cleanIntakeText(body.productName) ?? '';
     const brandUnknown = body.brandUnknown === true;
-    const brand = brandUnknown ? null : cleanText(body.brand);
-    const ingredientsText = cleanText(body.ingredientsText);
-    const nutritionText = cleanText(body.nutritionText);
-    const originsText = cleanText(body.originsText);
-    const claimsText = cleanText(body.claimsText);
-    const certificationsText = cleanText(body.certificationsText);
+    const brand = brandUnknown ? null : cleanIntakeText(body.brand);
+    const ingredientsText = cleanIntakeText(body.ingredientsText);
+    const nutritionText = cleanIntakeText(body.nutritionText);
+    const originsText = cleanIntakeText(body.originsText);
+    const claimsText = cleanIntakeText(body.claimsText);
+    const certificationsText = cleanIntakeText(body.certificationsText);
+
+    const mandatory = validateIntakeMandatoryTexts({
+      productName: productNameRaw,
+      ingredientsText,
+      nutritionText,
+    });
+    if (!mandatory.ok) {
+      return res.status(400).json(mandatory);
+    }
 
     const photosIn = Array.isArray(body.photos) ? body.photos : [];
-    if (photosIn.length > MAX_PHOTOS) {
-      return res.status(400).json({ ok: false, reason: 'validation', message: 'Too many photos.' });
+    const photos = validateIntakePhotos(photosIn);
+    if (!photos.ok) {
+      return res.status(400).json(photos);
     }
 
-    const photoMeta: Array<{ kind: string; mimeType: string; byteLength: number }> = [];
-    let frontBytes: Buffer | null = null;
-    let hasFront = false;
-
-    for (const raw of photosIn) {
-      if (!raw || typeof raw !== 'object') {
-        return res.status(400).json({ ok: false, reason: 'validation', message: 'Invalid photo payload.' });
-      }
-      const photo = raw as Record<string, unknown>;
-      const kind = typeof photo.kind === 'string' ? photo.kind : '';
-      const mimeType = typeof photo.mimeType === 'string' ? photo.mimeType : '';
-      const base64 = typeof photo.base64 === 'string' ? photo.base64 : '';
-      if (!PHOTO_KINDS.has(kind) || !ALLOWED_MIME.has(mimeType) || !base64) {
-        return res.status(400).json({ ok: false, reason: 'validation', message: 'Unsupported or incomplete photo.' });
-      }
-      const bytes = decodeBase64(base64);
-      if (!bytes || bytes.length > MAX_PHOTO_BYTES) {
-        return res.status(400).json({ ok: false, reason: 'validation', message: 'Photo too large or invalid.' });
-      }
-      photoMeta.push({ kind, mimeType, byteLength: bytes.length });
-      if (kind === 'front_of_pack') {
-        hasFront = true;
-        if (!frontBytes) frontBytes = bytes;
-      }
-    }
-
-    if (!productName && !hasFront) {
-      return res.status(400).json({
-        ok: false,
-        reason: 'validation',
-        message: 'Add a product name or a front-of-pack photo.',
-      });
-    }
-
+    const requestClientKey = clientKey(req);
     const pool = await getPool();
     try {
       await ensureProductIntakeSchema(pool);
 
       const existing = await findByIdempotency(pool, idempotencyKey);
       if (existing) {
-        if (existing.barcode !== barcode) {
-          return res.status(409).json({
+        const replay = evaluateIdempotentReplay({
+          existingBarcode: existing.barcode,
+          requestBarcode: barcode,
+          existingClientKey: existing.clientKey,
+          requestClientKey: requestClientKey,
+          existingReceiptToken: existing.receiptToken,
+        });
+        if (!replay.ok) {
+          return res.status(replay.status).json({
             ok: false,
-            reason: 'duplicate',
-            message: 'Idempotency key already used for a different barcode.',
+            reason: replay.reason,
+            message: replay.message,
           });
         }
-        if (!existing.receiptToken) {
-          return res.status(500).json({
-            ok: false,
-            reason: 'server',
-            message: 'Prior receipt could not be replayed safely.',
-          });
-        }
+        // Same key + same context: return original candidate. Never overwrite with a new payload.
         return res.status(200).json({
           ok: true,
           receiptId: existing.receiptId,
@@ -228,7 +192,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
       }
 
-      const allowed = await checkIntakeRateLimit(pool, clientKey(req));
+      const allowed = await checkIntakeRateLimit(pool, requestClientKey);
       if (!allowed) {
         return res.status(429).json({ ok: false, reason: 'rate_limited', message: 'Too many submissions.' });
       }
@@ -239,19 +203,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         receiptTokenHash,
         receiptToken,
         barcode,
-        productName: productName || null,
+        productName: mandatory.fields.productName,
         brand,
         brandUnknown,
-        ingredientsText,
-        nutritionText,
+        ingredientsText: mandatory.fields.ingredientsText,
+        nutritionText: mandatory.fields.nutritionText,
         originsText,
         claimsText,
         certificationsText,
-        photoMeta,
-        photoBytes: frontBytes,
+        photoMeta: photos.photos.photoMeta,
+        photoBytes: photos.photos.frontBytes,
         status: 'received',
         idempotencyKey,
-        clientKey: clientKey(req),
+        clientKey: requestClientKey,
       });
 
       return res.status(201).json({
@@ -261,6 +225,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         barcode: record.barcode,
         status: 'received',
         receivedAt: record.receivedAt.toISOString(),
+        durableFrontPhotoBytes: true,
+        additionalPhotosMetadataOnly: photos.photos.nonFrontPhotoCount > 0,
       });
     } finally {
       await pool.end().catch(() => undefined);
