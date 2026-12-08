@@ -376,6 +376,24 @@ async function runOffImageHandoff(record: IntakeRecord): Promise<{ status: Hando
     mimeType: mime,
   });
   if (result.ok) return { status: 'ok', detail: result.imageUrl };
+  // Ambiguous OFF upload responses still leave a durable front image — confirm by read-back.
+  try {
+    const read = await fetch(
+      `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(record.barcode)}.json?fields=image_front_url,images`
+    );
+    if (read.ok) {
+      const body = (await read.json()) as {
+        status?: number;
+        product?: { image_front_url?: string; images?: Record<string, unknown> };
+      };
+      const front = body.product?.image_front_url?.trim();
+      if (body.status === 1 && front) {
+        return { status: 'ok', detail: `readback:${front}` };
+      }
+    }
+  } catch {
+    // fall through to original failure
+  }
   return { status: 'failed', detail: result.reason };
 }
 
