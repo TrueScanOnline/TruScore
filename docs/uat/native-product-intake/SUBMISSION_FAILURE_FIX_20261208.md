@@ -1,7 +1,7 @@
 # NPF 3.0 — Physical Android submission failure fix
 
 **UAT backend SHA:** `0562db5d184b8a0bf88978a0f41629972de4320b`  
-**Client corrective SHA:** _filled after commit_
+**Client corrective SHA:** $sha
 
 ## Root cause (evidence)
 
