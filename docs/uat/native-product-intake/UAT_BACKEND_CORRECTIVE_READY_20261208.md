@@ -1,7 +1,7 @@
 # NPF 3.0 — Final backend corrective before UAT
 
 **Starting implementation SHA:** `1482cb9ee90e9b3f8abbb5c4f39328adce78048b`  
-**Corrective candidate SHA:** _filled after commit_  
+**Corrective candidate SHA:** `0562db5d184b8a0bf88978a0f41629972de4320b`  
 **Status:** Corrective authorised and implemented. **NOT deployed. NOT founder-accepted for live UAT.**
 
 ## Classification
