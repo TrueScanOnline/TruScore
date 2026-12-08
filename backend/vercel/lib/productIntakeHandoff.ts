@@ -29,7 +29,7 @@ import {
   splitIntakeLines,
 } from '../truescan-src/productIntake/handoffParse';
 
-function createAuthority(pool: Pool): EvidenceAuthority {
+function createAuthority(pool: Pool, opts?: { allowOffExecute?: boolean }): EvidenceAuthority {
   const env = process.env.RVEEL_EVIDENCE_AUTHORITY_ENV === 'production' ? 'production' : 'uat';
   const configuredTarget = process.env.OFF_LIVE_WRITE_TARGET?.trim() || '';
   const liveTarget = officialOffWriteTarget(configuredTarget || undefined);
@@ -37,6 +37,7 @@ function createAuthority(pool: Pool): EvidenceAuthority {
   const livePassword = process.env.OFF_LIVE_WRITE_PASSWORD?.trim() || '';
   const liveCredentials = liveUser.length > 0 && livePassword.length > 0;
   const execute =
+    opts?.allowOffExecute === true &&
     env === 'uat' &&
     process.env.OFF_LIVE_WRITE_EXECUTE === '1' &&
     liveCredentials &&
@@ -397,7 +398,10 @@ export async function runProductIntakeHandoff(
   let offImageStatus: HandoffOpStatus = existing?.offImageStatus || 'pending';
   let offImageDetail = existing?.offImageDetail || null;
 
-  const service = createAuthority(pool);
+  const liveOffAllowed = allowLiveOffHandoff(record.barcode).ok === true;
+  // Never queue OFF rows as executable for synthetic barcodes — otherwise a later
+  // evidence-authority snapshot poll could send fictitious products to live OFF.
+  const service = createAuthority(pool, { allowOffExecute: liveOffAllowed });
 
   if (eaStatus !== 'ok') {
     try {
