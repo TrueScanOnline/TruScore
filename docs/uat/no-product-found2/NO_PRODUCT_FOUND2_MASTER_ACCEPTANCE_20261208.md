@@ -6,6 +6,7 @@ Starting HEAD: `a2ebb4ae5e1f5099f919246e3165153dcaf21901`
 Preservation tag: `preserve/pre-no-product-found2-20261208` → that SHA  
 Approved Favs tag (untouched): `approved/favourites2-1-mvp-20261208` → `93823364eab79f86e41baab86008f91d3e3275f0`  
 Implementation SHA: `beebb33923c0ea631dd84ccc0192739000de4b5c`
+Final docs SHA: `9f532c2c77f5191abe9ff0f4e71561f5842c20bf`
 
 No backend deployment, no native build, no merge into UAT. Premium/paywall gates remain disabled.
 

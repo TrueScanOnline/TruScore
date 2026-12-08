@@ -82,7 +82,7 @@ Record: `docs/uat/no-product-found2/NO_PRODUCT_FOUND2_MASTER_ACCEPTANCE_20261208
 | Change | SHA | On `feat/w5-no-product-found2-20261208` |
 | --- | --- | --- |
 | No Product Found 2.0 recovery redesign + Result wiring | `beebb33923c0ea631dd84ccc0192739000de4b5c` | yes |
-| No Product Found 2.0 acceptance record and Pixel evidence | _(fill after docs commit)_ | yes |
+| No Product Found 2.0 acceptance record and Pixel evidence | _9f532c2c77f5191abe9ff0f4e71561f5842c20bf_ | yes |
 
 ## Favourites 2.0 / 2.1 from 8 December 2026: `feat/w5-favourites2-mvp-20261208`
 
