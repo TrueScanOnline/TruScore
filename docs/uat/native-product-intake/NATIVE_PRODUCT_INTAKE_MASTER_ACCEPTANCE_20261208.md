@@ -89,4 +89,8 @@ Founder release approval is still required before:
 
 ## Final commits / SHA
 
-Recorded after commit on `feat/w5-native-product-intake-20261208` (see UAT SHA list).
+| Item | Value |
+| --- | --- |
+| Implementation + acceptance commit | `b341554af14b7343ac0ecf5cd2d807d62da751da` |
+| Branch | `feat/w5-native-product-intake-20261208` |
+| Merge status | **NOT MERGED** |
