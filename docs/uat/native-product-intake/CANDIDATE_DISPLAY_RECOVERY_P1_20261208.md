@@ -1,7 +1,9 @@
 # P1 — Post-submission Product Page + subsequent-scan recovery
 
 **Date:** 2026-12-08  
+**Correction SHA:** `7a3a4f2a9e5e5a3651686ac609daecd4abf87b94`  
 **UAT backend base (prior):** `0562db5d184b8a0bf88978a0f41629972de4320b`  
+**UAT deploy (this fix):** `dpl_548DAvwknbLLaS2BCtvrVfoaLyq1` → `https://truscoreapi-uat.vercel.app`  
 **Branch:** `feat/w5-native-product-intake-20261208` (unmerged)
 
 ## Classification (Doctrine v0.3)
