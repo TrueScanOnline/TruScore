@@ -12,6 +12,7 @@
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { authenticateNpfContributor } from '../lib/npfContributorAuth';
 import { handoffPublicView } from '../lib/productIntakeHandoff';
 import { ensureProductIntakeHandoffSchema, getIntakeHandoff } from '../lib/productIntakeHandoffPg';
 import {
@@ -20,18 +21,21 @@ import {
   findByIdempotency,
   getIntakeByReceipt,
   insertIntakeCandidate,
+  encryptReceiptToken,
   newReceiptPair,
   updateIntakeLifecycle,
 } from '../lib/productIntakePg';
 import { assertUnknownProductForIntake } from '../lib/productIntakeUnknownGate';
 import {
   ensureNpfEvidenceSchema,
+  bindFinalizedNpfEvidence,
   getNpfEvidenceImages,
   insertNpfEvidenceImages,
 } from '../lib/npfEvidenceStore';
 import {
   evaluateIdempotentReplay,
   fingerprintSubmissionPayload,
+  hashContributorId,
 } from '../lib/npfSubmissionContext';
 import { evaluateNpfGate1 } from '../lib/npfVerificationProtocol';
 import {
@@ -46,7 +50,7 @@ function handleCORS(res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader(
     'Access-Control-Allow-Headers',
-    'Content-Type, Idempotency-Key, X-Rveel-Intake-Receipt-Token'
+    'Content-Type, Authorization, Idempotency-Key, X-Rveel-Intake-Receipt-Token'
   );
 }
 
@@ -65,12 +69,59 @@ function clientKey(req: VercelRequest): string {
   return 'unknown';
 }
 
-function receiptTokenFromRequest(req: VercelRequest): string {
+function receiptTokenFromRequest(req: VercelRequest): { token: string; legacyQuery: boolean } {
   const header = req.headers['x-rveel-intake-receipt-token'];
-  if (typeof header === 'string' && header.trim()) return header.trim();
-  if (Array.isArray(header) && header[0]) return String(header[0]).trim();
-  // Legacy query token accepted only to read existing receipts; prefer header.
-  return typeof req.query.token === 'string' ? req.query.token : '';
+  if (typeof header === 'string' && header.trim()) {
+    return { token: header.trim(), legacyQuery: false };
+  }
+  if (Array.isArray(header) && header[0]) {
+    return { token: String(header[0]).trim(), legacyQuery: false };
+  }
+  // Legacy query token accepted only for rows created before Instruction 004.
+  const legacy = typeof req.query.token === 'string' ? req.query.token : '';
+  if (legacy && !legacyQueryTokenLogged) {
+    legacyQueryTokenLogged = true;
+    console.warn('[product-intake] deprecated query receipt token used');
+  }
+  return { token: legacy, legacyQuery: Boolean(legacy) };
+}
+
+let legacyQueryTokenLogged = false;
+
+const PRODUCT_INTAKE_MAX_INLINE_AGGREGATE_BYTES = 2_500_000;
+
+function serverSubmissionBinding(): { authorityEnv: 'uat' | 'production'; backendOrigin: string } {
+  const authorityEnv = process.env.RVEEL_EVIDENCE_AUTHORITY_ENV;
+  const rawOrigin = process.env.NPF_BACKEND_ORIGIN?.trim() || '';
+  if (authorityEnv !== 'uat' && authorityEnv !== 'production') {
+    throw new Error('product_intake_authority_env_unconfigured');
+  }
+  let url: URL;
+  try {
+    url = new URL(rawOrigin);
+  } catch {
+    throw new Error('product_intake_backend_origin_unconfigured');
+  }
+  if (
+    url.protocol !== 'https:' ||
+    url.username ||
+    url.password ||
+    url.pathname !== '/' ||
+    url.search ||
+    url.hash
+  ) {
+    throw new Error('product_intake_backend_origin_unconfigured');
+  }
+  return { authorityEnv, backendOrigin: url.origin };
+}
+
+function isIdempotencyUniqueViolation(error: unknown): boolean {
+  const row = error as { code?: string; constraint?: string };
+  return (
+    row?.code === '23505' &&
+    (row.constraint === 'rveel_product_intake_candidates_idempotency_key_key' ||
+      String(row.constraint || '').includes('idempotency'))
+  );
 }
 
 async function getPool() {
@@ -102,7 +153,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     if (req.method === 'GET') {
       const receiptId = typeof req.query.receiptId === 'string' ? req.query.receiptId : '';
-      const token = receiptTokenFromRequest(req);
+      const credential = receiptTokenFromRequest(req);
+      const token = credential.token;
       if (!receiptId) {
         return res.status(200).json({ ok: true, enabled: true });
       }
@@ -132,6 +184,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           return res
             .status(404)
             .json({ ok: false, reason: 'not_found', message: 'Receipt not found.' });
+        }
+        if (credential.legacyQuery && record.receiptTokenCiphertext) {
+          return res.status(400).json({
+            ok: false,
+            reason: 'receipt_header_required',
+            message: 'Send the receipt credential in the request header.',
+          });
         }
         const evidenceImages = await getNpfEvidenceImages(pool, record.receiptId);
         const frontEvidence = evidenceImages.find(image => image.kind === 'front_of_pack');
@@ -204,10 +263,36 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(405).json({ ok: false, reason: 'method', message: 'Method not allowed.' });
     }
 
+    const contributorId = await authenticateNpfContributor(req.headers);
+    if (!contributorId) {
+      return res.status(401).json({
+        ok: false,
+        reason: 'contributor_credential_required',
+        message: 'An authenticated contributor credential is required.',
+      });
+    }
+    const contributorIdHash = hashContributorId(contributorId);
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
       string,
       unknown
     >;
+    // Vercel commonly rejects request bodies around 4.5 MB. Inline compatibility
+    // is intentionally capped much lower; staged /api/npf-evidence-upload is preferred.
+    if (Buffer.byteLength(JSON.stringify(body), 'utf8') > 3_750_000) {
+      return res.status(413).json({
+        ok: false,
+        reason: 'payload_too_large',
+        message: 'Stage photos before submitting this receipt.',
+      });
+    }
+    if ('authorityEnv' in body || 'backendOrigin' in body) {
+      return res.status(400).json({
+        ok: false,
+        reason: 'server_authority_required',
+        message: 'Submission authority is derived by the server.',
+      });
+    }
+    const { authorityEnv, backendOrigin } = serverSubmissionBinding();
     const headerIdem =
       typeof req.headers['idempotency-key'] === 'string'
         ? req.headers['idempotency-key'].trim()
@@ -227,33 +312,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .json({ ok: false, reason: 'validation', message: 'Idempotency key required.' });
     }
     const submissionId = typeof body.submissionId === 'string' ? body.submissionId.trim() : '';
-    const authorityEnv = typeof body.authorityEnv === 'string' ? body.authorityEnv.trim() : '';
-    const backendOrigin = typeof body.backendOrigin === 'string' ? body.backendOrigin.trim() : '';
     if (!/^pis_[A-Za-z0-9_-]{32}$/.test(submissionId)) {
       return res
         .status(400)
         .json({ ok: false, reason: 'validation', message: 'Submission identity required.' });
     }
-    if (
-      !['uat', 'production', 'unconfigured'].includes(authorityEnv) ||
-      !/^https:\/\//i.test(backendOrigin)
-    ) {
-      return res
-        .status(400)
-        .json({ ok: false, reason: 'validation', message: 'Submission environment is invalid.' });
-    }
-    const serverAuthorityEnv = process.env.RVEEL_EVIDENCE_AUTHORITY_ENV;
-    if (
-      (serverAuthorityEnv === 'uat' || serverAuthorityEnv === 'production') &&
-      authorityEnv !== serverAuthorityEnv
-    ) {
-      return res.status(409).json({
-        ok: false,
-        reason: 'environment_conflict',
-        message: 'Submission environment does not match this service.',
-      });
-    }
-
     const productNameRaw = cleanIntakeText(body.productName) ?? '';
     const brandUnknown = body.brandUnknown === true;
     const brand = brandUnknown ? null : cleanIntakeText(body.brand);
@@ -274,8 +337,42 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const photosIn = Array.isArray(body.photos) ? body.photos : [];
     const photos = validateIntakePhotos(photosIn);
-    if (!photos.ok) {
+    const stagedAssets = Array.isArray(body.evidenceAssets)
+      ? body.evidenceAssets
+          .filter(asset => asset && typeof asset === 'object')
+          .map(asset => ({
+            assetId:
+              typeof (asset as Record<string, unknown>).assetId === 'string'
+                ? String((asset as Record<string, unknown>).assetId)
+                : '',
+            sha256:
+              typeof (asset as Record<string, unknown>).sha256 === 'string'
+                ? String((asset as Record<string, unknown>).sha256)
+                : '',
+          }))
+      : [];
+    if ((!photos.ok && photosIn.length > 0) || (!photos.ok && !stagedAssets.length)) {
       return res.status(400).json(photos);
+    }
+    if (
+      stagedAssets.some(
+        asset => !/^npfea_[a-f0-9]{24}$/.test(asset.assetId) || !/^[a-f0-9]{64}$/.test(asset.sha256)
+      )
+    ) {
+      return res
+        .status(400)
+        .json({ ok: false, reason: 'validation', message: 'Staged evidence is invalid.' });
+    }
+    if (
+      photos.ok &&
+      photos.photos.allPhotos.reduce((total, photo) => total + photo.bytes.length, 0) >
+        PRODUCT_INTAKE_MAX_INLINE_AGGREGATE_BYTES
+    ) {
+      return res.status(413).json({
+        ok: false,
+        reason: 'payload_too_large',
+        message: 'Stage photos before submitting this receipt.',
+      });
     }
 
     let payloadFingerprint: string;
@@ -311,7 +408,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           requestSubmissionId: submissionId,
           existingReceiptToken: existing.receiptToken,
         });
-        if (!replay.ok) {
+        if (replay.ok === false) {
           return res.status(replay.status).json({
             ok: false,
             reason: replay.reason,
@@ -334,7 +431,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       // Server-side unknown-product gate applies only to a genuinely new intake.
       // Retrieval failure is not treated as unknown.
       const unknownGate = await assertUnknownProductForIntake(barcode);
-      if (!unknownGate.ok) {
+      if (unknownGate.ok === false) {
         return res.status(unknownGate.status).json({
           ok: false,
           reason: unknownGate.reason,
@@ -350,14 +447,40 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       const { receiptId, receiptToken, receiptTokenHash } = newReceiptPair();
+      const receiptTokenCiphertext = encryptReceiptToken(receiptToken);
       const tx = await pool.connect();
       let record;
+      let additionalPhotosStored = 0;
       try {
         await tx.query('BEGIN');
+        const stored = stagedAssets.length
+          ? await bindFinalizedNpfEvidence(tx, {
+              receiptId,
+              contributorIdHash,
+              barcode,
+              assets: stagedAssets,
+            })
+          : [];
+        if (photos.ok) {
+          stored.push(
+            ...(await insertNpfEvidenceImages(tx, receiptId, photos.photos.allPhotos))
+          );
+        }
+        const mandatoryFront = stored.find(
+          image => image.kind === 'front_of_pack' && image.bytes.length > 0
+        );
+        const photoMeta = stored.map(image => ({
+          kind: image.kind,
+          mimeType: image.mimeType,
+          byteLength: image.byteLength,
+          sha256: image.sha256,
+          bytesStored: true,
+        }));
         record = await insertIntakeCandidate(tx, {
           receiptId,
           receiptTokenHash,
-          receiptToken,
+          receiptToken: '',
+          receiptTokenCiphertext,
           barcode,
           productName: mandatory.fields.productName,
           brand,
@@ -367,34 +490,66 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           originsText,
           claimsText,
           certificationsText,
-          photoMeta: photos.photos.photoMeta,
-          photoBytes: photos.photos.frontBytes,
+          photoMeta,
+          photoBytes: mandatoryFront?.bytes ?? null,
           status: 'received',
           lifecycleStatus: 'pending_evidence',
           idempotencyKey,
           payloadFingerprint,
           submissionId,
-          contributorIdHash: null,
+          contributorIdHash,
           authorityEnv,
           // IP remains only in the rate-limit table.
           clientKey: null,
         });
-        const stored = await insertNpfEvidenceImages(tx, receiptId, photos.photos.allPhotos);
-        const mandatoryFront = stored.find(
-          image => image.kind === 'front_of_pack' && image.bytes.length > 0
-        );
         const gate1 = evaluateNpfGate1({
           mandatoryTextValid: true,
           mandatoryEvidenceBytesStored: Boolean(mandatoryFront),
           evidenceHashesVerified:
-            stored.length === photos.photos.allPhotos.length &&
+            stored.length === stagedAssets.length + (photos.ok ? photos.photos.allPhotos.length : 0) &&
             stored.every(image => /^[a-f0-9]{64}$/.test(image.sha256)),
         });
-        if (!gate1.ok) throw new Error(`npf_gate1_failed:${gate1.reasons.join(',')}`);
+        if (gate1.ok === false) throw new Error(`npf_gate1_failed:${gate1.reasons.join(',')}`);
         await updateIntakeLifecycle(tx, receiptId, gate1.lifecycleStatus);
+        additionalPhotosStored = stored.filter(image => image.kind !== 'front_of_pack').length;
         await tx.query('COMMIT');
       } catch (error) {
         await tx.query('ROLLBACK').catch(() => undefined);
+        if (isIdempotencyUniqueViolation(error)) {
+          const winner = await findByIdempotency(pool, idempotencyKey);
+          const replay = evaluateIdempotentReplay({
+            existingFingerprint: winner?.payloadFingerprint,
+            requestFingerprint: payloadFingerprint,
+            existingSubmissionId: winner?.submissionId,
+            requestSubmissionId: submissionId,
+            existingReceiptToken: winner?.receiptToken,
+          });
+          if (!winner) {
+            return res.status(500).json({
+              ok: false,
+              reason: 'replay_unavailable',
+              message: 'Prior submission cannot be replayed safely.',
+            });
+          }
+          if (replay.ok === false) {
+            return res.status(replay.status).json({
+              ok: false,
+              reason: replay.reason,
+              message: replay.message,
+            });
+          }
+          return res.status(200).json({
+            ok: true,
+            receiptId: winner.receiptId,
+            receiptToken: winner.receiptToken,
+            barcode: winner.barcode,
+            status: winner.status,
+            lifecycleStatus: winner.lifecycleStatus,
+            receivedAt: winner.receivedAt.toISOString(),
+            idempotentReplay: true,
+            handoffScheduled: false,
+          });
+        }
         throw error;
       } finally {
         tx.release();
@@ -409,7 +564,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         lifecycleStatus: 'received',
         receivedAt: record.receivedAt.toISOString(),
         durableFrontPhotoBytes: true,
-        additionalPhotosStored: photos.photos.nonFrontPhotoCount,
+        additionalPhotosStored,
         handoffScheduled: false,
       });
     } finally {

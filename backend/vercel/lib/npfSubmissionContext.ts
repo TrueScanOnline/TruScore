@@ -10,7 +10,8 @@ import { createHash, timingSafeEqual } from 'crypto';
 type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 
 function canonicalize(value: unknown): JsonValue {
-  if (value === null || typeof value === 'boolean' || typeof value === 'string') return value;
+  if (value === null) return null;
+  if (typeof value === 'boolean' || typeof value === 'string') return value;
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) throw new Error('non_finite_json_number');
     return value;
@@ -66,6 +67,14 @@ export function fingerprintSubmissionPayload(payload: Record<string, unknown>): 
       if (key !== 'base64') withoutContent[key] = photo[key];
     }
     return { ...withoutContent, contentSha256 };
+  });
+  const evidenceAssets = Array.isArray(payload.evidenceAssets) ? payload.evidenceAssets : [];
+  normalized.evidenceAssets = evidenceAssets.map(value => {
+    if (!value || typeof value !== 'object') throw new Error('invalid_evidence_asset');
+    const asset = value as Record<string, unknown>;
+    // Upload ids are transport capabilities and may change when a client must
+    // restage after a lost response. Content hashes are the stable evidence identity.
+    return { sha256: asset.sha256 };
   });
   const canonicalPayload = canonicalJson(normalized);
   return {

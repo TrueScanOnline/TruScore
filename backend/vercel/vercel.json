@@ -29,6 +29,14 @@
                                                    "maxDuration":  60,
                                                    "memory":  1024
                                                },
+                      "api/npf-evidence-upload.ts":  {
+                                                       "maxDuration":  60,
+                                                       "memory":  1024
+                                                   },
+                      "api/npf-review.ts":  {
+                                               "maxDuration":  60,
+                                               "memory":  1024
+                                           },
                       "api/user-prices.ts":  {
                                                  "maxDuration":  30,
                                                  "memory":  1024
@@ -216,6 +224,40 @@
                                         {
                                             "key":  "Access-Control-Allow-Headers",
                                             "value":  "Content-Type, Idempotency-Key"
+                                        }
+                                    ]
+                    },
+                    {
+                        "source":  "/api/npf-evidence-upload",
+                        "headers":  [
+                                        {
+                                            "key":  "Access-Control-Allow-Origin",
+                                            "value":  "*"
+                                        },
+                                        {
+                                            "key":  "Access-Control-Allow-Methods",
+                                            "value":  "POST, OPTIONS"
+                                        },
+                                        {
+                                            "key":  "Access-Control-Allow-Headers",
+                                            "value":  "Content-Type, Authorization"
+                                        }
+                                    ]
+                    },
+                    {
+                        "source":  "/api/npf-review",
+                        "headers":  [
+                                        {
+                                            "key":  "Access-Control-Allow-Origin",
+                                            "value":  "*"
+                                        },
+                                        {
+                                            "key":  "Access-Control-Allow-Methods",
+                                            "value":  "POST, OPTIONS"
+                                        },
+                                        {
+                                            "key":  "Access-Control-Allow-Headers",
+                                            "value":  "Content-Type, Authorization, X-Rveel-Founder-Admin"
                                         }
                                     ]
                     },

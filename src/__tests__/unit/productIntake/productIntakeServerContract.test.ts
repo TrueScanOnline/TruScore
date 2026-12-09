@@ -36,7 +36,8 @@ describe('product-intake server contract readiness', () => {
   });
 
   it('stores front photo bytes and authorises receipt reads by token hash', () => {
-    expect(api).toContain('photoBytes: photos.photos.frontBytes');
+    expect(api).toContain('photoBytes: mandatoryFront?.bytes ?? null');
+    expect(api).toContain('bindFinalizedNpfEvidence');
     expect(pg).toContain('photo_bytes BYTEA');
     expect(pg).toContain('hashReceiptToken');
     expect(pg).toContain('receipt_token_hash');
@@ -83,5 +84,30 @@ describe('unknown-product lifecycle separation', () => {
     expect(result).toContain('onUnknownProductCandidateReceived');
     expect(result).toContain('ProductIntakeSubmissionPreview');
     expect(result).toContain('product_intake_received');
+  });
+});
+
+describe('Instruction 004 authenticated promotion prerequisites', () => {
+  const intake = read('backend/vercel/api/product-intake.ts');
+  const upload = read('backend/vercel/api/npf-evidence-upload.ts');
+  const review = read('backend/vercel/api/npf-review.ts');
+  const reviewStore = read('backend/vercel/lib/npfReviewStore.ts');
+
+  it('binds intake and staged evidence to an authenticated contributor', () => {
+    expect(intake).toContain('authenticateNpfContributor');
+    expect(intake).toContain('contributorIdHash');
+    expect(upload).toContain('authenticateNpfContributor');
+    expect(upload).toContain('finalizeNpfEvidenceUpload');
+    expect(intake).toContain('serverSubmissionBinding');
+    expect(intake).toContain('server_authority_required');
+  });
+
+  it('derives Gate 2 reviewer identity from authenticated server policy', () => {
+    expect(review).toContain('authenticateNpfReviewer');
+    expect(review).toContain('reviewer_identity_is_server_derived');
+    expect(reviewStore).toContain('rveel_npf_verification_decisions');
+    expect(reviewStore).toContain('evidence_fingerprint');
+    expect(reviewStore).toContain('protocol_version');
+    expect(reviewStore).toContain('invalidated_at');
   });
 });

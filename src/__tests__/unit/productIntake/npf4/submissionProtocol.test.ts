@@ -12,6 +12,10 @@ import {
   sniffImageMime,
   verifyNpfEvidenceImage,
 } from '../../../../../backend/vercel/lib/npfEvidenceStore';
+import {
+  decryptReceiptToken,
+  encryptReceiptToken,
+} from '../../../../../backend/vercel/lib/productIntakePg';
 
 const basePayload = {
   barcode: '9414125000103',
@@ -67,6 +71,30 @@ describe('NPF4 payload fingerprint and replay', () => {
     });
     expect(conflict.ok).toBe(false);
     expect(JSON.stringify(conflict)).not.toContain('secret_receipt_token');
+  });
+
+  it('uses content hashes, not staged upload capability ids, as replay identity', () => {
+    const first = fingerprintSubmissionPayload({
+      ...basePayload,
+      photos: [],
+      evidenceAssets: [{ assetId: `npfea_${'a'.repeat(24)}`, sha256: 'c'.repeat(64) }],
+    });
+    const restaged = fingerprintSubmissionPayload({
+      ...basePayload,
+      photos: [],
+      evidenceAssets: [{ assetId: `npfea_${'b'.repeat(24)}`, sha256: 'c'.repeat(64) }],
+    });
+    expect(first.fingerprint).toBe(restaged.fingerprint);
+    expect(first.canonicalPayload).not.toContain(`npfea_${'a'.repeat(24)}`);
+  });
+
+  it('encrypts recoverable receipt tokens with authenticated AES-GCM', () => {
+    const kek = 'instruction-004-test-kek-material-at-least-32-bytes';
+    const ciphertext = encryptReceiptToken('receipt-secret-value', kek);
+    expect(ciphertext).toMatch(/^v1\./);
+    expect(ciphertext).not.toContain('receipt-secret-value');
+    expect(decryptReceiptToken(ciphertext, kek)).toBe('receipt-secret-value');
+    expect(() => decryptReceiptToken(ciphertext, `${kek}-wrong`)).toThrow();
   });
 });
 

@@ -412,6 +412,24 @@ export async function contributorCredential(trace: ContributionTrace | null): Pr
   return credentialToken(trace);
 }
 
+/**
+ * Returns only a credential already bound to this authority scope. NPF intake
+ * uses this path so it never mints an anonymous EA identity as a side effect.
+ */
+export async function existingContributorCredential(): Promise<string | null> {
+  const existing = await AsyncStorage.getItem(credentialKey());
+  if (existing) return existing;
+  const founderDevToken =
+    typeof __DEV__ !== 'undefined' && __DEV__
+      ? String(process.env.EXPO_PUBLIC_FOUNDER_DEV_CREDENTIAL_TOKEN || '').trim()
+      : '';
+  if (founderDevToken.length >= 32) {
+    await AsyncStorage.setItem(credentialKey(), founderDevToken);
+    return founderDevToken;
+  }
+  return adoptLegacyCredential();
+}
+
 export type ClaimsAbsenceAttestationResult = {
   status: 'admitted' | 'rejected' | 'pending' | 'error';
   snapshot: SharedEvidenceSnapshot | null;
@@ -527,26 +545,10 @@ export async function postContributorAction(
 
 async function credentialToken(trace: ContributionTrace | null): Promise<string> {
   trace?.mark('credential_begin');
-  const existing = await AsyncStorage.getItem(credentialKey());
+  const existing = await existingContributorCredential();
   if (existing) {
     trace?.mark('credential_end', 'cache_hit');
     return existing;
-  }
-  // Founder machine only: seed a normal contributor Bearer from gitignored `.env.local`.
-  // Never place RVEEL_FOUNDER_ADMIN_TOKEN here — allowlist that contributorId server-side.
-  const founderDevToken =
-    typeof __DEV__ !== 'undefined' && __DEV__
-      ? String(process.env.EXPO_PUBLIC_FOUNDER_DEV_CREDENTIAL_TOKEN || '').trim()
-      : '';
-  if (founderDevToken.length >= 32) {
-    await AsyncStorage.setItem(credentialKey(), founderDevToken);
-    trace?.mark('credential_end', 'founder_dev_seed');
-    return founderDevToken;
-  }
-  const adopted = await adoptLegacyCredential();
-  if (adopted) {
-    trace?.mark('credential_end', 'cache_hit');
-    return adopted;
   }
   const result = await timedAuthorityFetch(trace, 'issue_credential', (signal) =>
     fetch(authorityUrl(), {

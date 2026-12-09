@@ -5,6 +5,8 @@
 
 import { getBackendUrl } from '../config/backendConfig';
 import { isNativeProductIntakeEnabled } from '../config/nativeProductIntakeGate';
+import { existingContributorCredential } from '../evidenceAuthority/device';
+import { sha256Hex } from '../packetContribution/sha256';
 import { createSubmissionContext, saveSubmissionContext } from './submissionContext';
 import type {
   ProductIntakeStatusResponse,
@@ -29,6 +31,65 @@ function intakeBaseUrl(): { ok: true; base: string } | { ok: false; message: str
     };
   }
   return { ok: true, base };
+}
+
+function base64ToBytes(value: string): Uint8Array {
+  const binary = globalThis.atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+
+async function stageIntakeEvidence(
+  base: string,
+  token: string,
+  payload: ProductIntakeSubmitPayload
+): Promise<Array<{ assetId: string; sha256: string }>> {
+  const staged: Array<{ assetId: string; sha256: string }> = [];
+  for (const photo of payload.photos) {
+    const sha256 = sha256Hex(base64ToBytes(photo.base64));
+    const authorize = await fetch(`${base}/api/npf-evidence-upload`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        action: 'authorize',
+        barcode: payload.barcode,
+        kind: photo.kind,
+        mimeType: photo.mimeType,
+        sha256,
+      }),
+    });
+    const authorized = (await authorize.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!authorize.ok || typeof authorized.assetId !== 'string') {
+      throw new Error('evidence_authorization_failed');
+    }
+    const finalize = await fetch(`${base}/api/npf-evidence-upload`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        action: 'finalize',
+        assetId: authorized.assetId,
+        sha256,
+        base64: photo.base64,
+      }),
+    });
+    const finalized = (await finalize.json().catch(() => ({}))) as Record<string, unknown>;
+    if (
+      !finalize.ok ||
+      finalized.assetId !== authorized.assetId ||
+      finalized.sha256 !== sha256
+    ) {
+      throw new Error('evidence_finalize_failed');
+    }
+    staged.push({ assetId: authorized.assetId, sha256 });
+  }
+  return staged;
 }
 
 export async function probeNativeProductIntakeAvailable(): Promise<boolean> {
@@ -77,6 +138,15 @@ export async function submitProductIntake(
   }
   try {
     const base = dest.base;
+    const contributorToken = await existingContributorCredential();
+    if (!contributorToken) {
+      return {
+        ok: false,
+        reason: 'unavailable',
+        message: 'A verified contributor credential is required before this product can be sent.',
+      };
+    }
+    const evidenceAssets = await stageIntakeEvidence(base, contributorToken, payload);
     if (__DEV__) {
       console.info('[productIntake] POST', `${base}/api/product-intake`, {
         barcode: payload.barcode,
@@ -88,13 +158,23 @@ export async function submitProductIntake(
     }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 45000);
+    const {
+      photos: _photos,
+      authorityEnv: _authorityEnv,
+      backendOrigin: _backendOrigin,
+      ...receiptPayload
+    } = payload;
+    void _photos;
+    void _authorityEnv;
+    void _backendOrigin;
     const res = await fetch(`${base}/api/product-intake`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Idempotency-Key': payload.idempotencyKey,
+        Authorization: `Bearer ${contributorToken}`,
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...receiptPayload, evidenceAssets }),
       signal: controller.signal,
     });
     clearTimeout(timer);

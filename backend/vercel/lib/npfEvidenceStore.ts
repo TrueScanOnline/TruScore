@@ -35,6 +35,18 @@ export type NpfEvidenceImageInput = {
   sha256?: string;
 };
 
+export type NpfStagedEvidenceAsset = {
+  assetId: string;
+  contributorIdHash: string;
+  barcode: string;
+  kind: string;
+  mimeType: NpfEvidenceImage['mimeType'];
+  byteLength: number | null;
+  sha256: string;
+  lifecycleStatus: 'authorized' | 'finalized' | 'bound';
+  expiresAt: Date;
+};
+
 const MAX_TOTAL_EVIDENCE_BYTES = PRODUCT_INTAKE_MAX_PHOTO_BYTES * 6;
 
 export const NPF_EVIDENCE_DDL = `
@@ -55,6 +67,23 @@ CREATE INDEX IF NOT EXISTS idx_rveel_npf_evidence_receipt
   ON rveel_npf_evidence_images (receipt_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_rveel_npf_evidence_pending
   ON rveel_npf_evidence_images (lifecycle_status, created_at);
+CREATE TABLE IF NOT EXISTS rveel_npf_evidence_uploads (
+  asset_id TEXT PRIMARY KEY,
+  contributor_id_hash TEXT NOT NULL,
+  barcode TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  mime_type TEXT NOT NULL,
+  byte_length INTEGER,
+  sha256 TEXT NOT NULL,
+  image_bytes BYTEA,
+  lifecycle_status TEXT NOT NULL DEFAULT 'authorized',
+  receipt_id TEXT,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_rveel_npf_evidence_upload_owner
+  ON rveel_npf_evidence_uploads (contributor_id_hash, barcode, lifecycle_status);
 `;
 
 export async function ensureNpfEvidenceSchema(db: NpfQuery): Promise<void> {
@@ -137,6 +166,162 @@ export async function insertNpfEvidenceImages(
   return stored;
 }
 
+export async function authorizeNpfEvidenceUpload(
+  db: NpfQuery,
+  input: {
+    contributorIdHash: string;
+    barcode: string;
+    kind: string;
+    mimeType: string;
+    sha256: string;
+    now?: Date;
+  }
+): Promise<NpfStagedEvidenceAsset> {
+  if (
+    !/^[a-f0-9]{64}$/.test(input.contributorIdHash) ||
+    !/^\d{8,14}$/.test(input.barcode) ||
+    !/^[a-f0-9]{64}$/.test(input.sha256) ||
+    !PRODUCT_INTAKE_ALLOWED_MIME.has(input.mimeType)
+  ) {
+    throw new Error('npf_evidence_authorization_invalid');
+  }
+  const assetId = `npfea_${randomBytes(12).toString('hex')}`;
+  const expiresAt = new Date((input.now ?? new Date()).getTime() + 60 * 60 * 1000);
+  const { rows } = await db.query(
+    `INSERT INTO rveel_npf_evidence_uploads (
+       asset_id, contributor_id_hash, barcode, kind, mime_type, sha256, expires_at
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7)
+     RETURNING asset_id, contributor_id_hash, barcode, kind, mime_type,
+               byte_length, sha256, lifecycle_status, expires_at`,
+    [
+      assetId,
+      input.contributorIdHash,
+      input.barcode,
+      input.kind,
+      input.mimeType,
+      input.sha256,
+      expiresAt.toISOString(),
+    ]
+  );
+  return mapStagedEvidenceRow(rows[0]);
+}
+
+export async function finalizeNpfEvidenceUpload(
+  db: NpfQuery,
+  input: {
+    assetId: string;
+    contributorIdHash: string;
+    bytes: Buffer;
+    sha256: string;
+    now?: Date;
+  }
+): Promise<NpfStagedEvidenceAsset | null> {
+  const { rows: authorizedRows } = await db.query(
+    `SELECT asset_id, contributor_id_hash, barcode, kind, mime_type,
+            byte_length, sha256, lifecycle_status, expires_at
+       FROM rveel_npf_evidence_uploads
+      WHERE asset_id = $1 AND contributor_id_hash = $2
+      FOR UPDATE`,
+    [input.assetId, input.contributorIdHash]
+  );
+  const authorized = authorizedRows[0];
+  if (
+    !authorized ||
+    authorized.lifecycle_status !== 'authorized' ||
+    new Date(authorized.expires_at).getTime() <= (input.now ?? new Date()).getTime()
+  ) {
+    return null;
+  }
+  const verified = verifyNpfEvidenceImage({
+    kind: authorized.kind,
+    mimeType: authorized.mime_type,
+    bytes: input.bytes,
+    sha256: input.sha256,
+  });
+  if (verified.sha256 !== authorized.sha256) throw new Error('npf_evidence_hash_mismatch');
+  const { rows } = await db.query(
+    `UPDATE rveel_npf_evidence_uploads
+        SET byte_length = $3,
+            image_bytes = $4,
+            lifecycle_status = 'finalized',
+            updated_at = NOW()
+      WHERE asset_id = $1
+        AND contributor_id_hash = $2
+        AND lifecycle_status = 'authorized'
+      RETURNING asset_id, contributor_id_hash, barcode, kind, mime_type,
+                byte_length, sha256, lifecycle_status, expires_at`,
+    [input.assetId, input.contributorIdHash, verified.bytes.length, verified.bytes]
+  );
+  return rows[0] ? mapStagedEvidenceRow(rows[0]) : null;
+}
+
+export async function bindFinalizedNpfEvidence(
+  db: NpfQuery,
+  input: {
+    receiptId: string;
+    contributorIdHash: string;
+    barcode: string;
+    assets: Array<{ assetId: string; sha256: string }>;
+    now?: Date;
+  }
+): Promise<NpfEvidenceImage[]> {
+  const uniqueIds = [...new Set(input.assets.map(asset => asset.assetId))];
+  if (
+    !uniqueIds.length ||
+    uniqueIds.length !== input.assets.length ||
+    uniqueIds.length > 6 ||
+    input.assets.some(asset => !/^[a-f0-9]{64}$/.test(asset.sha256))
+  ) {
+    throw new Error('npf_evidence_set_invalid');
+  }
+  const { rows } = await db.query(
+    `SELECT asset_id, contributor_id_hash, barcode, kind, mime_type,
+            byte_length, sha256, image_bytes, lifecycle_status, expires_at
+       FROM rveel_npf_evidence_uploads
+      WHERE asset_id = ANY($1::text[])
+      FOR UPDATE`,
+    [uniqueIds]
+  );
+  const expectedHashes = new Map(input.assets.map(asset => [asset.assetId, asset.sha256]));
+  const now = input.now ?? new Date();
+  if (
+    rows.length !== uniqueIds.length ||
+    rows.some(
+      row =>
+        row.contributor_id_hash !== input.contributorIdHash ||
+        row.barcode !== input.barcode ||
+        row.lifecycle_status !== 'finalized' ||
+        row.sha256 !== expectedHashes.get(row.asset_id) ||
+        !row.image_bytes ||
+        new Date(row.expires_at).getTime() <= now.getTime()
+    )
+  ) {
+    throw new Error('npf_evidence_assets_not_finalized');
+  }
+  const verifiedInputs = rows.map(row =>
+    verifyNpfEvidenceImage({
+      kind: row.kind,
+      mimeType: row.mime_type,
+      bytes: Buffer.isBuffer(row.image_bytes) ? row.image_bytes : Buffer.from(row.image_bytes),
+      sha256: row.sha256,
+    })
+  );
+  if (!verifiedInputs.some(image => image.kind === 'front_of_pack')) {
+    throw new Error('npf_evidence_front_missing');
+  }
+  const stored = await insertNpfEvidenceImages(db, input.receiptId, verifiedInputs);
+  const bound = await db.query(
+    `UPDATE rveel_npf_evidence_uploads
+        SET lifecycle_status = 'bound', receipt_id = $2, updated_at = NOW()
+      WHERE asset_id = ANY($1::text[])
+        AND contributor_id_hash = $3
+        AND lifecycle_status = 'finalized'`,
+    [uniqueIds, input.receiptId, input.contributorIdHash]
+  );
+  if (bound.rowCount !== uniqueIds.length) throw new Error('npf_evidence_bind_race');
+  return stored;
+}
+
 export async function getNpfEvidenceImages(
   db: NpfQuery,
   receiptId: string
@@ -190,5 +375,19 @@ function mapEvidenceRow(row: any): NpfEvidenceImage {
     bytes: Buffer.isBuffer(row.image_bytes) ? row.image_bytes : Buffer.from(row.image_bytes),
     lifecycleStatus: row.lifecycle_status,
     createdAt: new Date(row.created_at),
+  };
+}
+
+function mapStagedEvidenceRow(row: any): NpfStagedEvidenceAsset {
+  return {
+    assetId: row.asset_id,
+    contributorIdHash: row.contributor_id_hash,
+    barcode: row.barcode,
+    kind: row.kind,
+    mimeType: row.mime_type,
+    byteLength: row.byte_length == null ? null : Number(row.byte_length),
+    sha256: row.sha256,
+    lifecycleStatus: row.lifecycle_status,
+    expiresAt: new Date(row.expires_at),
   };
 }
