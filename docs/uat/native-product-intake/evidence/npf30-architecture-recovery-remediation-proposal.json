@@ -1,0 +1,487 @@
+{
+  "generatedAt": "2026-12-09T07:59:01.554Z",
+  "mode": "read_only_proposal",
+  "contributorsFromRejectedHandoff": [
+    {
+      "contributor_id": "rveel_921d876e7229ce04",
+      "account_id": null,
+      "created_at": "1796714425969"
+    },
+    {
+      "contributor_id": "rveel_f000be9db55e4c54",
+      "account_id": null,
+      "created_at": "1796711481268"
+    },
+    {
+      "contributor_id": "rveel_55b360035e37ff88",
+      "account_id": null,
+      "created_at": "1796710864993"
+    },
+    {
+      "contributor_id": "rveel_9c2fe154719852ea",
+      "account_id": null,
+      "created_at": "1796710725704"
+    },
+    {
+      "contributor_id": "rveel_d4bd63bc118580fc",
+      "account_id": null,
+      "created_at": "1796710587244"
+    }
+  ],
+  "barcodePlans": [
+    {
+      "barcode": "9414125000103",
+      "class": "genuine_ea_admitted_off_blocked",
+      "candidateReceipts": [
+        "pir_a653851814abc35ef34caec6"
+      ],
+      "handoffStatuses": [
+        {
+          "receiptId": "pir_a653851814abc35ef34caec6",
+          "ea": "ok",
+          "offFields": "pending_founder_live_approval",
+          "offImage": "pending_founder_live_approval",
+          "eaSubmissionKey": "product-intake:pir_a653851814abc35ef34caec6:ingredients"
+        }
+      ],
+      "contributorIds": [
+        "rveel_921d876e7229ce04"
+      ],
+      "prevailingVersionIds": [
+        {
+          "versionId": "ver_d86edeb537e2",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|ingredients_text",
+          "submissionKey": "product-intake:pir_a653851814abc35ef34caec6:ingredients",
+          "contributorId": "rveel_921d876e7229ce04"
+        },
+        {
+          "versionId": "ver_9231c06ac3d6",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|nutrient:carbohydrates|basis:per_100g",
+          "submissionKey": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+          "contributorId": "rveel_921d876e7229ce04"
+        },
+        {
+          "versionId": "ver_204c495bea04",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|nutrient:energy-kj|basis:per_100g",
+          "submissionKey": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+          "contributorId": "rveel_921d876e7229ce04"
+        },
+        {
+          "versionId": "ver_1a4d70393968",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|nutrient:fat|basis:per_100g",
+          "submissionKey": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+          "contributorId": "rveel_921d876e7229ce04"
+        },
+        {
+          "versionId": "ver_2b12cd5788dc",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|nutrient:proteins|basis:per_100g",
+          "submissionKey": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+          "contributorId": "rveel_921d876e7229ce04"
+        },
+        {
+          "versionId": "ver_830ab1c5ee4e",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|nutrient:saturated-fat|basis:per_100g",
+          "submissionKey": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+          "contributorId": "rveel_921d876e7229ce04"
+        },
+        {
+          "versionId": "ver_60608c6da266",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|nutrient:sodium|basis:per_100g",
+          "submissionKey": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+          "contributorId": "rveel_921d876e7229ce04"
+        },
+        {
+          "versionId": "ver_ad5272462788",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|nutrient:sugars|basis:per_100g",
+          "submissionKey": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+          "contributorId": "rveel_921d876e7229ce04"
+        },
+        {
+          "versionId": "ver_3bef25103569",
+          "domain": "origins",
+          "subjectKey": "origins|made_in",
+          "submissionKey": "product-intake:pir_a653851814abc35ef34caec6:origins:0",
+          "contributorId": "rveel_921d876e7229ce04"
+        }
+      ],
+      "offDispatch": [
+        {
+          "dispatchId": "off_827d01dc",
+          "status": "pending_unconfigured",
+          "submissionKey": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+          "versionId": "ver_204c495bea04"
+        },
+        {
+          "dispatchId": "off_ad99c06c",
+          "status": "pending_unconfigured",
+          "submissionKey": "product-intake:pir_a653851814abc35ef34caec6:ingredients",
+          "versionId": "ver_d86edeb537e2"
+        }
+      ],
+      "proposedActions": [
+        "Retain candidate + handoff rows for provenance (no delete).",
+        "No completed live OFF send for this barcode under inventory.",
+        "EA prevailing versions admitted via rejected anonymous handoff — propose founder-authorised withdrawal under original EA withdrawal procedure; do not silent overwrite.",
+        "Mark 2 pending/unconfigured OFF rows non-executable operationally after recovery deploy (baseline does not arm pending_unconfigured).",
+        "Revoke/rotate anonymous contributor credentials only via original founder/admin revocation path after explicit approval."
+      ]
+    },
+    {
+      "barcode": "2099000000077",
+      "class": "synthetic_probe",
+      "candidateReceipts": [
+        "pir_65ec6a8ad5711e1693e5a878"
+      ],
+      "handoffStatuses": [
+        {
+          "receiptId": "pir_65ec6a8ad5711e1693e5a878",
+          "ea": "ok",
+          "offFields": "skipped_synthetic",
+          "offImage": "skipped_synthetic",
+          "eaSubmissionKey": "product-intake:pir_65ec6a8ad5711e1693e5a878:ingredients"
+        }
+      ],
+      "contributorIds": [
+        "rveel_55b360035e37ff88"
+      ],
+      "prevailingVersionIds": [
+        {
+          "versionId": "ver_574da9b4ca79",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|ingredients_text",
+          "submissionKey": "product-intake:pir_65ec6a8ad5711e1693e5a878:ingredients",
+          "contributorId": "rveel_55b360035e37ff88"
+        },
+        {
+          "versionId": "ver_ed9370c904a6",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|nutrient:fat|basis:per_100g",
+          "submissionKey": "product-intake:pir_65ec6a8ad5711e1693e5a878:nutrition",
+          "contributorId": "rveel_55b360035e37ff88"
+        }
+      ],
+      "offDispatch": [
+        {
+          "dispatchId": "off_47bed836",
+          "status": "pending_unconfigured",
+          "submissionKey": "product-intake:pir_65ec6a8ad5711e1693e5a878:nutrition",
+          "versionId": "ver_ed9370c904a6"
+        },
+        {
+          "dispatchId": "off_f0aad365",
+          "status": "pending_unconfigured",
+          "submissionKey": "product-intake:pir_65ec6a8ad5711e1693e5a878:ingredients",
+          "versionId": "ver_574da9b4ca79"
+        }
+      ],
+      "proposedActions": [
+        "Retain candidate + handoff rows for provenance (no delete).",
+        "OFF remediation for any live synthetic catalogue row via OFF-compliant process only (see 2099000000088 doc).",
+        "EA prevailing versions admitted via rejected anonymous handoff — propose founder-authorised withdrawal under original EA withdrawal procedure; do not silent overwrite.",
+        "Mark 2 pending/unconfigured OFF rows non-executable operationally after recovery deploy (baseline does not arm pending_unconfigured).",
+        "Revoke/rotate anonymous contributor credentials only via original founder/admin revocation path after explicit approval."
+      ]
+    },
+    {
+      "barcode": "2099000000088",
+      "class": "synthetic_probe",
+      "candidateReceipts": [
+        "pir_9e54c7ca0f0e7f0647947ba6"
+      ],
+      "handoffStatuses": [
+        {
+          "receiptId": "pir_9e54c7ca0f0e7f0647947ba6",
+          "ea": "ok",
+          "offFields": "skipped_synthetic",
+          "offImage": "skipped_synthetic",
+          "eaSubmissionKey": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:ingredients"
+        }
+      ],
+      "contributorIds": [
+        "rveel_9c2fe154719852ea"
+      ],
+      "prevailingVersionIds": [
+        {
+          "versionId": "ver_18d4d0e0f98a",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|ingredients_text",
+          "submissionKey": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:ingredients",
+          "contributorId": "rveel_9c2fe154719852ea"
+        },
+        {
+          "versionId": "ver_384a7949b6bf",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|nutrient:fat|basis:per_100g",
+          "submissionKey": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:nutrition",
+          "contributorId": "rveel_9c2fe154719852ea"
+        },
+        {
+          "versionId": "ver_0d8e1ec1a574",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|nutrient:proteins|basis:per_100g",
+          "submissionKey": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:nutrition",
+          "contributorId": "rveel_9c2fe154719852ea"
+        },
+        {
+          "versionId": "ver_d14e1fbf38b4",
+          "domain": "origins",
+          "subjectKey": "origins|made_in",
+          "submissionKey": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:origins:0",
+          "contributorId": "rveel_9c2fe154719852ea"
+        },
+        {
+          "versionId": "ver_1f544bcd7aba",
+          "domain": "packet_claims",
+          "subjectKey": "packet_claims|register:total_sugars|scope:established_packet_statement",
+          "submissionKey": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:claims:0",
+          "contributorId": "rveel_9c2fe154719852ea"
+        }
+      ],
+      "offDispatch": [
+        {
+          "dispatchId": "off_f6452eb6",
+          "status": "sent",
+          "submissionKey": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:nutrition",
+          "versionId": "ver_384a7949b6bf"
+        },
+        {
+          "dispatchId": "off_f36b466c",
+          "status": "sent",
+          "submissionKey": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:ingredients",
+          "versionId": "ver_18d4d0e0f98a"
+        }
+      ],
+      "proposedActions": [
+        "Retain candidate + handoff rows for provenance (no delete).",
+        "OFF remediation for any live synthetic catalogue row via OFF-compliant process only (see 2099000000088 doc).",
+        "EA prevailing versions admitted via rejected anonymous handoff — propose founder-authorised withdrawal under original EA withdrawal procedure; do not silent overwrite.",
+        "No pending OFF rows.",
+        "Revoke/rotate anonymous contributor credentials only via original founder/admin revocation path after explicit approval."
+      ]
+    },
+    {
+      "barcode": "2099000000099",
+      "class": "synthetic_probe",
+      "candidateReceipts": [
+        "pir_57ff13ff584d9222ddfb364c"
+      ],
+      "handoffStatuses": [
+        {
+          "receiptId": "pir_57ff13ff584d9222ddfb364c",
+          "ea": "failed",
+          "offFields": "skipped_synthetic",
+          "offImage": "skipped_synthetic",
+          "eaSubmissionKey": "product-intake:pir_57ff13ff584d9222ddfb364c"
+        }
+      ],
+      "contributorIds": [
+        "rveel_d4bd63bc118580fc"
+      ],
+      "prevailingVersionIds": [],
+      "offDispatch": [],
+      "proposedActions": [
+        "Retain candidate + handoff rows for provenance (no delete).",
+        "OFF remediation for any live synthetic catalogue row via OFF-compliant process only (see 2099000000088 doc).",
+        "No successful EA handoff.",
+        "No pending OFF rows.",
+        "Revoke/rotate anonymous contributor credentials only via original founder/admin revocation path after explicit approval."
+      ]
+    },
+    {
+      "barcode": "9414125777777",
+      "class": "candidate_only",
+      "candidateReceipts": [
+        "pir_4d7f76e45a72251429940b1d"
+      ],
+      "handoffStatuses": [],
+      "contributorIds": [],
+      "prevailingVersionIds": [],
+      "offDispatch": [],
+      "proposedActions": [
+        "Retain candidate + handoff rows for provenance (no delete).",
+        "No completed live OFF send for this barcode under inventory.",
+        "No successful EA handoff.",
+        "No pending OFF rows.",
+        "Revoke/rotate anonymous contributor credentials only via original founder/admin revocation path after explicit approval."
+      ]
+    },
+    {
+      "barcode": "9414125888888",
+      "class": "candidate_only",
+      "candidateReceipts": [
+        "pir_56aa7c3df317e4ec672b9027"
+      ],
+      "handoffStatuses": [],
+      "contributorIds": [],
+      "prevailingVersionIds": [],
+      "offDispatch": [],
+      "proposedActions": [
+        "Retain candidate + handoff rows for provenance (no delete).",
+        "No completed live OFF send for this barcode under inventory.",
+        "No successful EA handoff.",
+        "No pending OFF rows.",
+        "Revoke/rotate anonymous contributor credentials only via original founder/admin revocation path after explicit approval."
+      ]
+    },
+    {
+      "barcode": "9414125999999",
+      "class": "candidate_only",
+      "candidateReceipts": [
+        "pir_48c5b18d649f954fc54f3dd9"
+      ],
+      "handoffStatuses": [],
+      "contributorIds": [],
+      "prevailingVersionIds": [],
+      "offDispatch": [],
+      "proposedActions": [
+        "Retain candidate + handoff rows for provenance (no delete).",
+        "No completed live OFF send for this barcode under inventory.",
+        "No successful EA handoff.",
+        "No pending OFF rows.",
+        "Revoke/rotate anonymous contributor credentials only via original founder/admin revocation path after explicit approval."
+      ]
+    },
+    {
+      "barcode": "516095099046",
+      "class": "genuine_live_off_created",
+      "candidateReceipts": [
+        "pir_5b982e586aed1796598f7ec6"
+      ],
+      "handoffStatuses": [
+        {
+          "receiptId": "pir_5b982e586aed1796598f7ec6",
+          "ea": "ok",
+          "offFields": "ok",
+          "offImage": "ok",
+          "eaSubmissionKey": "product-intake:pir_5b982e586aed1796598f7ec6:ingredients"
+        }
+      ],
+      "contributorIds": [
+        "rveel_f000be9db55e4c54"
+      ],
+      "prevailingVersionIds": [
+        {
+          "versionId": "ver_efa753a1d35c",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|ingredients_text",
+          "submissionKey": "product-intake:pir_5b982e586aed1796598f7ec6:ingredients",
+          "contributorId": "rveel_f000be9db55e4c54"
+        },
+        {
+          "versionId": "ver_2306ee974725",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|nutrient:carbohydrates|basis:per_100g",
+          "submissionKey": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+          "contributorId": "rveel_f000be9db55e4c54"
+        },
+        {
+          "versionId": "ver_0b40b2d741f3",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|nutrient:energy-kj|basis:per_100g",
+          "submissionKey": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+          "contributorId": "rveel_f000be9db55e4c54"
+        },
+        {
+          "versionId": "ver_bc7baca4e64c",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|nutrient:fat|basis:per_100g",
+          "submissionKey": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+          "contributorId": "rveel_f000be9db55e4c54"
+        },
+        {
+          "versionId": "ver_bea6fa922f27",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|nutrient:proteins|basis:per_100g",
+          "submissionKey": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+          "contributorId": "rveel_f000be9db55e4c54"
+        },
+        {
+          "versionId": "ver_0da5f0917867",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|nutrient:saturated-fat|basis:per_100g",
+          "submissionKey": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+          "contributorId": "rveel_f000be9db55e4c54"
+        },
+        {
+          "versionId": "ver_9b9d84f272a6",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|nutrient:sodium|basis:per_100g",
+          "submissionKey": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+          "contributorId": "rveel_f000be9db55e4c54"
+        },
+        {
+          "versionId": "ver_fab5f716c30f",
+          "domain": "ingredients_nutrition",
+          "subjectKey": "ingredients_nutrition|nutrient:sugars|basis:per_100g",
+          "submissionKey": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+          "contributorId": "rveel_f000be9db55e4c54"
+        }
+      ],
+      "offDispatch": [
+        {
+          "dispatchId": "off_4e5b4e2d",
+          "status": "sent",
+          "submissionKey": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+          "versionId": "ver_0b40b2d741f3"
+        },
+        {
+          "dispatchId": "off_fcd5bb4f",
+          "status": "sent",
+          "submissionKey": "product-intake:pir_5b982e586aed1796598f7ec6:ingredients",
+          "versionId": "ver_efa753a1d35c"
+        }
+      ],
+      "proposedActions": [
+        "Retain candidate + handoff rows for provenance (no delete).",
+        "Retain live OFF product; no overwrite/delete without founder OFF-compliant procedure.",
+        "EA prevailing versions admitted via rejected anonymous handoff — propose founder-authorised withdrawal under original EA withdrawal procedure; do not silent overwrite.",
+        "No pending OFF rows.",
+        "Revoke/rotate anonymous contributor credentials only via original founder/admin revocation path after explicit approval."
+      ]
+    },
+    {
+      "barcode": "2099000000002",
+      "class": "synthetic_probe",
+      "candidateReceipts": [
+        "pir_bf75a6688459b9d70f3d18ae"
+      ],
+      "handoffStatuses": [],
+      "contributorIds": [],
+      "prevailingVersionIds": [],
+      "offDispatch": [],
+      "proposedActions": [
+        "Retain candidate + handoff rows for provenance (no delete).",
+        "OFF remediation for any live synthetic catalogue row via OFF-compliant process only (see 2099000000088 doc).",
+        "No successful EA handoff.",
+        "No pending OFF rows.",
+        "Revoke/rotate anonymous contributor credentials only via original founder/admin revocation path after explicit approval."
+      ]
+    },
+    {
+      "barcode": "2099000000001",
+      "class": "synthetic_probe",
+      "candidateReceipts": [
+        "pir_657d1f48f83e976905cf8250"
+      ],
+      "handoffStatuses": [],
+      "contributorIds": [],
+      "prevailingVersionIds": [],
+      "offDispatch": [],
+      "proposedActions": [
+        "Retain candidate + handoff rows for provenance (no delete).",
+        "OFF remediation for any live synthetic catalogue row via OFF-compliant process only (see 2099000000088 doc).",
+        "No successful EA handoff.",
+        "No pending OFF rows.",
+        "Revoke/rotate anonymous contributor credentials only via original founder/admin revocation path after explicit approval."
+      ]
+    }
+  ]
+}
