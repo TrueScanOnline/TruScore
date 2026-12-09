@@ -112,14 +112,24 @@ export async function reserveNpfGtin(
          fencing_version = rveel_npf_gtin_reservations.fencing_version + 1,
          lease_expires_at = EXCLUDED.lease_expires_at,
          updated_at = NOW()
+       WHERE rveel_npf_gtin_reservations.owner_id = EXCLUDED.owner_id
+          OR rveel_npf_gtin_reservations.lease_expires_at <= $5
        RETURNING canonical_gtin, destination, owner_id, fencing_version, lease_expires_at`,
       [
         input.identity.primaryReservationKey,
         input.destination,
         input.ownerId,
         expires.toISOString(),
+        now.toISOString(),
       ]
     );
+    // A concurrent first insert may have committed after the SELECT above.
+    // PostgreSQL re-checks the ON CONFLICT predicate against that row; no
+    // RETURNING row means the unexpired foreign lease won and must not be stolen.
+    if (reserved.rowCount !== 1) {
+      await client.query('ROLLBACK');
+      return { ok: false, reason: 'lease_held' };
+    }
 
     for (const variant of input.identity.variants) {
       const indexed = await client.query(
@@ -147,6 +157,45 @@ export async function reserveNpfGtin(
   } finally {
     client.release();
   }
+}
+
+export async function renewNpfGtinLease(
+  db: Pick<Pool | PoolClient, 'query'>,
+  input: {
+    canonicalGtin: string;
+    destination: NpfDestination;
+    ownerId: string;
+    fencingVersion: number;
+    leaseMs?: number;
+    now?: Date;
+  }
+): Promise<ReserveNpfGtinResult> {
+  const leaseMs = input.leaseMs ?? 5 * 60 * 1000;
+  if (!input.ownerId.trim() || leaseMs < 1_000) throw new Error('npf_reservation_input_invalid');
+  const now = input.now ?? new Date();
+  const expires = new Date(now.getTime() + leaseMs);
+  const result = await db.query(
+    `UPDATE rveel_npf_gtin_reservations
+        SET fencing_version = fencing_version + 1,
+            lease_expires_at = $6,
+            updated_at = NOW()
+      WHERE canonical_gtin = $1
+        AND destination = $2
+        AND owner_id = $3
+        AND fencing_version = $4
+        AND lease_expires_at > $5
+      RETURNING canonical_gtin, destination, owner_id, fencing_version, lease_expires_at`,
+    [
+      input.canonicalGtin,
+      input.destination,
+      input.ownerId,
+      input.fencingVersion,
+      now.toISOString(),
+      expires.toISOString(),
+    ]
+  );
+  if (result.rowCount !== 1) return { ok: false, reason: 'lease_held' };
+  return { ok: true, lease: mapLease(result.rows[0]) };
 }
 
 export function reservationFenceAllows(

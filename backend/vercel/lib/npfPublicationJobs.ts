@@ -28,12 +28,18 @@ export type NpfPublicationOutcome = {
   updatedAt: Date;
 };
 
+export type NpfPublicationFence = {
+  ownerId: string;
+  fencingVersion: number;
+};
+
 export const NPF_PUBLICATION_JOB_DDL = `
 CREATE TABLE IF NOT EXISTS rveel_npf_publication_jobs (
   job_id TEXT PRIMARY KEY,
   receipt_id TEXT NOT NULL,
   canonical_gtin TEXT NOT NULL,
   destination TEXT NOT NULL,
+  reservation_owner_id TEXT NOT NULL,
   reservation_fencing_version BIGINT NOT NULL,
   intent_sha256 TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -50,6 +56,8 @@ CREATE TABLE IF NOT EXISTS rveel_npf_publication_job_outcomes (
 );
 CREATE INDEX IF NOT EXISTS idx_rveel_npf_publication_receipt
   ON rveel_npf_publication_jobs (receipt_id, created_at);
+ALTER TABLE rveel_npf_publication_jobs
+  ADD COLUMN IF NOT EXISTS reservation_owner_id TEXT;
 `;
 
 export async function ensureNpfPublicationJobSchema(db: Pick<Pool, 'query'>): Promise<void> {
@@ -62,6 +70,7 @@ export async function createNpfPublicationJob(
     receiptId: string;
     canonicalGtin: string;
     destination: 'staging' | 'blocked';
+    reservationOwnerId: string;
     reservationFencingVersion: number;
     intentSha256: string;
     tracks?: NpfPublicationTrack[];
@@ -75,20 +84,29 @@ export async function createNpfPublicationJob(
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query(
+    const inserted = await client.query(
       `INSERT INTO rveel_npf_publication_jobs (
          job_id, receipt_id, canonical_gtin, destination,
-         reservation_fencing_version, intent_sha256
-       ) VALUES ($1,$2,$3,$4,$5,$6)`,
+         reservation_owner_id, reservation_fencing_version, intent_sha256
+       )
+       SELECT $1,$2,$3,$4,$5,$6,$7
+         FROM rveel_npf_gtin_reservations
+        WHERE canonical_gtin = $3
+          AND destination = $4
+          AND owner_id = $5
+          AND fencing_version = $6
+          AND lease_expires_at > NOW()`,
       [
         jobId,
         input.receiptId,
         input.canonicalGtin,
         input.destination,
+        input.reservationOwnerId,
         input.reservationFencingVersion,
         input.intentSha256,
       ]
     );
+    if (inserted.rowCount !== 1) throw new Error('npf_publication_fence_lost');
     const outcomes: NpfPublicationOutcome[] = [];
     for (const track of tracks) {
       const { rows } = await client.query(
@@ -120,13 +138,26 @@ export function nextNpfPublicationAction(
 export async function claimNpfPublicationDispatch(
   db: Pick<PoolClient, 'query'>,
   jobId: string,
-  track: NpfPublicationTrack
+  track: NpfPublicationTrack,
+  fence: NpfPublicationFence
 ): Promise<boolean> {
   const result = await db.query(
-    `UPDATE rveel_npf_publication_job_outcomes
+    `UPDATE rveel_npf_publication_job_outcomes AS outcome
         SET status = 'dispatching', attempt_count = attempt_count + 1, updated_at = NOW()
-      WHERE job_id = $1 AND track = $2 AND status = 'intent_persisted'`,
-    [jobId, track]
+       FROM rveel_npf_publication_jobs AS job
+       JOIN rveel_npf_gtin_reservations AS reservation
+         ON reservation.canonical_gtin = job.canonical_gtin
+        AND reservation.destination = job.destination
+      WHERE outcome.job_id = $1
+        AND outcome.track = $2
+        AND outcome.status = 'intent_persisted'
+        AND job.job_id = outcome.job_id
+        AND job.reservation_owner_id = $3
+        AND job.reservation_fencing_version = $4
+        AND reservation.owner_id = $3
+        AND reservation.fencing_version = $4
+        AND reservation.lease_expires_at > NOW()`,
+    [jobId, track, fence.ownerId, fence.fencingVersion]
   );
   return result.rowCount === 1;
 }
@@ -135,14 +166,28 @@ export async function recordNpfPublicationUncertain(
   db: Pick<Pool | PoolClient, 'query'>,
   jobId: string,
   track: NpfPublicationTrack,
+  fence: NpfPublicationFence,
   detail: string
-): Promise<void> {
-  await db.query(
-    `UPDATE rveel_npf_publication_job_outcomes
-        SET status = 'uncertain', detail = $3, updated_at = NOW()
-      WHERE job_id = $1 AND track = $2 AND status = 'dispatching'`,
-    [jobId, track, detail.slice(0, 1000)]
+): Promise<boolean> {
+  const result = await db.query(
+    `UPDATE rveel_npf_publication_job_outcomes AS outcome
+        SET status = 'uncertain', detail = $5, updated_at = NOW()
+       FROM rveel_npf_publication_jobs AS job
+       JOIN rveel_npf_gtin_reservations AS reservation
+         ON reservation.canonical_gtin = job.canonical_gtin
+        AND reservation.destination = job.destination
+      WHERE outcome.job_id = $1
+        AND outcome.track = $2
+        AND outcome.status = 'dispatching'
+        AND job.job_id = outcome.job_id
+        AND job.reservation_owner_id = $3
+        AND job.reservation_fencing_version = $4
+        AND reservation.owner_id = $3
+        AND reservation.fencing_version = $4
+        AND reservation.lease_expires_at > NOW()`,
+    [jobId, track, fence.ownerId, fence.fencingVersion, detail.slice(0, 1000)]
   );
+  return result.rowCount === 1;
 }
 
 export function reconcileNpfPublicationReadback(input: {
@@ -160,17 +205,37 @@ export async function recordNpfPublicationReconciliation(
   input: {
     jobId: string;
     track: NpfPublicationTrack;
+    fence: NpfPublicationFence;
     status: 'confirmed' | 'mismatch' | 'manual_review';
     detail: string;
   }
-): Promise<void> {
-  await db.query(
-    `UPDATE rveel_npf_publication_job_outcomes
-        SET status = $3, detail = $4, updated_at = NOW()
-      WHERE job_id = $1 AND track = $2
-        AND status IN ('uncertain', 'readback_required', 'dispatching')`,
-    [input.jobId, input.track, input.status, input.detail.slice(0, 1000)]
+): Promise<boolean> {
+  const result = await db.query(
+    `UPDATE rveel_npf_publication_job_outcomes AS outcome
+        SET status = $5, detail = $6, updated_at = NOW()
+       FROM rveel_npf_publication_jobs AS job
+       JOIN rveel_npf_gtin_reservations AS reservation
+         ON reservation.canonical_gtin = job.canonical_gtin
+        AND reservation.destination = job.destination
+      WHERE outcome.job_id = $1
+        AND outcome.track = $2
+        AND outcome.status IN ('uncertain', 'readback_required', 'dispatching')
+        AND job.job_id = outcome.job_id
+        AND job.reservation_owner_id = $3
+        AND job.reservation_fencing_version = $4
+        AND reservation.owner_id = $3
+        AND reservation.fencing_version = $4
+        AND reservation.lease_expires_at > NOW()`,
+    [
+      input.jobId,
+      input.track,
+      input.fence.ownerId,
+      input.fence.fencingVersion,
+      input.status,
+      input.detail.slice(0, 1000),
+    ]
   );
+  return result.rowCount === 1;
 }
 
 function mapOutcome(row: any): NpfPublicationOutcome {
