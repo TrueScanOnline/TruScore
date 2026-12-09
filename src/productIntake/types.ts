@@ -86,6 +86,8 @@ export type ProductIntakeSubmitFailure = {
     | 'validation'
     | 'rate_limited'
     | 'duplicate'
+    | 'already_known'
+    | 'lookup_unavailable'
     | 'timeout'
     | 'network'
     | 'server'

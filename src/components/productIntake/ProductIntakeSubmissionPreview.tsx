@@ -35,7 +35,16 @@ type Props = {
 };
 
 function handoffSummary(handoff: ProductIntakeHandoffStatusView | null | undefined): string | null {
-  if (!handoff) return 'Shared OFF/Vercel processing queued after receipt.';
+  if (!handoff) {
+    return 'Received as a segregated candidate only — not admitted to Evidence Authority and not published to OFF.';
+  }
+  const isolated =
+    handoff.eaStatus === 'skipped_architecture_recovery' ||
+    handoff.offFieldsStatus === 'skipped_architecture_recovery' ||
+    handoff.offImageStatus === 'skipped_architecture_recovery';
+  if (isolated) {
+    return 'Segregated candidate receipt retained. Automatic Evidence Authority admission and OFF publication remain isolated under original architecture.';
+  }
   const parts = [
     `Evidence Authority: ${handoff.eaStatus}`,
     `OFF fields: ${handoff.offFieldsStatus}`,

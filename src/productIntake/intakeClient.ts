@@ -81,6 +81,26 @@ export async function submitProductIntake(
       console.info('[productIntake] response', { status: res.status, ok: res.ok });
     }
     const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (res.status === 409 || body.reason === 'product_already_known') {
+      return {
+        ok: false,
+        reason: 'already_known',
+        message:
+          typeof body.message === 'string'
+            ? body.message
+            : 'This product is already in the catalogue. Use Check product again for the normal Product Page.',
+      };
+    }
+    if (body.reason === 'identity_lookup_unavailable') {
+      return {
+        ok: false,
+        reason: 'lookup_unavailable',
+        message:
+          typeof body.message === 'string'
+            ? body.message
+            : 'Product identity lookup is temporarily unavailable. Try again later.',
+      };
+    }
     if (res.status === 503 || body.reason === 'not_enabled' || body.reason === 'unavailable') {
       return {
         ok: false,

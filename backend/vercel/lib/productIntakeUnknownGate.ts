@@ -1,21 +1,35 @@
 /**
  * Server-side unknown-product eligibility for candidate intake.
- * Uses the approved OFF product-read host. A lookup failure is NOT treated as unknown.
+ *
+ * Reuses the approved World OFF product-resolution contract via fetchProductFromOFF
+ * (barcode variants, product-payload hit, HTTP 404 → not_found, transient fail-closed).
+ * Does not invent a competing unknown-product definition.
+ * Confined to NPF eligibility — does not alter the shared resolution pipeline.
  */
 
-import { offProductApiUrl } from '../truescan-src/services/offReadTarget';
+import { toWorldOffLookupBarcode } from '../truescan-src/utils/barcodeNormalization';
+import { fetchProductFromOFF } from '../truescan-src/services/openFoodFacts';
+import type { OffFetchResult } from '../truescan-src/services/offRetrievalOutcome';
 
 export type UnknownProductGateResult =
   | { ok: true }
-  | { ok: false; reason: 'product_already_known' | 'identity_lookup_unavailable'; status: number; message: string };
+  | {
+      ok: false;
+      reason: 'product_already_known' | 'identity_lookup_unavailable';
+      status: number;
+      message: string;
+    };
+
+export type ProductResolutionFn = (barcode: string) => Promise<OffFetchResult>;
 
 /**
- * Fail closed: only status=0 (not found) allows candidate intake.
- * status=1 rejects. Network/API errors reject with 503.
+ * Permit candidate intake only when approved resolution returns authoritative not_found.
+ * hit → reject (use normal Product Page / contribution).
+ * retrieval_error / invalid → fail closed (retry / error), never treat as unknown.
  */
 export async function assertUnknownProductForIntake(
   barcode: string,
-  fetchImpl: typeof fetch = fetch
+  resolveProduct: ProductResolutionFn = fetchProductFromOFF
 ): Promise<UnknownProductGateResult> {
   const code = (barcode || '').trim();
   if (!/^\d{8,14}$/.test(code)) {
@@ -26,30 +40,25 @@ export async function assertUnknownProductForIntake(
       message: 'Barcode is not valid for identity lookup.',
     };
   }
+
   try {
-    const url = `${offProductApiUrl(code, process.env.RVEEL_EVIDENCE_AUTHORITY_ENV, 'v2')}?fields=code`;
-    const response = await fetchImpl(url, {
-      method: 'GET',
-      headers: { 'User-Agent': 'Rveel/1.0.0 (truescan@example.com)', Accept: 'application/json' },
-    });
-    if (!response.ok) {
-      return {
-        ok: false,
-        reason: 'identity_lookup_unavailable',
-        status: 503,
-        message: 'Product identity lookup is temporarily unavailable. Try again later.',
-      };
+    // Same lookup barcode contract as Result / productServiceOptimized (no double-normalisation).
+    const lookupBarcode = toWorldOffLookupBarcode(code);
+    const result = await resolveProduct(lookupBarcode);
+
+    if (result.kind === 'not_found') {
+      return { ok: true };
     }
-    const body = (await response.json()) as { status?: number };
-    if (body.status === 1) {
+    if (result.kind === 'hit') {
       return {
         ok: false,
         reason: 'product_already_known',
         status: 409,
-        message: 'This barcode already has a product record. Use the normal contribution path.',
+        message:
+          'This barcode already has a product record. Open the normal Product Page and use existing contribution.',
       };
     }
-    if (body.status === 0) return { ok: true };
+    // retrieval_error — network/service/ambiguous. Not unknown.
     return {
       ok: false,
       reason: 'identity_lookup_unavailable',
