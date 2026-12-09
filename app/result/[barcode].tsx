@@ -1645,6 +1645,9 @@ function ResultScreenContent() {
           }
           setError(null);
           setLoadingPhase('retrieval_error');
+          // Technical failure is not unknown-product — never restore candidate preview here.
+          setUnknownIntakePreview(null);
+          setUnknownIntakeRestoreError(null);
         } else {
           console.warn('[ResultScreen] Product not found');
           try {
@@ -1654,30 +1657,30 @@ function ResultScreenContent() {
           }
           setError('Product not found in our databases. You can help by adding this product manually.');
           setLoadingPhase('not_found');
-        }
-        // After authoritative miss: restore this device's previously received candidate (if any).
-        if (typeof barcode === 'string' && barcode.length >= 8) {
-          setUnknownIntakeRestoring(true);
-          try {
-            const restored = await restoreSubmittedCandidatePreview(barcode);
-            if (!isCurrentLoad()) return;
-            if (restored.ok) {
-              setUnknownIntakePreview({
-                draft: restored.draft,
-                receiptId: restored.receiptId,
-                status: restored.status,
-                handoff: restored.handoff ?? null,
-              });
-              setUnknownIntakeRestoreError(null);
-            } else if (restored.reason === 'no_credential' || restored.reason === 'barcode_mismatch') {
-              setUnknownIntakePreview(null);
-              setUnknownIntakeRestoreError(null);
-            } else {
-              setUnknownIntakePreview(null);
-              setUnknownIntakeRestoreError(restored.message);
+          // After authoritative not-found only: restore this device's previously received candidate.
+          if (typeof barcode === 'string' && barcode.length >= 8) {
+            setUnknownIntakeRestoring(true);
+            try {
+              const restored = await restoreSubmittedCandidatePreview(barcode);
+              if (!isCurrentLoad()) return;
+              if (restored.ok) {
+                setUnknownIntakePreview({
+                  draft: restored.draft,
+                  receiptId: restored.receiptId,
+                  status: restored.status,
+                  handoff: restored.handoff ?? null,
+                });
+                setUnknownIntakeRestoreError(null);
+              } else if (restored.reason === 'no_credential' || restored.reason === 'barcode_mismatch') {
+                setUnknownIntakePreview(null);
+                setUnknownIntakeRestoreError(null);
+              } else {
+                setUnknownIntakePreview(null);
+                setUnknownIntakeRestoreError(restored.message);
+              }
+            } finally {
+              if (isCurrentLoad()) setUnknownIntakeRestoring(false);
             }
-          } finally {
-            if (isCurrentLoad()) setUnknownIntakeRestoring(false);
           }
         }
       }

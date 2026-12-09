@@ -63,16 +63,6 @@ export type EvidenceSubmissionInput = {
    * admission state, eligibility, epoch, and record class here do nothing.
    */
   clientAuthority?: Record<string, unknown>;
-  /**
-   * Handoff-only OFF identity. Does not affect admission, scoring eligibility, or Core Truth.
-   * Used by authorised unknown-product OFF create to set product_name on dispatch fields.
-   */
-  offProductName?: string;
-  /**
-   * Fallback ingredients text for OFF identity create when no scoring-eligible
-   * ingredients_nutrition version was admitted in this submission.
-   */
-  offIngredientsFallback?: string;
 };
 
 export type SharedEvidenceSnapshot = {

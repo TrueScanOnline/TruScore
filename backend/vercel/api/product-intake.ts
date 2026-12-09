@@ -1,10 +1,9 @@
 /**
  * POST/GET /api/product-intake
  *
- * Segregated native product-intake (candidate records only on insert).
- * Never writes evidence_responses, canonical products, or EA tables from the insert path.
- * After durable receipt, a founder-authorised handoff module may invoke existing EA/OFF
- * contracts asynchronously (UAT-gated) without changing admission rules.
+ * Segregated native product-intake (candidate records only).
+ * Never writes evidence_responses, canonical products, or EA tables.
+ * Never schedules anonymous EA admission or elevated OFF handoff.
  * Default OFF via RVEEL_NATIVE_PRODUCT_INTAKE_ENABLED !== '1'.
  * Never exposes uploaded photos as public URLs or public barcode→candidate lookup.
  *
@@ -13,8 +12,7 @@
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { continueAfterResponse } from '../lib/continueAfterResponse';
-import { handoffPublicView, runProductIntakeHandoff } from '../lib/productIntakeHandoff';
+import { handoffPublicView } from '../lib/productIntakeHandoff';
 import { ensureProductIntakeHandoffSchema, getIntakeHandoff } from '../lib/productIntakeHandoffPg';
 import {
   checkIntakeRateLimit,
@@ -23,8 +21,8 @@ import {
   getIntakeByReceipt,
   insertIntakeCandidate,
   newReceiptPair,
-  type IntakeRecord,
 } from '../lib/productIntakePg';
+import { assertUnknownProductForIntake } from '../lib/productIntakeUnknownGate';
 import {
   PRODUCT_INTAKE_BARCODE_RE,
   cleanIntakeText,
@@ -36,7 +34,10 @@ import {
 function handleCORS(res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Idempotency-Key');
+  res.setHeader(
+    'Access-Control-Allow-Headers',
+    'Content-Type, Idempotency-Key, X-Rveel-Intake-Receipt-Token'
+  );
 }
 
 function intakeEnabled(): boolean {
@@ -54,19 +55,12 @@ function clientKey(req: VercelRequest): string {
   return 'unknown';
 }
 
-function scheduleHandoff(poolFactory: () => Promise<import('pg').Pool>, record: IntakeRecord): void {
-  continueAfterResponse(
-    (async () => {
-      const pool = await poolFactory();
-      try {
-        await runProductIntakeHandoff(pool, record);
-      } finally {
-        await pool.end().catch(() => undefined);
-      }
-    })().catch((error) => {
-      console.error('[product-intake-handoff]', error instanceof Error ? error.message : error);
-    })
-  );
+function receiptTokenFromRequest(req: VercelRequest): string {
+  const header = req.headers['x-rveel-intake-receipt-token'];
+  if (typeof header === 'string' && header.trim()) return header.trim();
+  if (Array.isArray(header) && header[0]) return String(header[0]).trim();
+  // Legacy query token accepted only to read existing receipts; prefer header.
+  return typeof req.query.token === 'string' ? req.query.token : '';
 }
 
 async function getPool() {
@@ -98,12 +92,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     if (req.method === 'GET') {
       const receiptId = typeof req.query.receiptId === 'string' ? req.query.receiptId : '';
-      const token = typeof req.query.token === 'string' ? req.query.token : '';
+      const token = receiptTokenFromRequest(req);
       if (!receiptId) {
         return res.status(200).json({ ok: true, enabled: true });
       }
       if (!token) {
         return res.status(400).json({ ok: false, reason: 'validation', message: 'Receipt credential required.' });
+      }
+      // retryHandoff is intentionally ignored — EA/OFF handoff remains architecturally isolated.
+      if (
+        req.query.retryHandoff === '1' ||
+        req.query.retryHandoff === 'true' ||
+        req.query.retryHandoff === 'yes'
+      ) {
+        console.log('[product-intake-handoff-isolated]', JSON.stringify({ receiptId, retryIgnored: true }));
       }
       const pool = await getPool();
       try {
@@ -112,14 +114,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const record = await getIntakeByReceipt(pool, receiptId, token);
         if (!record) {
           return res.status(404).json({ ok: false, reason: 'not_found', message: 'Receipt not found.' });
-        }
-        const retryHandoff =
-          req.query.retryHandoff === '1' ||
-          req.query.retryHandoff === 'true' ||
-          req.query.retryHandoff === 'yes';
-        if (retryHandoff) {
-          // Token-gated retry only — never exposes private candidates by barcode alone.
-          await runProductIntakeHandoff(pool, record);
         }
         const photoMeta = Array.isArray(record.photoMeta) ? record.photoMeta : [];
         const hasFrontPhoto = photoMeta.some(
@@ -152,7 +146,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           }
         }
         const handoff = handoffPublicView(await getIntakeHandoff(pool, record.receiptId));
-        // Token-gated candidate restore fields only — never a public product URL or catalogue insert.
         return res.status(200).json({
           ok: true,
           receiptId: record.receiptId,
@@ -167,7 +160,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           claimsText: record.claimsText,
           certificationsText: record.certificationsText,
           hasFrontPhoto,
-          /** True when front-of-pack BYTEA is present. Other photo kinds are metadata-only. */
           durableFrontPhotoBytes: durableFrontBytes === true,
           photoMeta,
           frontPhotoBase64,
@@ -196,6 +188,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     if (!idempotencyKey || idempotencyKey.length > 120) {
       return res.status(400).json({ ok: false, reason: 'validation', message: 'Idempotency key required.' });
+    }
+
+    // Server-side unknown-product gate — retrieval failure is not treated as unknown.
+    const unknownGate = await assertUnknownProductForIntake(barcode);
+    if (!unknownGate.ok) {
+      return res.status(unknownGate.status).json({
+        ok: false,
+        reason: unknownGate.reason,
+        message: unknownGate.message,
+      });
     }
 
     const productNameRaw = cleanIntakeText(body.productName) ?? '';
@@ -243,9 +245,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             message: replay.message,
           });
         }
-        // Same key + same context: return original candidate. Never overwrite with a new payload.
-        // Retry incomplete downstream handoff without duplicating the candidate.
-        scheduleHandoff(getPool, existing);
         return res.status(200).json({
           ok: true,
           receiptId: existing.receiptId,
@@ -254,7 +253,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           status: existing.status,
           receivedAt: existing.receivedAt.toISOString(),
           idempotentReplay: true,
-          handoffScheduled: true,
+          handoffScheduled: false,
         });
       }
 
@@ -284,9 +283,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         clientKey: requestClientKey,
       });
 
-      // Durable receipt first; EA/OFF handoff is independent follow-up work.
-      scheduleHandoff(getPool, record);
-
       return res.status(201).json({
         ok: true,
         receiptId: record.receiptId,
@@ -296,7 +292,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         receivedAt: record.receivedAt.toISOString(),
         durableFrontPhotoBytes: true,
         additionalPhotosMetadataOnly: photos.photos.nonFrontPhotoCount > 0,
-        handoffScheduled: true,
+        handoffScheduled: false,
       });
     } finally {
       await pool.end().catch(() => undefined);

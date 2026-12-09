@@ -229,11 +229,14 @@ export default function NativeProductIntakeModal({
         setError('Receipt barcode did not match this submission.');
         return;
       }
-      await saveReceiptCredential({
+      const persisted = await saveReceiptCredential({
         barcode: result.barcode,
         receiptId: result.receiptId,
         receiptToken: result.receiptToken,
       });
+      if (!persisted.ok) {
+        console.warn('[NativeProductIntakeModal] SecureStore receipt persist failed:', persisted.reason);
+      }
       const next: ProductIntakeDraft = {
         ...draft,
         receiptId: result.receiptId,

@@ -755,11 +755,14 @@ export default function PacketContributionModal({
     }
     const draft = buildUnknownProductDraft(unknownFormSnapshot());
     // Capability secret goes to SecureStore only — not AsyncStorage / product caches / logs.
-    await saveReceiptCredential({
+    const persisted = await saveReceiptCredential({
       barcode: result.barcode,
       receiptId: result.receiptId,
       receiptToken: result.receiptToken,
     });
+    if (!persisted.ok) {
+      console.warn('[PacketContributionModal] SecureStore receipt persist failed:', persisted.reason);
+    }
     const received: ProductIntakeDraft = {
       ...draft,
       receiptId: result.receiptId,

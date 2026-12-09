@@ -48,59 +48,58 @@ describe('intake handoff parsers', () => {
   });
 });
 
-describe('OFF product_name identity projection', () => {
-  it('includes product_name for authorised new-product create', () => {
+describe('OFF shared projection (baseline — no product_name identity create)', () => {
+  it('projects ingredients without inventing product_name', () => {
     const fields = projectOffWriteFields({
       barcode: '9414125000103',
-      productName: 'Founder Test Jam',
       ingredientsText: 'Sugar, Fruit',
-    });
-    expect(fields).toMatchObject({
-      code: '9414125000103',
-      product_name: 'Founder Test Jam',
-      ingredients_text: 'Sugar, Fruit',
-    });
-  });
-
-  it('allows product_name-only identity fields', () => {
-    const fields = projectOffWriteFields({
-      barcode: '9414125000103',
-      productName: 'Founder Test Jam',
     });
     expect(fields).toEqual({
       code: '9414125000103',
-      product_name: 'Founder Test Jam',
+      ingredients_text: 'Sugar, Fruit',
     });
+    expect(fields).not.toHaveProperty('product_name');
+  });
+
+  it('returns null when no scoring-eligible OFF fields are present', () => {
+    expect(
+      projectOffWriteFields({
+        barcode: '9414125000103',
+      })
+    ).toBeNull();
   });
 });
 
-describe('handoff wiring contracts', () => {
+describe('handoff isolation contracts (architecture recovery)', () => {
   const fs = require('fs') as typeof import('fs');
   const path = require('path') as typeof import('path');
   const REPO = path.join(__dirname, '../../../..');
   const read = (rel: string) => fs.readFileSync(path.join(REPO, rel), 'utf8');
 
-  it('schedules post-receipt handoff without public barcode candidate lookup', () => {
+  it('does not schedule or retry EA/OFF handoff from the candidate API', () => {
     const api = read('backend/vercel/api/product-intake.ts');
-    expect(api).toContain('scheduleHandoff');
-    expect(api).toContain('runProductIntakeHandoff');
+    expect(api).not.toContain('scheduleHandoff');
+    expect(api).not.toContain('runProductIntakeHandoff');
     expect(api).toContain('retryHandoff');
+    expect(api).toContain('retryIgnored');
+    expect(api).toContain('assertUnknownProductForIntake');
     expect(api).not.toMatch(/getIntakeByBarcode|findByBarcode/);
     expect(api).toContain('Never exposes uploaded photos as public URLs');
+    expect(api).toContain('handoffScheduled: false');
   });
 
-  it('tracks EA and OFF ops independently with synthetic OFF safeguards', () => {
+  it('isolates handoff module from anonymous EA admission and live OFF', () => {
     const handoff = read('backend/vercel/lib/productIntakeHandoff.ts');
-    expect(handoff).toContain('runEaHandoff');
-    expect(handoff).toContain('dispatchPendingOff');
-    expect(handoff).toContain('dispatchOffImage');
-    expect(handoff).toContain('offLiveWriteGateFromEnv');
-    expect(handoff).toContain('RVEEL_PRODUCT_INTAKE_OFF_LIVE_BARCODES');
-    expect(handoff).toContain('pending_founder_live_approval');
-    expect(handoff).toContain('product-intake:');
-    const ea = read('backend/vercel/api/evidence-authority.ts');
-    expect(ea).toContain('offLiveWriteGateFromEnv');
+    expect(handoff).toContain('skipped_architecture_recovery');
+    expect(handoff).not.toMatch(/\.issueCredential\s*\(|service\.issueCredential|finalizeManualTextAsset/);
+    expect(handoff).not.toMatch(/new EvidenceAuthority|EvidenceAuthorityService/);
+    expect(handoff).not.toContain('runEaHandoff');
+    expect(handoff).not.toContain('dispatchPendingOff');
+    expect(handoff).not.toContain('dispatchOffImage');
+    // Shared OFF keep allowlist containment on image transport (not NPF elevated path).
     const img = read('backend/vercel/lib/offImageDispatch.ts');
     expect(img).toContain('offLiveWriteGateFromEnv');
+    const ea = read('backend/vercel/api/evidence-authority.ts');
+    expect(ea).toContain('offLiveWriteGateFromEnv');
   });
 });

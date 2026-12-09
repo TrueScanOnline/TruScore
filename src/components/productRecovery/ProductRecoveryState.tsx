@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Linking,
@@ -14,7 +14,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { productIdentity } from '../../config/productIdentity';
 import { isGuidedContributionSubmitEnabled } from '../../config/mvpFeatureGates';
+import { isNativeProductIntakeEnabled } from '../../config/nativeProductIntakeGate';
 import { isValidLookupBarcode } from './productRecoveryCopy';
+import { probeNativeProductIntakeAvailable } from '../../productIntake/intakeClient';
 import { resultEmeraldCard, resultEmeraldTone, resultPresentation } from '../../theme/resultPresentation';
 import {
   CONTRIBUTION_ADD_PRODUCT_LABEL,
@@ -71,13 +73,32 @@ export default function ProductRecoveryState({
   const [note, setNote] = useState('');
   const openingMail = useRef(false);
 
-  const canOfferExistingContribution =
+  const [intakeDestinationOk, setIntakeDestinationOk] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!copy.showContributionExplore || !isNativeProductIntakeEnabled()) {
+      setIntakeDestinationOk(false);
+      return;
+    }
+    void probeNativeProductIntakeAvailable().then((ok) => {
+      if (!cancelled) setIntakeDestinationOk(ok);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [copy.showContributionExplore, barcode]);
+
+  const canOfferIntake =
     copy.showContributionExplore &&
+    isNativeProductIntakeEnabled() &&
     isGuidedContributionSubmitEnabled() &&
+    intakeDestinationOk === true &&
     isValidLookupBarcode(barcode) &&
     typeof onAddThisProduct === 'function';
 
-  // Seam retained for docs/tests — NPF3 candidate intake stays in tree but is not this CTA.
+  // Legacy alias retained for wiring/tests.
+  const canOfferExistingContribution = canOfferIntake;
   void FUTURE_NATIVE_PRODUCT_INTAKE_POINT;
 
   const handleSendDetails = async () => {

@@ -174,10 +174,13 @@ describe('native product intake wiring and separation', () => {
   const pg = read('backend/vercel/lib/productIntakePg.ts');
   const overlay = read('src/contributionDelight/ContributionCelebrationOverlay.tsx');
 
-  it('keeps candidate-intake infrastructure while recovery CTA uses existing contribution modal', () => {
+  it('offers Add this product only when gate + destination allow it', () => {
     expect(CONTRIBUTION_ADD_PRODUCT_LABEL).toBe('Add this product');
     expect(recoveryUi).toContain('product-recovery-add_this_product');
     expect(recoveryUi).toContain('onAddThisProduct');
+    expect(recoveryUi).toContain('isNativeProductIntakeEnabled');
+    expect(recoveryUi).toContain('probeNativeProductIntakeAvailable');
+    expect(recoveryUi).toContain('canOfferIntake');
     expect(recoveryUi).toContain('isGuidedContributionSubmitEnabled');
     expect(recoveryUi).not.toContain('NativeProductIntakeModal');
     expect(recoveryUi).not.toMatch(/ManualProductEntryModal|manualProductService|\/api\/manual-products/);
@@ -198,16 +201,21 @@ describe('native product intake wiring and separation', () => {
     expect(modal).not.toMatch(/ManualProductEntryModal|saveManualProduct|\/api\/manual-products/);
   });
 
-  it('keeps segregated server storage and fail-closed gate', () => {
+  it('keeps segregated server storage and fail-closed gate without EA admission', () => {
     expect(api).toContain("RVEEL_NATIVE_PRODUCT_INTAKE_ENABLED === '1'");
     expect(api).toContain('ensureProductIntakeSchema');
     expect(api).toContain('idempotency');
+    expect(api).toContain('assertUnknownProductForIntake');
     expect(pg).toContain('rveel_product_intake_candidates');
     expect(pg).toMatch(/Never writes evidence_responses/);
     expect(api).toMatch(/Never writes evidence_responses/);
-    // Insert path stays segregated; EA is only reached via the post-receipt handoff module.
     expect(api).not.toMatch(/new EvidenceAuthority/);
-    expect(api).toContain('runProductIntakeHandoff');
+    expect(api).not.toMatch(/issueCredential|finalizeManualTextAsset/);
+    expect(api).not.toContain('scheduleHandoff');
+    const handoff = read('backend/vercel/lib/productIntakeHandoff.ts');
+    expect(handoff).toContain('skipped_architecture_recovery');
+    expect(handoff).not.toMatch(/\.issueCredential\s*\(|service\.issueCredential|finalizeManualTextAsset/);
+    expect(handoff).not.toMatch(/new EvidenceAuthority|EvidenceAuthorityService/);
   });
 
   it('allows full confetti for product_intake_received without reusing admitted_visible copy', () => {

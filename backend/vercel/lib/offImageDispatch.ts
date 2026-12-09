@@ -69,13 +69,8 @@ export async function dispatchOffImage(input: {
   const responseText = await response.text();
   const note = summarizeOffWriteResponse(response.status, responseText);
   console.log('[off-image-dispatch]', JSON.stringify({ barcode, field, status: response.status, note }));
-  const accepted =
-    response.ok &&
-    (responseText.includes('status="ok"') ||
-      responseText.includes('"status":1') ||
-      responseText.includes('"status": "status ok"') ||
-      responseText.includes('"status":"status ok"') ||
-      /"imgid"\s*:/.test(responseText));
+  // Baseline acceptance only — do not treat a pre-existing OFF front image as upload success.
+  const accepted = response.ok && (responseText.includes('status="ok"') || responseText.includes('"status":1'));
   if (!accepted) return { ok: false, status: 502, reason: 'off_image_rejected' };
   return { ok: true, imageUrl: imageUrlFor(barcode, field) };
 }

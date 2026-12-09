@@ -12,7 +12,9 @@ export type HandoffOpStatus =
   | 'skipped_synthetic'
   | 'skipped_unconfigured'
   | 'skipped_no_data'
-  | 'pending_founder_live_approval';
+  | 'pending_founder_live_approval'
+  /** Architectural recovery: EA/OFF handoff must not execute. */
+  | 'skipped_architecture_recovery';
 
 export type IntakeHandoffRecord = {
   receiptId: string;

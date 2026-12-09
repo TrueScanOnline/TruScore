@@ -489,10 +489,7 @@ export class EvidenceAuthority {
         const submittedKeys = new Set(derived.facts.map((fact) => fact.subjectKey));
         await ceasePrevailing(ceasedRequested.filter((key) => !submittedKeys.has(key) && !admittedSubjectKeys.has(key)));
       }
-      await this.queueOffDispatch(tx, input.barcode, input.idempotencyKey, admittedForOff, {
-        productName: input.offProductName,
-        ingredientsFallback: input.offIngredientsFallback,
-      });
+      await this.queueOffDispatch(tx, input.barcode, input.idempotencyKey, admittedForOff);
       const outcome: SubmissionOutcome = {
         idempotencyKey: input.idempotencyKey,
         status: admissionSeqs.length > 0 ? 'admitted' : 'rejected',
@@ -513,17 +510,11 @@ export class EvidenceAuthority {
   /**
    * Send eligible pending or failed OFF dispatches for a barcode.
    * Admission rows are not revised. A failed write stays failed_retryable.
-   * When live execute later becomes available, pending_unconfigured rows with a
-   * valid target are armed and sent (idempotent retry — no re-admission).
    */
   async dispatchPendingOff(barcode: string): Promise<{ sent: number; failed: number }> {
     if (!this.config.offTransport || this.config.offExecute !== true) return { sent: 0, failed: 0 };
     const ready = (await this.snapshot(barcode)).offDispatch.filter(
-      (row) =>
-        (row.status === 'pending' ||
-          row.status === 'failed_retryable' ||
-          row.status === 'pending_unconfigured') &&
-        row.target
+      (row) => (row.status === 'pending' || row.status === 'failed_retryable') && row.target
     );
     let sent = 0;
     let failed = 0;
@@ -537,14 +528,7 @@ export class EvidenceAuthority {
       let applied = false;
       await this.store.transaction(async (tx) => {
         const current = (await tx.dispatchesForBarcode(barcode)).find((item) => item.dispatchId === row.dispatchId);
-        if (
-          !current ||
-          (current.status !== 'pending' &&
-            current.status !== 'failed_retryable' &&
-            current.status !== 'pending_unconfigured')
-        ) {
-          return;
-        }
+        if (!current || (current.status !== 'pending' && current.status !== 'failed_retryable')) return;
         await tx.updateDispatch(row.dispatchId, {
           status: result.ok ? 'sent' : 'failed_retryable',
           readBackStatus: result.note || 'not_run',
@@ -728,11 +712,10 @@ export class EvidenceAuthority {
     tx: AuthorityTx,
     barcode: string,
     submissionKey: string,
-    admitted: VersionRecord[],
-    identity?: { productName?: string; ingredientsFallback?: string }
+    admitted: VersionRecord[]
   ): Promise<void> {
     const rows = admitted.filter((row) => row.domain === 'ingredients_nutrition');
-    const productName = identity?.productName?.trim() || '';
+    if (rows.length === 0) return;
     const groups = new Map<string, VersionRecord[]>();
     for (const row of rows) {
       const nutrition = row.content.ingredientsNutrition;
@@ -745,7 +728,6 @@ export class EvidenceAuthority {
       groups.set(key, list);
     }
     const plan = this.offPlan();
-    let queued = 0;
     for (const [key, group] of groups) {
       const basis = key.startsWith('basis:') ? (key.slice('basis:'.length) as NutritionBasis) : undefined;
       const ingredientsText =
@@ -756,20 +738,11 @@ export class EvidenceAuthority {
       const amounts = basis ? group.flatMap((row) => row.content.ingredientsNutrition?.nutriments || []) : [];
       const fields = projectOffWriteFields({
         barcode,
-        productName: productName || undefined,
         ingredientsText,
         nutrition: basis && amounts.length > 0 ? { basis, amounts, nutritionComplete: false } : undefined,
       });
       if (!fields) continue;
       const lineage: OffFieldLineage[] = [];
-      if (productName) {
-        lineage.push({
-          offField: 'product_name',
-          versionId: group[0].versionId,
-          subjectKey: group[0].subjectKey,
-          basis: 'product_name',
-        });
-      }
       for (const row of group) {
         const nutrition = row.content.ingredientsNutrition;
         if (key === 'ingredients_text' && nutrition?.ingredientsText) {
@@ -799,37 +772,6 @@ export class EvidenceAuthority {
         target: plan.target,
         fields,
         lineage,
-        readBackStatus: 'not_run',
-        createdAt: this.now(),
-      };
-      await tx.putDispatch(row);
-      queued += 1;
-    }
-    // Authorised unknown-product identity create when no scoring-eligible nutrition/ingredients
-    // versions were admitted, but a product name (and optional ingredients fallback) is provided.
-    if (queued === 0 && productName) {
-      const fields = projectOffWriteFields({
-        barcode,
-        productName,
-        ingredientsText: identity?.ingredientsFallback,
-      });
-      if (!fields) return;
-      const row: DispatchRecord = {
-        dispatchId: `off_${randomBytes(4).toString('hex')}`,
-        submissionKey,
-        versionId: `identity_${submissionKey}`,
-        barcode,
-        status: plan.execute ? 'pending' : 'pending_unconfigured',
-        target: plan.target,
-        fields,
-        lineage: [
-          {
-            offField: 'product_name',
-            versionId: `identity_${submissionKey}`,
-            subjectKey: 'product_identity',
-            basis: 'product_name',
-          },
-        ],
         readBackStatus: 'not_run',
         createdAt: this.now(),
       };

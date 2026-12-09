@@ -1,0 +1,979 @@
+{
+  "generatedAt": "2026-12-09T07:47:44.094Z",
+  "mode": "read_only",
+  "protectedBaseline": "856e668dfc5d92d37884d427a9a9ed8da2a5942b",
+  "auditedHeadBeforeRecovery": "06430b21ee0017b6761c59a78fe38bd2fd76e4a0",
+  "recoveryTag": "preserve/npf3-pre-architecture-recovery-20261209",
+  "candidates": {
+    "count": 10,
+    "rows": [
+      {
+        "receipt_id": "pir_a653851814abc35ef34caec6",
+        "barcode": "9414125000103",
+        "product_name": "Ice cream wafers",
+        "status": "received",
+        "received_at": "2026-12-08T07:20:22.001Z",
+        "photo_bytes": 802677,
+        "ingredients_preview": "Wheat flour, Cornflour, emulsifier, 322,vegetable fat, sugar, salt, whole egg powder, natural colors, 120, 160, raising ",
+        "nutrition_preview": "Basis: per_100g\nenergy-kj: 1500 kJ\nfat: 3.2 g\nsaturated-fat: 1.1 g\ncarbohydrates: 72.1 g\nsugars: 1.1 g\nproteins: 7.5 g\ns",
+        "idempotency_key": "pi_9414125000103_mxe5qhjt_nsk9fh91"
+      },
+      {
+        "receipt_id": "pir_65ec6a8ad5711e1693e5a878",
+        "barcode": "2099000000077",
+        "product_name": "Handoff Probe 3",
+        "status": "received",
+        "received_at": "2026-12-08T06:21:03.230Z",
+        "photo_bytes": 249,
+        "ingredients_preview": "Sugar, Fruit",
+        "nutrition_preview": "Basis: per_100g\nfat: 1.5 g",
+        "idempotency_key": "pi_handoff_probe3_1796710859784"
+      },
+      {
+        "receipt_id": "pir_9e54c7ca0f0e7f0647947ba6",
+        "barcode": "2099000000088",
+        "product_name": "Handoff Probe 2",
+        "status": "received",
+        "received_at": "2026-12-08T06:18:43.920Z",
+        "photo_bytes": 249,
+        "ingredients_preview": "Sugar, Fruit",
+        "nutrition_preview": "Basis: per_100g\nfat: 1.5 g\nproteins: 2 g",
+        "idempotency_key": "pi_handoff_probe2_1796710720522"
+      },
+      {
+        "receipt_id": "pir_57ff13ff584d9222ddfb364c",
+        "barcode": "2099000000099",
+        "product_name": "Handoff Probe Jam",
+        "status": "received",
+        "received_at": "2026-12-08T06:16:25.357Z",
+        "photo_bytes": 249,
+        "ingredients_preview": "Sugar, Fruit",
+        "nutrition_preview": "Basis: per_100g\nfat: 1.5 g\nproteins: 2 g",
+        "idempotency_key": "pi_handoff_probe_1796710581277"
+      },
+      {
+        "receipt_id": "pir_4d7f76e45a72251429940b1d",
+        "barcode": "9414125777777",
+        "product_name": "Restore Probe 3",
+        "status": "received",
+        "received_at": "2026-12-08T04:26:14.981Z",
+        "photo_bytes": 249,
+        "ingredients_preview": "Sugar, Fruit",
+        "nutrition_preview": "Basis: per_100g\nenergy: 100 kJ",
+        "idempotency_key": "pi_restore_probe3_1796703971817"
+      },
+      {
+        "receipt_id": "pir_56aa7c3df317e4ec672b9027",
+        "barcode": "9414125888888",
+        "product_name": "Restore Probe 2",
+        "status": "received",
+        "received_at": "2026-12-08T04:25:27.927Z",
+        "photo_bytes": 249,
+        "ingredients_preview": "Sugar, Fruit",
+        "nutrition_preview": "Basis: per_100g\nenergy: 100 kJ",
+        "idempotency_key": "pi_restore_probe2_1796703925006"
+      },
+      {
+        "receipt_id": "pir_48c5b18d649f954fc54f3dd9",
+        "barcode": "9414125999999",
+        "product_name": "Restore Probe Jam",
+        "status": "received",
+        "received_at": "2026-12-08T04:25:00.090Z",
+        "photo_bytes": 285,
+        "ingredients_preview": "Sugar, Fruit",
+        "nutrition_preview": "Basis: per_100g\nenergy: 100 kJ",
+        "idempotency_key": "pi_restore_probe_8bbc14cbf2f2"
+      },
+      {
+        "receipt_id": "pir_5b982e586aed1796598f7ec6",
+        "barcode": "516095099046",
+        "product_name": "Ice cream wafers",
+        "status": "received",
+        "received_at": "2026-12-08T04:11:58.385Z",
+        "photo_bytes": 439331,
+        "ingredients_preview": "Wheat flour, Cornflour, sugar, natural flavour, 322, 120,160, 500.",
+        "nutrition_preview": "Basis: per_100g\nenergy-kj: 1500 kJ\nfat: 3.2 g\nsaturated-fat: 1.1 g\ncarbohydrates: 72.1 g\nsugars: 1.1 g\nproteins: 7.5 g\ns",
+        "idempotency_key": "pi_516095099046_mxe6k7yf_5z99993x"
+      },
+      {
+        "receipt_id": "pir_bf75a6688459b9d70f3d18ae",
+        "barcode": "2099000000002",
+        "product_name": "UAT Get Jam",
+        "status": "received",
+        "received_at": "2026-12-08T03:08:32.167Z",
+        "photo_bytes": 221,
+        "ingredients_preview": "Sugar",
+        "nutrition_preview": "Basis: per_100g\nfat: 1.5 g\nproteins: 2 g\ncarbohydrates: 50 g\nsugars: 48 g\nsodium: 10 mg",
+        "idempotency_key": "pi_uat_0562db5_get_93dc8f20972b"
+      },
+      {
+        "receipt_id": "pir_657d1f48f83e976905cf8250",
+        "barcode": "2099000000001",
+        "product_name": "UAT Synthetic Jam",
+        "status": "received",
+        "received_at": "2026-12-08T03:07:32.812Z",
+        "photo_bytes": 221,
+        "ingredients_preview": "Sugar, strawberries, pectin",
+        "nutrition_preview": "Basis: per_100g\nfat: 1.5 g\nproteins: 2 g\ncarbohydrates: 50 g\nsugars: 48 g\nsodium: 10 mg",
+        "idempotency_key": "pi_uat_0562db5_d5f2d4f1620c4b23:ok"
+      }
+    ]
+  },
+  "handoffs": {
+    "count": 5,
+    "rows": [
+      {
+        "receipt_id": "pir_a653851814abc35ef34caec6",
+        "barcode": "9414125000103",
+        "ea_status": "ok",
+        "ea_submission_key": "product-intake:pir_a653851814abc35ef34caec6:ingredients",
+        "ea_detail": "ingredients:admitted:1|nutrition:admitted:7|origins0:admitted:1",
+        "off_fields_status": "pending_founder_live_approval",
+        "off_fields_detail": "Barcode 9414125000103 not on RVEEL_PRODUCT_INTAKE_OFF_LIVE_BARCODES allowlist.",
+        "off_image_status": "pending_founder_live_approval",
+        "off_image_detail": "Barcode 9414125000103 not on RVEEL_PRODUCT_INTAKE_OFF_LIVE_BARCODES allowlist.",
+        "updated_at": "2026-12-08T07:20:47.883Z"
+      },
+      {
+        "receipt_id": "pir_5b982e586aed1796598f7ec6",
+        "barcode": "516095099046",
+        "ea_status": "ok",
+        "ea_submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:ingredients",
+        "ea_detail": "ingredients:admitted:1|nutrition:admitted:7",
+        "off_fields_status": "ok",
+        "off_fields_detail": "sent:2;failed:0",
+        "off_image_status": "ok",
+        "off_image_detail": "https://images.openfoodfacts.org/images/products/516/095/099/516095099046/front.jpg",
+        "updated_at": "2026-12-08T06:49:53.458Z"
+      },
+      {
+        "receipt_id": "pir_65ec6a8ad5711e1693e5a878",
+        "barcode": "2099000000077",
+        "ea_status": "ok",
+        "ea_submission_key": "product-intake:pir_65ec6a8ad5711e1693e5a878:ingredients",
+        "ea_detail": "ingredients:admitted:1|nutrition:admitted:1",
+        "off_fields_status": "skipped_synthetic",
+        "off_fields_detail": "Synthetic test barcode — live OFF write blocked.",
+        "off_image_status": "skipped_synthetic",
+        "off_image_detail": "Synthetic test barcode — live OFF write blocked.",
+        "updated_at": "2026-12-08T06:21:16.676Z"
+      },
+      {
+        "receipt_id": "pir_9e54c7ca0f0e7f0647947ba6",
+        "barcode": "2099000000088",
+        "ea_status": "ok",
+        "ea_submission_key": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:ingredients",
+        "ea_detail": "ingredients:admitted:1|nutrition:admitted:2|origins0:admitted:1|claims0:admitted:1",
+        "off_fields_status": "skipped_synthetic",
+        "off_fields_detail": "Synthetic test barcode — live OFF write blocked.",
+        "off_image_status": "skipped_synthetic",
+        "off_image_detail": "Synthetic test barcode — live OFF write blocked.",
+        "updated_at": "2026-12-08T06:19:02.830Z"
+      },
+      {
+        "receipt_id": "pir_57ff13ff584d9222ddfb364c",
+        "barcode": "2099000000099",
+        "ea_status": "failed",
+        "ea_submission_key": "product-intake:pir_57ff13ff584d9222ddfb364c",
+        "ea_detail": "EA submit status=source_hash_mismatch; admitted=0",
+        "off_fields_status": "skipped_synthetic",
+        "off_fields_detail": "Synthetic test barcode — live OFF write blocked.",
+        "off_image_status": "skipped_synthetic",
+        "off_image_detail": "Synthetic test barcode — live OFF write blocked.",
+        "updated_at": "2026-12-08T06:16:44.819Z"
+      }
+    ]
+  },
+  "contributorCredentialsMintedViaHandoff": {
+    "count": 5,
+    "rows": [
+      {
+        "contributor_id": "rveel_921d876e7229ce04",
+        "account_id": null,
+        "created_at": "1796714425969"
+      },
+      {
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "account_id": null,
+        "created_at": "1796711481268"
+      },
+      {
+        "contributor_id": "rveel_55b360035e37ff88",
+        "account_id": null,
+        "created_at": "1796710864993"
+      },
+      {
+        "contributor_id": "rveel_9c2fe154719852ea",
+        "account_id": null,
+        "created_at": "1796710725704"
+      },
+      {
+        "contributor_id": "rveel_d4bd63bc118580fc",
+        "account_id": null,
+        "created_at": "1796710587244"
+      }
+    ],
+    "note": "These contributor_id values appear on product-intake-linked submissions; tokens themselves are not exported."
+  },
+  "eaSubmissions": {
+    "count": 12,
+    "rows": [
+      {
+        "idempotency_key": "product-intake:pir_a653851814abc35ef34caec6:origins:0",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "barcode": "9414125000103",
+        "created_at": "1796714447361",
+        "outcome_preview": "{\"gaps\": [\"Frozen origin identity is originSubjectKey: ingredient_origin includes the ingredient subject; grown_in, produced_in, made_in, packed_in, and processed_in are claim-type subjects. Country stays version content. A per-ingredient s"
+      },
+      {
+        "idempotency_key": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "barcode": "9414125000103",
+        "created_at": "1796714443542",
+        "outcome_preview": "{\"gaps\": [], \"status\": \"admitted\", \"snapshot\": {\"epoch\": \"wave4a.uat\", \"barcode\": \"9414125000103\", \"prevailing\": [{\"evidence\": {\"state\": \"pending\", \"domain\": \"ingredients_nutrition\", \"barcode\": \"9414125000103\", \"claimKey\": \"ingredients_text"
+      },
+      {
+        "idempotency_key": "product-intake:pir_a653851814abc35ef34caec6:ingredients",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "barcode": "9414125000103",
+        "created_at": "1796714429863",
+        "outcome_preview": "{\"gaps\": [], \"status\": \"admitted\", \"snapshot\": {\"epoch\": \"wave4a.uat\", \"barcode\": \"9414125000103\", \"prevailing\": [{\"evidence\": {\"state\": \"pending\", \"domain\": \"ingredients_nutrition\", \"barcode\": \"9414125000103\", \"claimKey\": \"ingredients_text"
+      },
+      {
+        "idempotency_key": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "barcode": "516095099046",
+        "created_at": "1796711498394",
+        "outcome_preview": "{\"gaps\": [], \"status\": \"admitted\", \"snapshot\": {\"epoch\": \"wave4a.uat\", \"barcode\": \"516095099046\", \"prevailing\": [{\"evidence\": {\"state\": \"pending\", \"domain\": \"ingredients_nutrition\", \"barcode\": \"516095099046\", \"claimKey\": \"ingredients_text\","
+      },
+      {
+        "idempotency_key": "product-intake:pir_5b982e586aed1796598f7ec6:ingredients",
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "barcode": "516095099046",
+        "created_at": "1796711485052",
+        "outcome_preview": "{\"gaps\": [], \"status\": \"admitted\", \"snapshot\": {\"epoch\": \"wave4a.uat\", \"barcode\": \"516095099046\", \"prevailing\": [{\"evidence\": {\"state\": \"pending\", \"domain\": \"ingredients_nutrition\", \"barcode\": \"516095099046\", \"claimKey\": \"ingredients_text\","
+      },
+      {
+        "idempotency_key": "product-intake:pir_65ec6a8ad5711e1693e5a878:nutrition",
+        "contributor_id": "rveel_55b360035e37ff88",
+        "barcode": "2099000000077",
+        "created_at": "1796710872572",
+        "outcome_preview": "{\"gaps\": [], \"status\": \"admitted\", \"snapshot\": {\"epoch\": \"wave4a.uat\", \"barcode\": \"2099000000077\", \"prevailing\": [{\"evidence\": {\"state\": \"pending\", \"domain\": \"ingredients_nutrition\", \"barcode\": \"2099000000077\", \"claimKey\": \"ingredients_text"
+      },
+      {
+        "idempotency_key": "product-intake:pir_65ec6a8ad5711e1693e5a878:ingredients",
+        "contributor_id": "rveel_55b360035e37ff88",
+        "barcode": "2099000000077",
+        "created_at": "1796710868787",
+        "outcome_preview": "{\"gaps\": [], \"status\": \"admitted\", \"snapshot\": {\"epoch\": \"wave4a.uat\", \"barcode\": \"2099000000077\", \"prevailing\": [{\"evidence\": {\"state\": \"pending\", \"domain\": \"ingredients_nutrition\", \"barcode\": \"2099000000077\", \"claimKey\": \"ingredients_text"
+      },
+      {
+        "idempotency_key": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:claims:0",
+        "contributor_id": "rveel_9c2fe154719852ea",
+        "barcode": "2099000000088",
+        "created_at": "1796710742326",
+        "outcome_preview": "{\"gaps\": [], \"status\": \"admitted\", \"snapshot\": {\"epoch\": \"wave4a.uat\", \"barcode\": \"2099000000088\", \"prevailing\": [{\"evidence\": {\"state\": \"pending\", \"domain\": \"ingredients_nutrition\", \"barcode\": \"2099000000088\", \"claimKey\": \"ingredients_text"
+      },
+      {
+        "idempotency_key": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:origins:0",
+        "contributor_id": "rveel_9c2fe154719852ea",
+        "barcode": "2099000000088",
+        "created_at": "1796710738659",
+        "outcome_preview": "{\"gaps\": [\"Frozen origin identity is originSubjectKey: ingredient_origin includes the ingredient subject; grown_in, produced_in, made_in, packed_in, and processed_in are claim-type subjects. Country stays version content. A per-ingredient s"
+      },
+      {
+        "idempotency_key": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:nutrition",
+        "contributor_id": "rveel_9c2fe154719852ea",
+        "barcode": "2099000000088",
+        "created_at": "1796710735029",
+        "outcome_preview": "{\"gaps\": [], \"status\": \"admitted\", \"snapshot\": {\"epoch\": \"wave4a.uat\", \"barcode\": \"2099000000088\", \"prevailing\": [{\"evidence\": {\"state\": \"pending\", \"domain\": \"ingredients_nutrition\", \"barcode\": \"2099000000088\", \"claimKey\": \"ingredients_text"
+      },
+      {
+        "idempotency_key": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:ingredients",
+        "contributor_id": "rveel_9c2fe154719852ea",
+        "barcode": "2099000000088",
+        "created_at": "1796710729588",
+        "outcome_preview": "{\"gaps\": [], \"status\": \"admitted\", \"snapshot\": {\"epoch\": \"wave4a.uat\", \"barcode\": \"2099000000088\", \"prevailing\": [{\"evidence\": {\"state\": \"pending\", \"domain\": \"ingredients_nutrition\", \"barcode\": \"2099000000088\", \"claimKey\": \"ingredients_text"
+      },
+      {
+        "idempotency_key": "product-intake:pir_57ff13ff584d9222ddfb364c",
+        "contributor_id": "rveel_d4bd63bc118580fc",
+        "barcode": "2099000000099",
+        "created_at": "1796710592960",
+        "outcome_preview": "{\"gaps\": [\"Frozen origin identity is originSubjectKey: ingredient_origin includes the ingredient subject; grown_in, produced_in, made_in, packed_in, and processed_in are claim-type subjects. Country stays version content. A per-ingredient s"
+      }
+    ]
+  },
+  "evidenceVersions": {
+    "count": 24,
+    "rows": [
+      {
+        "version_id": "ver_3bef25103569",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:origins:0",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796714446557",
+        "barcode": "9414125000103",
+        "domain": "origins",
+        "subject_key": "origins|made_in"
+      },
+      {
+        "version_id": "ver_60608c6da266",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796714442337",
+        "barcode": "9414125000103",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:sodium|basis:per_100g"
+      },
+      {
+        "version_id": "ver_2b12cd5788dc",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796714441133",
+        "barcode": "9414125000103",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:proteins|basis:per_100g"
+      },
+      {
+        "version_id": "ver_ad5272462788",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796714439928",
+        "barcode": "9414125000103",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:sugars|basis:per_100g"
+      },
+      {
+        "version_id": "ver_9231c06ac3d6",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796714438723",
+        "barcode": "9414125000103",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:carbohydrates|basis:per_100g"
+      },
+      {
+        "version_id": "ver_830ab1c5ee4e",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796714437516",
+        "barcode": "9414125000103",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:saturated-fat|basis:per_100g"
+      },
+      {
+        "version_id": "ver_1a4d70393968",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796714436311",
+        "barcode": "9414125000103",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:fat|basis:per_100g"
+      },
+      {
+        "version_id": "ver_204c495bea04",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796714435101",
+        "barcode": "9414125000103",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:energy-kj|basis:per_100g"
+      },
+      {
+        "version_id": "ver_d86edeb537e2",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:ingredients",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796714428834",
+        "barcode": "9414125000103",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|ingredients_text"
+      },
+      {
+        "version_id": "ver_9b9d84f272a6",
+        "submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796711497396",
+        "barcode": "516095099046",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:sodium|basis:per_100g"
+      },
+      {
+        "version_id": "ver_bea6fa922f27",
+        "submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796711496202",
+        "barcode": "516095099046",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:proteins|basis:per_100g"
+      },
+      {
+        "version_id": "ver_fab5f716c30f",
+        "submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796711495008",
+        "barcode": "516095099046",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:sugars|basis:per_100g"
+      },
+      {
+        "version_id": "ver_2306ee974725",
+        "submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796711493814",
+        "barcode": "516095099046",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:carbohydrates|basis:per_100g"
+      },
+      {
+        "version_id": "ver_0da5f0917867",
+        "submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796711492620",
+        "barcode": "516095099046",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:saturated-fat|basis:per_100g"
+      },
+      {
+        "version_id": "ver_bc7baca4e64c",
+        "submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796711491426",
+        "barcode": "516095099046",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:fat|basis:per_100g"
+      },
+      {
+        "version_id": "ver_0b40b2d741f3",
+        "submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796711490232",
+        "barcode": "516095099046",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:energy-kj|basis:per_100g"
+      },
+      {
+        "version_id": "ver_efa753a1d35c",
+        "submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:ingredients",
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796711484056",
+        "barcode": "516095099046",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|ingredients_text"
+      },
+      {
+        "version_id": "ver_ed9370c904a6",
+        "submission_key": "product-intake:pir_65ec6a8ad5711e1693e5a878:nutrition",
+        "contributor_id": "rveel_55b360035e37ff88",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796710871575",
+        "barcode": "2099000000077",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:fat|basis:per_100g"
+      },
+      {
+        "version_id": "ver_574da9b4ca79",
+        "submission_key": "product-intake:pir_65ec6a8ad5711e1693e5a878:ingredients",
+        "contributor_id": "rveel_55b360035e37ff88",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796710867789",
+        "barcode": "2099000000077",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|ingredients_text"
+      },
+      {
+        "version_id": "ver_1f544bcd7aba",
+        "submission_key": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:claims:0",
+        "contributor_id": "rveel_9c2fe154719852ea",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796710741521",
+        "barcode": "2099000000088",
+        "domain": "packet_claims",
+        "subject_key": "packet_claims|register:total_sugars|scope:established_packet_statement"
+      },
+      {
+        "version_id": "ver_d14e1fbf38b4",
+        "submission_key": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:origins:0",
+        "contributor_id": "rveel_9c2fe154719852ea",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796710737851",
+        "barcode": "2099000000088",
+        "domain": "origins",
+        "subject_key": "origins|made_in"
+      },
+      {
+        "version_id": "ver_0d8e1ec1a574",
+        "submission_key": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:nutrition",
+        "contributor_id": "rveel_9c2fe154719852ea",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796710734020",
+        "barcode": "2099000000088",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:proteins|basis:per_100g"
+      },
+      {
+        "version_id": "ver_384a7949b6bf",
+        "submission_key": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:nutrition",
+        "contributor_id": "rveel_9c2fe154719852ea",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796710732812",
+        "barcode": "2099000000088",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:fat|basis:per_100g"
+      },
+      {
+        "version_id": "ver_18d4d0e0f98a",
+        "submission_key": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:ingredients",
+        "contributor_id": "rveel_9c2fe154719852ea",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "authority_record_class": "uat",
+        "created_at": "1796710728552",
+        "barcode": "2099000000088",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|ingredients_text"
+      }
+    ]
+  },
+  "prevailingEvidence": {
+    "count": 24,
+    "rows": [
+      {
+        "barcode": "2099000000077",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|ingredients_text",
+        "version_id": "ver_574da9b4ca79",
+        "submission_key": "product-intake:pir_65ec6a8ad5711e1693e5a878:ingredients",
+        "contributor_id": "rveel_55b360035e37ff88",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796710867789"
+      },
+      {
+        "barcode": "2099000000077",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:fat|basis:per_100g",
+        "version_id": "ver_ed9370c904a6",
+        "submission_key": "product-intake:pir_65ec6a8ad5711e1693e5a878:nutrition",
+        "contributor_id": "rveel_55b360035e37ff88",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796710871575"
+      },
+      {
+        "barcode": "2099000000088",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|ingredients_text",
+        "version_id": "ver_18d4d0e0f98a",
+        "submission_key": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:ingredients",
+        "contributor_id": "rveel_9c2fe154719852ea",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796710728552"
+      },
+      {
+        "barcode": "2099000000088",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:fat|basis:per_100g",
+        "version_id": "ver_384a7949b6bf",
+        "submission_key": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:nutrition",
+        "contributor_id": "rveel_9c2fe154719852ea",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796710732812"
+      },
+      {
+        "barcode": "2099000000088",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:proteins|basis:per_100g",
+        "version_id": "ver_0d8e1ec1a574",
+        "submission_key": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:nutrition",
+        "contributor_id": "rveel_9c2fe154719852ea",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796710734020"
+      },
+      {
+        "barcode": "2099000000088",
+        "domain": "origins",
+        "subject_key": "origins|made_in",
+        "version_id": "ver_d14e1fbf38b4",
+        "submission_key": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:origins:0",
+        "contributor_id": "rveel_9c2fe154719852ea",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796710737851"
+      },
+      {
+        "barcode": "2099000000088",
+        "domain": "packet_claims",
+        "subject_key": "packet_claims|register:total_sugars|scope:established_packet_statement",
+        "version_id": "ver_1f544bcd7aba",
+        "submission_key": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:claims:0",
+        "contributor_id": "rveel_9c2fe154719852ea",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796710741521"
+      },
+      {
+        "barcode": "516095099046",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|ingredients_text",
+        "version_id": "ver_efa753a1d35c",
+        "submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:ingredients",
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796711484056"
+      },
+      {
+        "barcode": "516095099046",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:carbohydrates|basis:per_100g",
+        "version_id": "ver_2306ee974725",
+        "submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796711493814"
+      },
+      {
+        "barcode": "516095099046",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:energy-kj|basis:per_100g",
+        "version_id": "ver_0b40b2d741f3",
+        "submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796711490232"
+      },
+      {
+        "barcode": "516095099046",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:fat|basis:per_100g",
+        "version_id": "ver_bc7baca4e64c",
+        "submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796711491426"
+      },
+      {
+        "barcode": "516095099046",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:proteins|basis:per_100g",
+        "version_id": "ver_bea6fa922f27",
+        "submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796711496202"
+      },
+      {
+        "barcode": "516095099046",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:saturated-fat|basis:per_100g",
+        "version_id": "ver_0da5f0917867",
+        "submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796711492620"
+      },
+      {
+        "barcode": "516095099046",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:sodium|basis:per_100g",
+        "version_id": "ver_9b9d84f272a6",
+        "submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796711497396"
+      },
+      {
+        "barcode": "516095099046",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:sugars|basis:per_100g",
+        "version_id": "ver_fab5f716c30f",
+        "submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+        "contributor_id": "rveel_f000be9db55e4c54",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796711495008"
+      },
+      {
+        "barcode": "9414125000103",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|ingredients_text",
+        "version_id": "ver_d86edeb537e2",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:ingredients",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796714428834"
+      },
+      {
+        "barcode": "9414125000103",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:carbohydrates|basis:per_100g",
+        "version_id": "ver_9231c06ac3d6",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796714438723"
+      },
+      {
+        "barcode": "9414125000103",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:energy-kj|basis:per_100g",
+        "version_id": "ver_204c495bea04",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796714435101"
+      },
+      {
+        "barcode": "9414125000103",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:fat|basis:per_100g",
+        "version_id": "ver_1a4d70393968",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796714436311"
+      },
+      {
+        "barcode": "9414125000103",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:proteins|basis:per_100g",
+        "version_id": "ver_2b12cd5788dc",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796714441133"
+      },
+      {
+        "barcode": "9414125000103",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:saturated-fat|basis:per_100g",
+        "version_id": "ver_830ab1c5ee4e",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796714437516"
+      },
+      {
+        "barcode": "9414125000103",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:sodium|basis:per_100g",
+        "version_id": "ver_60608c6da266",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796714442337"
+      },
+      {
+        "barcode": "9414125000103",
+        "domain": "ingredients_nutrition",
+        "subject_key": "ingredients_nutrition|nutrient:sugars|basis:per_100g",
+        "version_id": "ver_ad5272462788",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796714439928"
+      },
+      {
+        "barcode": "9414125000103",
+        "domain": "origins",
+        "subject_key": "origins|made_in",
+        "version_id": "ver_3bef25103569",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:origins:0",
+        "contributor_id": "rveel_921d876e7229ce04",
+        "admission_status": "admitted",
+        "governance_state": "active",
+        "created_at": "1796714446557"
+      }
+    ]
+  },
+  "offDispatch": {
+    "count": 8,
+    "rows": [
+      {
+        "dispatch_id": "off_827d01dc",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:nutrition",
+        "version_id": "ver_204c495bea04",
+        "barcode": "9414125000103",
+        "status": "pending_unconfigured",
+        "target": "https://world.openfoodfacts.org/cgi/product_jqm2.pl",
+        "read_back_status": "not_run",
+        "created_at": "1796714442740",
+        "fields_preview": "{\"code\": \"9414125000103\", \"nutriment_fat\": \"3.2\", \"nutriment_sodium\": \"0.225\", \"nutriment_sugars\": \"1.1\", \"nutriment_fat_unit\": \"g\", \"nutriment_proteins\": \"7.5\", \"nutrition_data_per\": \"100g\", \"nutriment_energy-kj\": \"1500\", \"nutriment_sodium"
+      },
+      {
+        "dispatch_id": "off_ad99c06c",
+        "submission_key": "product-intake:pir_a653851814abc35ef34caec6:ingredients",
+        "version_id": "ver_d86edeb537e2",
+        "barcode": "9414125000103",
+        "status": "pending_unconfigured",
+        "target": "https://world.openfoodfacts.org/cgi/product_jqm2.pl",
+        "read_back_status": "not_run",
+        "created_at": "1796714429245",
+        "fields_preview": "{\"code\": \"9414125000103\", \"product_name\": \"Ice cream wafers\", \"ingredients_text\": \"Wheat flour, Cornflour, emulsifier, 322,vegetable fat, sugar, salt, whole egg powder, natural colors, 120, 160, raising agent, 500.\"}"
+      },
+      {
+        "dispatch_id": "off_4e5b4e2d",
+        "submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:nutrition",
+        "version_id": "ver_0b40b2d741f3",
+        "barcode": "516095099046",
+        "status": "sent",
+        "target": "https://world.openfoodfacts.org/cgi/product_jqm2.pl",
+        "read_back_status": "http_200:fields saved",
+        "created_at": "1796711497794",
+        "fields_preview": "{\"code\": \"516095099046\", \"nutriment_fat\": \"3.2\", \"nutriment_sodium\": \"0.225\", \"nutriment_sugars\": \"1.1\", \"nutriment_fat_unit\": \"g\", \"nutriment_proteins\": \"7.5\", \"nutrition_data_per\": \"100g\", \"nutriment_energy-kj\": \"1500\", \"nutriment_sodium_"
+      },
+      {
+        "dispatch_id": "off_fcd5bb4f",
+        "submission_key": "product-intake:pir_5b982e586aed1796598f7ec6:ingredients",
+        "version_id": "ver_efa753a1d35c",
+        "barcode": "516095099046",
+        "status": "sent",
+        "target": "https://world.openfoodfacts.org/cgi/product_jqm2.pl",
+        "read_back_status": "http_200:fields saved",
+        "created_at": "1796711484454",
+        "fields_preview": "{\"code\": \"516095099046\", \"product_name\": \"Ice cream wafers\", \"ingredients_text\": \"Wheat flour, Cornflour, sugar, natural flavour, 322, 120,160, 500.\"}"
+      },
+      {
+        "dispatch_id": "off_47bed836",
+        "submission_key": "product-intake:pir_65ec6a8ad5711e1693e5a878:nutrition",
+        "version_id": "ver_ed9370c904a6",
+        "barcode": "2099000000077",
+        "status": "pending_unconfigured",
+        "target": "https://world.openfoodfacts.org/cgi/product_jqm2.pl",
+        "read_back_status": "not_run",
+        "created_at": "1796710871974",
+        "fields_preview": "{\"code\": \"2099000000077\", \"nutriment_fat\": \"1.5\", \"nutriment_fat_unit\": \"g\", \"nutrition_data_per\": \"100g\"}"
+      },
+      {
+        "dispatch_id": "off_f0aad365",
+        "submission_key": "product-intake:pir_65ec6a8ad5711e1693e5a878:ingredients",
+        "version_id": "ver_574da9b4ca79",
+        "barcode": "2099000000077",
+        "status": "pending_unconfigured",
+        "target": "https://world.openfoodfacts.org/cgi/product_jqm2.pl",
+        "read_back_status": "not_run",
+        "created_at": "1796710868188",
+        "fields_preview": "{\"code\": \"2099000000077\", \"product_name\": \"Handoff Probe 3\", \"ingredients_text\": \"Sugar, Fruit\"}"
+      },
+      {
+        "dispatch_id": "off_f6452eb6",
+        "submission_key": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:nutrition",
+        "version_id": "ver_384a7949b6bf",
+        "barcode": "2099000000088",
+        "status": "sent",
+        "target": "https://world.openfoodfacts.org/cgi/product_jqm2.pl",
+        "read_back_status": "http_200:fields saved",
+        "created_at": "1796710734425",
+        "fields_preview": "{\"code\": \"2099000000088\", \"nutriment_fat\": \"1.5\", \"nutriment_fat_unit\": \"g\", \"nutriment_proteins\": \"2\", \"nutrition_data_per\": \"100g\", \"nutriment_proteins_unit\": \"g\"}"
+      },
+      {
+        "dispatch_id": "off_f36b466c",
+        "submission_key": "product-intake:pir_9e54c7ca0f0e7f0647947ba6:ingredients",
+        "version_id": "ver_18d4d0e0f98a",
+        "barcode": "2099000000088",
+        "status": "sent",
+        "target": "https://world.openfoodfacts.org/cgi/product_jqm2.pl",
+        "read_back_status": "http_200:fields saved",
+        "created_at": "1796710728967",
+        "fields_preview": "{\"code\": \"2099000000088\", \"product_name\": \"Handoff Probe 2\", \"ingredients_text\": \"Sugar, Fruit\"}"
+      }
+    ]
+  },
+  "knownSyntheticOff": {
+    "barcode": "2099000000088",
+    "url": "https://world.openfoodfacts.org/product/2099000000088",
+    "remediationDoc": "docs/uat/native-product-intake/NPF3_OFF_SYNTHETIC_REMEDIATION_2099000000088_20261208.md"
+  },
+  "knownGenuineLiveOff": {
+    "barcode": "516095099046",
+    "url": "https://world.openfoodfacts.org/product/516095099046",
+    "note": "Created via non-compliant NPF handoff under prior RED authorisation that founder has now rejected for architecture; retain provenance; no delete/overwrite without founder procedure"
+  },
+  "proposedRemediation": [
+    "Do not delete/withdraw/overwrite governed evidence without founder-authorised original procedure.",
+    "Mark any pending/failed_retryable OFF rows for NPF barcodes as non-executable operationally (deploy isolation first).",
+    "Rotate or invalidate device receipt tokens that may have been stored under invalid SecureStore keys / AsyncStorage fallback once devices are inventoried.",
+    "Retain complete provenance for 516095099046 and 2099000000088.",
+    "No further governed admissions or live OFF writes authorised under this recovery."
+  ]
+}

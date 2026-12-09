@@ -86,6 +86,8 @@ function RootLayout() {
             task: async () => {
               assertScoreDiagnosticsReleaseSafe();
               assertMvpFeatureGatesReleaseSafe();
+              const { assertNativeProductIntakeReleaseSafe } = await import('../src/config/nativeProductIntakeGate');
+              assertNativeProductIntakeReleaseSafe();
               const { validateEnvironment } = await import('../src/utils/environmentValidation');
               const validation = validateEnvironment();
               if (!validation.isValid) {

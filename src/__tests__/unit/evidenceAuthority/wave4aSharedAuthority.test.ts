@@ -424,49 +424,6 @@ describe('Wave 4A shared evidence authority', () => {
     );
   });
 
-  it('arms pending_unconfigured OFF rows when live execute later becomes available', async () => {
-    const transport = jest.fn(async () => ({ ok: true, status: 200, note: 'fields saved' }));
-    const store = new MemoryAuthorityStore();
-    const idle = new EvidenceAuthority(store, {
-      authorityEnv: 'uat',
-      founderAdminToken: 'founder-uat',
-      offTarget: 'https://world.openfoodfacts.org/cgi/product_jqm2.pl',
-      offCredentialsConfigured: true,
-      offExecute: false,
-      offTransport: transport,
-    });
-    const contributor = await idle.issueCredential();
-    const queued = await send(
-      idle,
-      contributor.contributorId,
-      [{ domain: 'ingredients_nutrition', ingredientsText: 'oats, water' }],
-      'off-later-arm'
-    );
-    expect(queued.snapshot?.offDispatch[0].status).toBe('pending_unconfigured');
-    expect(await idle.dispatchPendingOff(BARCODE)).toEqual({ sent: 0, failed: 0 });
-    expect(transport).not.toHaveBeenCalled();
-
-    const later = new EvidenceAuthority(store, {
-      authorityEnv: 'uat',
-      founderAdminToken: 'founder-uat',
-      offTarget: 'https://world.openfoodfacts.org/cgi/product_jqm2.pl',
-      offCredentialsConfigured: true,
-      offExecute: true,
-      offTransport: transport,
-    });
-    await later.dispatchPendingOff(BARCODE);
-    expect(transport).toHaveBeenCalledWith(
-      expect.objectContaining({
-        fields: expect.objectContaining({ ingredients_text: 'oats, water' }),
-      })
-    );
-    expect(
-      (await later.snapshot(BARCODE)).offDispatch.find(
-        (row) => row.fields.ingredients_text === 'oats, water'
-      )?.status
-    ).toBe('sent');
-  });
-
   it('caps Confidence at Limited when a published pillar uses primary contribution evidence', async () => {
     const authority = service('production');
     const contributor = await authority.issueCredential();

@@ -50,6 +50,21 @@ describe('receipt credential SecureStore', () => {
     await clearReceiptCredential('9414125000103');
     expect(await loadReceiptCredential('9414125000103')).toBeNull();
   });
+
+  it('uses SecureStore-safe keys without colon separators and without AsyncStorage fallback', async () => {
+    const storeSrc = require('fs').readFileSync(
+      require('path').join(__dirname, '../../../productIntake/receiptCredentialStore.ts'),
+      'utf8'
+    );
+    expect(storeSrc).toContain('/^[\\w.-]+$/');
+    expect(storeSrc).toContain("KEY_PREFIX = 'rveel_pi_receipt_v1.'");
+    expect(storeSrc).not.toMatch(/AsyncStorage\.(setItem|getItem)/);
+    expect(storeSrc).toContain("reason: 'secure_store_unavailable'");
+    const { receiptStorageKey } = require('../../../productIntake/receiptCredentialStore') as typeof import('../../../productIntake/receiptCredentialStore');
+    const key = receiptStorageKey('9414125000103', 'truscoreapi-uat.vercel.app');
+    expect(key).toMatch(/^[\w.-]+$/);
+    expect(key).not.toContain(':');
+  });
 });
 
 describe('restoreSubmittedCandidatePreview', () => {

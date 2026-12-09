@@ -142,9 +142,12 @@ export async function fetchProductIntakeStatus(
   if (!dest.ok) return null;
   try {
     const photoQ = options?.includePhoto ? '&includePhoto=1' : '';
-    // Token is a capability secret for this authorised GET only — never log the full URL.
-    const url = `${dest.base}/api/product-intake?receiptId=${encodeURIComponent(receiptId)}&token=${encodeURIComponent(receiptToken)}${photoQ}`;
-    const res = await fetch(url, { method: 'GET' });
+    // Capability secret travels in a header — never as a query parameter.
+    const url = `${dest.base}/api/product-intake?receiptId=${encodeURIComponent(receiptId)}${photoQ}`;
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: { 'X-Rveel-Intake-Receipt-Token': receiptToken },
+    });
     if (!res.ok) return null;
     const body = (await res.json()) as ProductIntakeStatusResponse;
     if (!body?.ok || typeof body.receiptId !== 'string' || typeof body.barcode !== 'string') return null;

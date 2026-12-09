@@ -1,11 +1,10 @@
 /**
  * Secure local receipt credentials for unverified product-intake candidates.
- * Capability secrets only — never logged, never placed in URLs outside the
- * authorised GET receipt call, never written into product/History caches.
+ * Capability secrets only — never logged, never written into product/History caches.
+ * SecureStore keys must match /^[\w.-]+$/ — no colon separators.
  */
 
 import * as SecureStore from 'expo-secure-store';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getBackendUrl } from '../config/backendConfig';
 
 export type ProductIntakeReceiptCredential = {
@@ -18,19 +17,31 @@ export type ProductIntakeReceiptCredential = {
   savedAt: number;
 };
 
-const KEY_PREFIX = 'rveel_pi_receipt_v1:';
+const KEY_PREFIX = 'rveel_pi_receipt_v1.';
+
+export type ReceiptPersistResult =
+  | { ok: true }
+  | { ok: false; reason: 'secure_store_unavailable' | 'invalid_key' };
 
 export function intakeEnvTag(backendUrl = getBackendUrl()): string {
   try {
     const host = backendUrl.replace(/^https?:\/\//i, '').replace(/\/$/, '').toLowerCase();
-    return host.slice(0, 80) || 'unknown';
+    // SecureStore-safe: word chars, dot, hyphen only.
+    return host.replace(/[^a-z0-9._-]/gi, '_').slice(0, 80) || 'unknown';
   } catch {
     return 'unknown';
   }
 }
 
-function storageKey(barcode: string, envTag = intakeEnvTag()): string {
-  return `${KEY_PREFIX}${envTag}:${barcode}`;
+/** SecureStore-safe key. No ':' characters. */
+export function receiptStorageKey(barcode: string, envTag = intakeEnvTag()): string {
+  const safeBarcode = barcode.replace(/[^0-9]/g, '');
+  const safeEnv = envTag.replace(/[^a-z0-9._-]/gi, '_');
+  return `${KEY_PREFIX}${safeEnv}.${safeBarcode}`;
+}
+
+function assertSecureStoreKey(key: string): boolean {
+  return /^[\w.-]+$/.test(key);
 }
 
 function parseCredential(raw: string, barcode: string, envTag: string): ProductIntakeReceiptCredential | null {
@@ -54,51 +65,16 @@ function parseCredential(raw: string, barcode: string, envTag: string): ProductI
   }
 }
 
-async function readRaw(key: string): Promise<string | null> {
-  try {
-    return await SecureStore.getItemAsync(key);
-  } catch {
-    try {
-      return await AsyncStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  }
-}
-
-async function writeRaw(key: string, value: string): Promise<boolean> {
-  try {
-    await SecureStore.setItemAsync(key, value);
-    return true;
-  } catch {
-    try {
-      await AsyncStorage.setItem(key, value);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-}
-
-async function deleteRaw(key: string): Promise<void> {
-  try {
-    await SecureStore.deleteItemAsync(key);
-  } catch {
-    // ignore
-  }
-  try {
-    await AsyncStorage.removeItem(key);
-  } catch {
-    // ignore
-  }
-}
-
 export async function saveReceiptCredential(args: {
   barcode: string;
   receiptId: string;
   receiptToken: string;
-}): Promise<boolean> {
+}): Promise<ReceiptPersistResult> {
   const envTag = intakeEnvTag();
+  const key = receiptStorageKey(args.barcode, envTag);
+  if (!assertSecureStoreKey(key)) {
+    return { ok: false, reason: 'invalid_key' };
+  }
   const payload: ProductIntakeReceiptCredential = {
     version: 1,
     barcode: args.barcode,
@@ -107,16 +83,34 @@ export async function saveReceiptCredential(args: {
     envTag,
     savedAt: Date.now(),
   };
-  return writeRaw(storageKey(args.barcode, envTag), JSON.stringify(payload));
+  try {
+    await SecureStore.setItemAsync(key, JSON.stringify(payload));
+    return { ok: true };
+  } catch {
+    // No AsyncStorage fallback — secrets must not silently downgrade.
+    return { ok: false, reason: 'secure_store_unavailable' };
+  }
 }
 
 export async function loadReceiptCredential(barcode: string): Promise<ProductIntakeReceiptCredential | null> {
   const envTag = intakeEnvTag();
-  const raw = await readRaw(storageKey(barcode, envTag));
-  if (!raw) return null;
-  return parseCredential(raw, barcode, envTag);
+  const key = receiptStorageKey(barcode, envTag);
+  if (!assertSecureStoreKey(key)) return null;
+  try {
+    const raw = await SecureStore.getItemAsync(key);
+    if (!raw) return null;
+    return parseCredential(raw, barcode, envTag);
+  } catch {
+    return null;
+  }
 }
 
 export async function clearReceiptCredential(barcode: string): Promise<void> {
-  await deleteRaw(storageKey(barcode));
+  const key = receiptStorageKey(barcode);
+  if (!assertSecureStoreKey(key)) return;
+  try {
+    await SecureStore.deleteItemAsync(key);
+  } catch {
+    // ignore
+  }
 }

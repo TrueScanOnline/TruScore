@@ -150,12 +150,8 @@ export function projectOffWriteFields(input: {
   barcode: string;
   ingredientsText?: string;
   nutrition?: EstablishedNutrition;
-  /** Narrow new-product identity field for authorised unknown-product OFF create. */
-  productName?: string;
 }): Record<string, string> | null {
   const fields: Record<string, string> = {};
-  const productName = input.productName?.trim();
-  if (productName) fields.product_name = productName;
   const ingredients = input.ingredientsText?.trim();
   if (ingredients) fields.ingredients_text = ingredients;
   if (input.nutrition) {
