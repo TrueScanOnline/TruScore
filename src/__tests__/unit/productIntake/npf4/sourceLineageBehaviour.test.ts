@@ -47,7 +47,11 @@ describe('NPF source lineage and self-corroboration controls', () => {
     expect(api).not.toMatch(/from ['"].*evidenceAuthority|require\(['"].*evidenceAuthority/);
     expect(api).not.toMatch(/\.issueCredential\s*\(|admitEvidence\s*\(/);
     expect(handoff).toMatch(/skipped_architecture_recovery/);
-    expect(evidence).not.toMatch(/evidence_source_assets|evidence_image_pending/);
+    // NPF store may document forbidden EA table names; it must not SQL them.
+    expect(evidence).toMatch(/rveel_npf_evidence/);
+    expect(evidence).not.toMatch(
+      /INSERT INTO\s+evidence_source_assets|INSERT INTO\s+evidence_image_pending|FROM\s+evidence_source_assets/i
+    );
     expect(fixtures.A_userOnly.hasEaAdmission).toBe(false);
   });
 
