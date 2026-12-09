@@ -9,7 +9,8 @@ Authorised F1–F8 corrective implementation and I2 project creation progressed.
 ## 2. Starting and final commit SHAs
 
 - Starting HEAD (Instruction 004): `373087e7d1cdaaaef915d4733cc5806e2cd8f6b5`
-- Final HEAD: `a91f13afac559eab2e65e38d52ae6d8f7ceb7abe`
+- Implementation commit: `a91f13afac559eab2e65e38d52ae6d8f7ceb7abe`
+- Branch tip (includes this report SHA note): `97120e84e5562c39b3aaa59e8a45bac9b4fe29d5`
 
 ## 3. Preservation checkpoint
 
