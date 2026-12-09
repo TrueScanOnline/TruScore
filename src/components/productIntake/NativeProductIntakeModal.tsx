@@ -21,7 +21,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { resultEmeraldCard, resultEmeraldTone, resultPresentation } from '../../theme/resultPresentation';
+import {
+  resultEmeraldCard,
+  resultEmeraldTone,
+  resultPresentation,
+} from '../../theme/resultPresentation';
 import { ContributionCelebrationOverlay } from '../../contributionDelight';
 import {
   emptyIntakeDraft,
@@ -129,7 +133,9 @@ export default function NativeProductIntakeModal({
   const capturePhoto = async (kind: ProductIntakePhotoKind) => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      setPermissionNotice('Camera access is off. You can type details, or allow camera access in Settings.');
+      setPermissionNotice(
+        'Camera access is off. You can type details, or allow camera access in Settings.'
+      );
       return;
     }
     setPermissionNotice(null);
@@ -145,7 +151,9 @@ export default function NativeProductIntakeModal({
   const pickPhoto = async (kind: ProductIntakePhotoKind) => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      setPermissionNotice('Photo library access is off. You can type details, or allow photo access in Settings.');
+      setPermissionNotice(
+        'Photo library access is off. You can type details, or allow photo access in Settings.'
+      );
       return;
     }
     setPermissionNotice(null);
@@ -159,14 +167,13 @@ export default function NativeProductIntakeModal({
     await acceptPhoto(kind, picked.assets[0]);
   };
 
-  const acceptPhoto = async (
-    kind: ProductIntakePhotoKind,
-    asset: ImagePicker.ImagePickerAsset
-  ) => {
+  const acceptPhoto = async (kind: ProductIntakePhotoKind, asset: ImagePicker.ImagePickerAsset) => {
     const base64 = asset.base64;
     if (!base64) return;
     const mimeType =
-      asset.mimeType === 'image/png' || asset.mimeType === 'image/webp' ? asset.mimeType : 'image/jpeg';
+      asset.mimeType === 'image/png' || asset.mimeType === 'image/webp'
+        ? asset.mimeType
+        : 'image/jpeg';
     const byteLength = Math.floor((base64.length * 3) / 4);
     if (byteLength > PRODUCT_INTAKE_MAX_PHOTO_BYTES) {
       Alert.alert('Photo too large', 'Choose a smaller image and try again.');
@@ -186,7 +193,7 @@ export default function NativeProductIntakeModal({
   const removePhoto = async (kind: ProductIntakePhotoKind) => {
     const next = {
       ...draft,
-      photos: draft.photos.filter((p) => p.kind !== kind),
+      photos: draft.photos.filter(p => p.kind !== kind),
       updatedAt: Date.now(),
     };
     await persist(next);
@@ -235,18 +242,25 @@ export default function NativeProductIntakeModal({
         receiptToken: result.receiptToken,
       });
       if (!persisted.ok) {
-        console.warn('[NativeProductIntakeModal] SecureStore receipt persist failed:', persisted.reason);
+        console.warn(
+          '[NativeProductIntakeModal] SecureStore receipt persist failed:',
+          persisted.reason
+        );
       }
       const next: ProductIntakeDraft = {
         ...draft,
         receiptId: result.receiptId,
         receiptToken: undefined,
         serverStatus: result.status,
+        serverLifecycleStatus: result.lifecycleStatus,
         updatedAt: Date.now(),
       };
       await persist(next);
 
-      const key = productIntakeSubmissionKey({ barcode: result.barcode, receiptId: result.receiptId });
+      const key = productIntakeSubmissionKey({
+        barcode: result.barcode,
+        receiptId: result.receiptId,
+      });
       const already = await hasCelebratedProductIntake(key);
       if (!already) {
         await markProductIntakeCelebrated(key);
@@ -260,7 +274,7 @@ export default function NativeProductIntakeModal({
     }
   };
 
-  const front = draft.photos.find((p) => p.kind === 'front_of_pack');
+  const front = draft.photos.find(p => p.kind === 'front_of_pack');
 
   if (!visible) return null;
 
@@ -283,7 +297,11 @@ export default function NativeProductIntakeModal({
     <Modal visible animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={[styles.container, { backgroundColor: page }]} edges={['top', 'bottom']}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={onClose} accessibilityRole="button" testID="product-intake-close">
+          <TouchableOpacity
+            onPress={onClose}
+            accessibilityRole="button"
+            testID="product-intake-close"
+          >
             <Ionicons name="close" size={26} color={tone.ink} />
           </TouchableOpacity>
           <Text style={[styles.headerTitle, { color: tone.ink }]} maxFontSizeMultiplier={1.4}>
@@ -309,7 +327,10 @@ export default function NativeProductIntakeModal({
                 <Text style={[styles.sectionTitle, { color: tone.ink }]}>Product identity</Text>
                 <Label tone={tone}>Barcode</Label>
                 <View style={[styles.readonly, { backgroundColor: track, borderColor: tone.line }]}>
-                  <Text style={[styles.readonlyText, { color: tone.ink }]} testID="product-intake-barcode">
+                  <Text
+                    style={[styles.readonlyText, { color: tone.ink }]}
+                    testID="product-intake-barcode"
+                  >
                     {draft.barcode}
                   </Text>
                 </View>
@@ -317,10 +338,13 @@ export default function NativeProductIntakeModal({
                 <Label tone={tone}>Product name</Label>
                 <TextInput
                   value={draft.productName}
-                  onChangeText={(productName) => void updateField({ productName })}
+                  onChangeText={productName => void updateField({ productName })}
                   placeholder="As shown on the pack"
                   placeholderTextColor={tone.muted}
-                  style={[styles.input, { color: tone.ink, borderColor: tone.line, backgroundColor: track }]}
+                  style={[
+                    styles.input,
+                    { color: tone.ink, borderColor: tone.line, backgroundColor: track },
+                  ]}
                   maxLength={PRODUCT_INTAKE_MAX_TEXT}
                   testID="product-intake-name"
                 />
@@ -328,7 +352,7 @@ export default function NativeProductIntakeModal({
                 <Label tone={tone}>Brand</Label>
                 <TextInput
                   value={draft.brand}
-                  onChangeText={(brand) => void updateField({ brand, brandUnknown: false })}
+                  onChangeText={brand => void updateField({ brand, brandUnknown: false })}
                   placeholder="Brand name"
                   placeholderTextColor={tone.muted}
                   editable={!draft.brandUnknown}
@@ -345,10 +369,12 @@ export default function NativeProductIntakeModal({
                   testID="product-intake-brand"
                 />
                 <View style={styles.switchRow}>
-                  <Text style={[styles.switchLabel, { color: tone.muted }]}>Brand unknown / not visible</Text>
+                  <Text style={[styles.switchLabel, { color: tone.muted }]}>
+                    Brand unknown / not visible
+                  </Text>
                   <Switch
                     value={draft.brandUnknown}
-                    onValueChange={(brandUnknown) =>
+                    onValueChange={brandUnknown =>
                       void updateField({ brandUnknown, brand: brandUnknown ? '' : draft.brand })
                     }
                     testID="product-intake-brand-unknown"
@@ -359,7 +385,10 @@ export default function NativeProductIntakeModal({
                 {front?.localUri ? (
                   <View style={styles.photoBlock}>
                     <Image source={{ uri: front.localUri }} style={styles.photo} />
-                    <TouchableOpacity onPress={() => void removePhoto('front_of_pack')} testID="product-intake-remove-front">
+                    <TouchableOpacity
+                      onPress={() => void removePhoto('front_of_pack')}
+                      testID="product-intake-remove-front"
+                    >
                       <Text style={{ color: tone.action, fontWeight: '700' }}>Remove photo</Text>
                     </TouchableOpacity>
                   </View>
@@ -388,16 +417,17 @@ export default function NativeProductIntakeModal({
               <>
                 <Text style={[styles.sectionTitle, { color: tone.ink }]}>Packet information</Text>
                 <Text style={[styles.notice, { color: tone.muted }]}>
-                  All sections are optional. Skip anything you cannot see. Do not invent certifications or scores.
+                  All sections are optional. Skip anything you cannot see. Do not invent
+                  certifications or scores.
                 </Text>
-                {PACKET_FIELDS.map((field) => {
-                  const photo = draft.photos.find((p) => p.kind === field.photoKind);
+                {PACKET_FIELDS.map(field => {
+                  const photo = draft.photos.find(p => p.kind === field.photoKind);
                   return (
                     <View key={field.key} style={styles.packetBlock}>
                       <Label tone={tone}>{field.label}</Label>
                       <TextInput
                         value={draft[field.key]}
-                        onChangeText={(value) => void updateField({ [field.key]: value })}
+                        onChangeText={value => void updateField({ [field.key]: value })}
                         placeholder={`Optional ${field.label.toLowerCase()}`}
                         placeholderTextColor={tone.muted}
                         multiline
@@ -413,7 +443,9 @@ export default function NativeProductIntakeModal({
                         <View style={styles.photoBlock}>
                           <Image source={{ uri: photo.localUri }} style={styles.photoSmall} />
                           <TouchableOpacity onPress={() => void removePhoto(field.photoKind)}>
-                            <Text style={{ color: tone.action, fontWeight: '700' }}>Remove photo</Text>
+                            <Text style={{ color: tone.action, fontWeight: '700' }}>
+                              Remove photo
+                            </Text>
                           </TouchableOpacity>
                         </View>
                       ) : (
@@ -422,13 +454,17 @@ export default function NativeProductIntakeModal({
                             style={[styles.secondary, { borderColor: tone.line }]}
                             onPress={() => void capturePhoto(field.photoKind)}
                           >
-                            <Text style={[styles.secondaryText, { color: tone.action }]}>Photo</Text>
+                            <Text style={[styles.secondaryText, { color: tone.action }]}>
+                              Photo
+                            </Text>
                           </TouchableOpacity>
                           <TouchableOpacity
                             style={[styles.secondary, { borderColor: tone.line }]}
                             onPress={() => void pickPhoto(field.photoKind)}
                           >
-                            <Text style={[styles.secondaryText, { color: tone.action }]}>Gallery</Text>
+                            <Text style={[styles.secondaryText, { color: tone.action }]}>
+                              Gallery
+                            </Text>
                           </TouchableOpacity>
                         </View>
                       )}
@@ -442,10 +478,16 @@ export default function NativeProductIntakeModal({
               <>
                 <Text style={[styles.sectionTitle, { color: tone.ink }]}>Review and submit</Text>
                 <Text style={[styles.notice, { color: tone.muted }]}>
-                  Please confirm this is what you captured. Submission is subject to review and is not published automatically.
+                  Please confirm this is what you captured. Submission is subject to review and is
+                  not published automatically.
                 </Text>
                 <ReviewLine label="Barcode" value={draft.barcode} tone={tone} track={track} />
-                <ReviewLine label="Name" value={draft.productName || '(photo only)'} tone={tone} track={track} />
+                <ReviewLine
+                  label="Name"
+                  value={draft.productName || '(photo only)'}
+                  tone={tone}
+                  track={track}
+                />
                 <ReviewLine
                   label="Brand"
                   value={draft.brandUnknown ? 'Unknown / not visible' : draft.brand || '—'}
@@ -458,19 +500,30 @@ export default function NativeProductIntakeModal({
                   tone={tone}
                   track={track}
                 />
-                {PACKET_FIELDS.map((field) =>
+                {PACKET_FIELDS.map(field =>
                   draft[field.key] ? (
-                    <ReviewLine key={field.key} label={field.label} value={draft[field.key]} tone={tone} track={track} />
+                    <ReviewLine
+                      key={field.key}
+                      label={field.label}
+                      value={draft[field.key]}
+                      tone={tone}
+                      track={track}
+                    />
                   ) : null
                 )}
                 <TouchableOpacity onPress={() => setStage(1)} testID="product-intake-edit">
-                  <Text style={{ color: tone.action, fontWeight: '700', marginTop: 8 }}>Edit details</Text>
+                  <Text style={{ color: tone.action, fontWeight: '700', marginTop: 8 }}>
+                    Edit details
+                  </Text>
                 </TouchableOpacity>
               </>
             ) : null}
 
             {permissionNotice ? (
-              <Text style={[styles.error, { color: tone.action }]} testID="product-intake-permission">
+              <Text
+                style={[styles.error, { color: tone.action }]}
+                testID="product-intake-permission"
+              >
                 {permissionNotice}
               </Text>
             ) : null}
@@ -518,7 +571,10 @@ export default function NativeProductIntakeModal({
                 <Text style={[styles.secondaryText, { color: tone.action }]}>Back</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.primary, { backgroundColor: filled, flex: 1, opacity: busy ? 0.6 : 1 }]}
+                style={[
+                  styles.primary,
+                  { backgroundColor: filled, flex: 1, opacity: busy ? 0.6 : 1 },
+                ]}
                 onPress={() => void handleSubmit()}
                 disabled={busy}
                 testID="product-intake-submit"
@@ -546,7 +602,13 @@ export default function NativeProductIntakeModal({
   );
 }
 
-function Label({ children, tone }: { children: string; tone: ReturnType<typeof resultEmeraldTone> }) {
+function Label({
+  children,
+  tone,
+}: {
+  children: string;
+  tone: ReturnType<typeof resultEmeraldTone>;
+}) {
   return (
     <Text style={[styles.label, { color: tone.muted }]} maxFontSizeMultiplier={1.35}>
       {children}
@@ -604,7 +666,12 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   readonlyText: { fontSize: 15, fontWeight: '700', letterSpacing: 0.3 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 6,
+  },
   switchLabel: { flex: 1, fontSize: 13, marginRight: 8 },
   photoActions: { flexDirection: 'row', gap: 8, marginTop: 6 },
   photoBlock: { gap: 8, marginTop: 6 },

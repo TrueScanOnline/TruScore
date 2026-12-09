@@ -1,7 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { __clearSecureStoreMock } from '../../__mocks__/expo-secure-store';
 import { restoreSubmittedCandidatePreview } from '../../../productIntake/candidateRestore';
-import { saveIntakeDraft, clearIntakeDraft, emptyIntakeDraft } from '../../../productIntake/draftStore';
+import {
+  saveIntakeDraft,
+  clearIntakeDraft,
+  emptyIntakeDraft,
+} from '../../../productIntake/draftStore';
 import {
   clearReceiptCredential,
   loadReceiptCredential,
@@ -12,7 +16,9 @@ import * as intakeClient from '../../../productIntake/intakeClient';
 
 function installMemoryAsyncStorage() {
   const mem = new Map<string, string>();
-  (AsyncStorage.getItem as jest.Mock).mockImplementation(async (key: string) => mem.get(key) ?? null);
+  (AsyncStorage.getItem as jest.Mock).mockImplementation(
+    async (key: string) => mem.get(key) ?? null
+  );
   (AsyncStorage.setItem as jest.Mock).mockImplementation(async (key: string, value: string) => {
     mem.set(key, value);
   });
@@ -44,8 +50,11 @@ describe('receipt credential SecureStore', () => {
       receiptToken: 'tok_secret',
     });
     const loaded = await loadReceiptCredential('9414125000103');
+    expect(loaded?.version).toBe(2);
     expect(loaded?.receiptId).toBe('pir_abc');
     expect(loaded?.receiptToken).toBe('tok_secret');
+    expect(loaded?.submissionId).toMatch(/^pis_/);
+    expect(loaded?.authorityEnv).toBe('uat');
     expect(await loadReceiptCredential('9999999999999')).toBeNull();
     await clearReceiptCredential('9414125000103');
     expect(await loadReceiptCredential('9414125000103')).toBeNull();
@@ -60,7 +69,8 @@ describe('receipt credential SecureStore', () => {
     expect(storeSrc).toContain("KEY_PREFIX = 'rveel_pi_receipt_v1.'");
     expect(storeSrc).not.toMatch(/AsyncStorage\.(setItem|getItem)/);
     expect(storeSrc).toContain("reason: 'secure_store_unavailable'");
-    const { receiptStorageKey } = require('../../../productIntake/receiptCredentialStore') as typeof import('../../../productIntake/receiptCredentialStore');
+    const { receiptStorageKey } =
+      require('../../../productIntake/receiptCredentialStore') as typeof import('../../../productIntake/receiptCredentialStore');
     const key = receiptStorageKey('9414125000103', 'truscoreapi-uat.vercel.app');
     expect(key).toMatch(/^[\w.-]+$/);
     expect(key).not.toContain(':');
@@ -126,9 +136,9 @@ describe('restoreSubmittedCandidatePreview', () => {
     expect(result.draft.ingredientsText).toBe('Sugar, Fruit');
     expect(result.draft.nutritionText).toContain('energy');
     expect(result.draft.originsText).toBe('Made in NZ');
-    expect(result.draft.photos.some((p) => p.kind === 'front_of_pack' && p.localUri.startsWith('data:'))).toBe(
-      true
-    );
+    expect(
+      result.draft.photos.some(p => p.kind === 'front_of_pack' && p.localUri.startsWith('data:'))
+    ).toBe(true);
     expect(result.draft.receiptToken).toBeUndefined();
     expect(result.status).toBe('received');
   });

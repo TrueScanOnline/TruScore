@@ -32,9 +32,15 @@ In particular, no temporary scripts or credentials enter this branch.
 ## Baseline verification record
 
 The existing tracked full-Jest transcript is
-`docs/uat/native-product-intake/jest-full.txt`. A fresh Instruction 003 baseline/final
-Jest result will be recorded with the implementation test evidence. No live OFF or
-Evidence Authority write is part of that verification.
+`docs/uat/native-product-intake/jest-full.txt`. At the preserve baseline it records
+**225 passed / 7 failed suites** and **2541 passed / 10 failed tests**. The seven
+pre-existing failing suites are `csvDatabaseService`, `consumerPillarNomenclature`,
+`truscoreEndToEnd`, `userContributionE2E`, `scanningWorkflow`, `productLookup`, and
+`materializeFrozenBenchmarkAttribution`.
+
+The bounded Instruction 003 final verification is recorded separately in the delivery
+handoff so these baseline failures are not misattributed. No live OFF or Evidence
+Authority write is part of that verification.
 
 ## Change-control boundary
 

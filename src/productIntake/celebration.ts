@@ -6,8 +6,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PRODUCT_INTAKE_CELEBRATED_KEY } from './types';
 
 export const PRODUCT_INTAKE_RECEIVED_COPY = {
-  title: 'You found a missing piece!',
-  body: "Thanks for helping us discover this product. We've received your information and it's awaiting review.",
+  title: 'Thank you for helping Rveel!',
+  body: "We've received your product information. It will be reviewed before it can become available to everyone.",
   status: 'Contributed — awaiting verification',
 } as const;
 

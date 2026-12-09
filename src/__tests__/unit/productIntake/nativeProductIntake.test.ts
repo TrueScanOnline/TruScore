@@ -2,7 +2,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isNativeProductIntakeEnabled } from '../../../config/nativeProductIntakeGate';
-import { isLocalProductIntakeHarnessUrl, submitProductIntake } from '../../../productIntake/intakeClient';
+import {
+  isLocalProductIntakeHarnessUrl,
+  submitProductIntake,
+} from '../../../productIntake/intakeClient';
 import {
   PRODUCT_INTAKE_RECEIVED_COPY,
   hasCelebratedProductIntake,
@@ -80,7 +83,9 @@ describe('native product intake gate', () => {
 
 function installMemoryAsyncStorage() {
   const mem = new Map<string, string>();
-  (AsyncStorage.getItem as jest.Mock).mockImplementation(async (key: string) => mem.get(key) ?? null);
+  (AsyncStorage.getItem as jest.Mock).mockImplementation(
+    async (key: string) => mem.get(key) ?? null
+  );
   (AsyncStorage.setItem as jest.Mock).mockImplementation(async (key: string, value: string) => {
     mem.set(key, value);
   });
@@ -183,7 +188,9 @@ describe('native product intake wiring and separation', () => {
     expect(recoveryUi).toContain('canOfferIntake');
     expect(recoveryUi).toContain('isGuidedContributionSubmitEnabled');
     expect(recoveryUi).not.toContain('NativeProductIntakeModal');
-    expect(recoveryUi).not.toMatch(/ManualProductEntryModal|manualProductService|\/api\/manual-products/);
+    expect(recoveryUi).not.toMatch(
+      /ManualProductEntryModal|manualProductService|\/api\/manual-products/
+    );
     expect(read('backend/vercel/api/product-intake.ts')).toContain('product-intake');
   });
 
@@ -196,8 +203,8 @@ describe('native product intake wiring and separation', () => {
     expect(preview).toMatch(/[Uu]nverified product|user-submitted/i);
     expect(preview).toContain('product-intake-check-again');
     expect(preview).toContain('not a scored Product Result');
-    expect(preview).toContain('Contributed — awaiting verification');
-    expect(preview).toContain('awaiting verification');
+    expect(preview).toContain('PRODUCT_INTAKE_RECEIVED_COPY.title');
+    expect(preview).toContain('productIntakeConsumerStatusLabel');
     expect(modal).not.toMatch(/ManualProductEntryModal|saveManualProduct|\/api\/manual-products/);
   });
 
@@ -214,7 +221,9 @@ describe('native product intake wiring and separation', () => {
     expect(api).not.toContain('scheduleHandoff');
     const handoff = read('backend/vercel/lib/productIntakeHandoff.ts');
     expect(handoff).toContain('skipped_architecture_recovery');
-    expect(handoff).not.toMatch(/\.issueCredential\s*\(|service\.issueCredential|finalizeManualTextAsset/);
+    expect(handoff).not.toMatch(
+      /\.issueCredential\s*\(|service\.issueCredential|finalizeManualTextAsset/
+    );
     expect(handoff).not.toMatch(/new EvidenceAuthority|EvidenceAuthorityService/);
   });
 

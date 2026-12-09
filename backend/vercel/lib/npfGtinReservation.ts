@@ -122,13 +122,22 @@ export async function reserveNpfGtin(
     );
 
     for (const variant of input.identity.variants) {
-      await client.query(
+      const indexed = await client.query(
         `INSERT INTO rveel_npf_gtin_reservation_variants (
            destination, variant_gtin, canonical_gtin
          ) VALUES ($1,$2,$3)
-         ON CONFLICT (destination, variant_gtin) DO NOTHING`,
+         ON CONFLICT (destination, variant_gtin) DO UPDATE SET
+           canonical_gtin = rveel_npf_gtin_reservation_variants.canonical_gtin
+         WHERE rveel_npf_gtin_reservation_variants.canonical_gtin = EXCLUDED.canonical_gtin
+         RETURNING variant_gtin`,
         [input.destination, variant, input.identity.primaryReservationKey]
       );
+      // Handles the concurrent "both saw no row" race without silently losing
+      // a variant index to another canonical reservation.
+      if (indexed.rowCount !== 1) {
+        await client.query('ROLLBACK');
+        return { ok: false, reason: 'ambiguous_variant', conflicts: [variant] };
+      }
     }
     await client.query('COMMIT');
     return { ok: true, lease: mapLease(reserved.rows[0]) };

@@ -44,6 +44,7 @@ function mergeDraftFromReceipt(args: {
   local: ProductIntakeDraft | null;
   receiptId: string;
   status: ProductIntakeStatus;
+  lifecycleStatus?: string;
   productName: string | null;
   brand: string | null;
   brandUnknown?: boolean;
@@ -55,11 +56,12 @@ function mergeDraftFromReceipt(args: {
   frontPhotoDataUri?: string | null;
   frontPhotoMime?: 'image/jpeg' | 'image/png' | 'image/webp' | null;
 }): ProductIntakeDraft {
-  const base = args.local && args.local.barcode === args.barcode ? args.local : emptyIntakeDraft(args.barcode);
+  const base =
+    args.local && args.local.barcode === args.barcode ? args.local : emptyIntakeDraft(args.barcode);
   const photos = [...base.photos];
   if (args.frontPhotoDataUri) {
     const mime = args.frontPhotoMime || 'image/jpeg';
-    const withoutFront = photos.filter((p) => p.kind !== 'front_of_pack');
+    const withoutFront = photos.filter(p => p.kind !== 'front_of_pack');
     withoutFront.push({
       kind: 'front_of_pack',
       localUri: args.frontPhotoDataUri,
@@ -78,10 +80,13 @@ function mergeDraftFromReceipt(args: {
         ? args.ingredientsText
         : base.ingredientsText,
     nutritionText:
-      args.nutritionText != null && args.nutritionText.trim() ? args.nutritionText : base.nutritionText,
+      args.nutritionText != null && args.nutritionText.trim()
+        ? args.nutritionText
+        : base.nutritionText,
     originsText:
       args.originsText != null && args.originsText.trim() ? args.originsText : base.originsText,
-    claimsText: args.claimsText != null && args.claimsText.trim() ? args.claimsText : base.claimsText,
+    claimsText:
+      args.claimsText != null && args.claimsText.trim() ? args.claimsText : base.claimsText,
     certificationsText:
       args.certificationsText != null && args.certificationsText.trim()
         ? args.certificationsText
@@ -91,6 +96,7 @@ function mergeDraftFromReceipt(args: {
     // Token stays in SecureStore — do not re-embed in AsyncStorage draft.
     receiptToken: undefined,
     serverStatus: args.status,
+    serverLifecycleStatus: args.lifecycleStatus,
     updatedAt: Date.now(),
   };
 }
@@ -158,6 +164,7 @@ export async function restoreSubmittedCandidatePreview(
       local,
       receiptId: remote.receiptId,
       status,
+      lifecycleStatus: remote.lifecycleStatus,
       productName: remote.productName,
       brand: remote.brand,
       brandUnknown: remote.brandUnknown,
@@ -181,7 +188,11 @@ export async function restoreSubmittedCandidatePreview(
   }
 
   // GET failed — honest offline restore only when this device already holds the submitted draft.
-  if (local?.receiptId === credential.receiptId && local.serverStatus && local.serverStatus !== 'draft_local') {
+  if (
+    local?.receiptId === credential.receiptId &&
+    local.serverStatus &&
+    local.serverStatus !== 'draft_local'
+  ) {
     return {
       ok: true,
       draft: { ...local, receiptToken: undefined },
