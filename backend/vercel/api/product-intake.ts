@@ -35,6 +35,7 @@ import {
 import {
   evaluateIdempotentReplay,
   fingerprintSubmissionPayload,
+  serverSubmissionBinding,
   hashContributorId,
 } from '../lib/npfSubmissionContext';
 import { evaluateNpfGate1 } from '../lib/npfVerificationProtocol';
@@ -89,31 +90,6 @@ function receiptTokenFromRequest(req: VercelRequest): { token: string; legacyQue
 let legacyQueryTokenLogged = false;
 
 const PRODUCT_INTAKE_MAX_INLINE_AGGREGATE_BYTES = 2_500_000;
-
-function serverSubmissionBinding(): { authorityEnv: 'uat' | 'production'; backendOrigin: string } {
-  const authorityEnv = process.env.RVEEL_EVIDENCE_AUTHORITY_ENV;
-  const rawOrigin = process.env.NPF_BACKEND_ORIGIN?.trim() || '';
-  if (authorityEnv !== 'uat' && authorityEnv !== 'production') {
-    throw new Error('product_intake_authority_env_unconfigured');
-  }
-  let url: URL;
-  try {
-    url = new URL(rawOrigin);
-  } catch {
-    throw new Error('product_intake_backend_origin_unconfigured');
-  }
-  if (
-    url.protocol !== 'https:' ||
-    url.username ||
-    url.password ||
-    url.pathname !== '/' ||
-    url.search ||
-    url.hash
-  ) {
-    throw new Error('product_intake_backend_origin_unconfigured');
-  }
-  return { authorityEnv, backendOrigin: url.origin };
-}
 
 function isIdempotencyUniqueViolation(error: unknown): boolean {
   const row = error as { code?: string; constraint?: string };

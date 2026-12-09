@@ -134,3 +134,31 @@ export function evaluateIdempotentReplay(args: {
 export function hashContributorId(contributorId: string): string {
   return sha256Hex(`npf-contributor:${contributorId.trim()}`);
 }
+
+/** Server-derived authority binding — never trust client-supplied env/origin. */
+export function serverSubmissionBinding(
+  env: NodeJS.ProcessEnv = process.env
+): { authorityEnv: 'uat' | 'production'; backendOrigin: string } {
+  const authorityEnv = env.RVEEL_EVIDENCE_AUTHORITY_ENV;
+  const rawOrigin = env.NPF_BACKEND_ORIGIN?.trim() || '';
+  if (authorityEnv !== 'uat' && authorityEnv !== 'production') {
+    throw new Error('product_intake_authority_env_unconfigured');
+  }
+  let url: URL;
+  try {
+    url = new URL(rawOrigin);
+  } catch {
+    throw new Error('product_intake_backend_origin_unconfigured');
+  }
+  if (
+    url.protocol !== 'https:' ||
+    url.username ||
+    url.password ||
+    url.pathname !== '/' ||
+    url.search ||
+    url.hash
+  ) {
+    throw new Error('product_intake_backend_origin_unconfigured');
+  }
+  return { authorityEnv, backendOrigin: url.origin };
+}

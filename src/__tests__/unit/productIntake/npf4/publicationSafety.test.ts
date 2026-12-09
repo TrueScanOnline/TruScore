@@ -68,45 +68,81 @@ describe('OFF A/B/C/D classification and public write block', () => {
     brands: 'Fixture brand',
   };
 
-  it.each([
-    [
-      'A',
-      {
-        available: true,
-        productName: 'Fixture cereal',
-        brands: 'Fixture brand',
-        observedLineageJobId: NPF_LINEAGE_FIXTURE_PLACEHOLDERS.matchingObservedJobId,
-      },
-    ],
-    [
-      'B',
-      {
-        available: true,
-        productName: 'Fixture cereal',
-        brands: 'Fixture brand',
-        observedLineageJobId: NPF_LINEAGE_FIXTURE_PLACEHOLDERS.differentObservedJobId,
-      },
-    ],
-    [
-      'C',
-      {
-        available: true,
-        productName: 'Different cereal',
-        brands: 'Fixture brand',
-        observedLineageJobId: NPF_LINEAGE_FIXTURE_PLACEHOLDERS.matchingObservedJobId,
-      },
-    ],
-    [
-      'D',
-      {
-        available: false,
-        productName: null,
-        brands: null,
-        observedLineageJobId: NPF_LINEAGE_FIXTURE_PLACEHOLDERS.absentObservedJobId,
-      },
-    ],
-  ] as const)('classifies %s', (expected, readback) => {
-    expect(classifyNpfOffIdentityOutcome({ intent, readback })).toBe(expected);
+  const baseReadback = {
+    attributedEditor: null as string | null,
+    lastModified: null as number | null,
+    retrievalFailed: false,
+  };
+
+  it('classifies A only with Rveel-side same-job confirmation', () => {
+    expect(
+      classifyNpfOffIdentityOutcome({
+        intent,
+        readback: {
+          ...baseReadback,
+          available: true,
+          productName: 'Fixture cereal',
+          brands: 'Fixture brand',
+        },
+        rveelConfirmedSameJob: true,
+      })
+    ).toBe('A');
+  });
+
+  it('classifies B when fields match without Rveel confirmation', () => {
+    expect(
+      classifyNpfOffIdentityOutcome({
+        intent,
+        readback: {
+          ...baseReadback,
+          available: true,
+          productName: 'Fixture cereal',
+          brands: 'Fixture brand',
+        },
+        rveelConfirmedSameJob: false,
+      })
+    ).toBe('B');
+  });
+
+  it('classifies C on conflicting identity', () => {
+    expect(
+      classifyNpfOffIdentityOutcome({
+        intent,
+        readback: {
+          ...baseReadback,
+          available: true,
+          productName: 'Different cereal',
+          brands: 'Fixture brand',
+        },
+      })
+    ).toBe('C');
+  });
+
+  it('classifies D on not_found vs retrieval failure', () => {
+    expect(
+      classifyNpfOffIdentityOutcome({
+        intent,
+        readback: {
+          ...baseReadback,
+          available: false,
+          productName: null,
+          brands: null,
+          retrievalFailed: false,
+        },
+      })
+    ).toBe('D');
+    expect(
+      classifyNpfOffIdentityOutcome({
+        intent,
+        readback: {
+          ...baseReadback,
+          available: false,
+          productName: null,
+          brands: null,
+          retrievalFailed: true,
+        },
+      })
+    ).toBe('D');
   });
 
   it('blocks identity and image writes by default without invoking fetch or storage', async () => {

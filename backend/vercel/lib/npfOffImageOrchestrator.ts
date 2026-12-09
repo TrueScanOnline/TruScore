@@ -1,9 +1,8 @@
 /**
  * NPF staging-only OFF image orchestration.
  *
- * Bytes are loaded directly from the segregated NPF evidence store. This module
- * does not call the /api/off-image-dispatch handler and never treats an
- * upload response or a constructed image URL as proof.
+ * Bytes come from the segregated NPF evidence store. Pre-existing selected
+ * image URLs alone are never treated as proof that THIS evidence was published.
  */
 
 import type { Pool } from 'pg';
@@ -17,9 +16,10 @@ import type { NpfOffDestination } from './npfOffIdentityTransport';
 
 export type NpfOffImageOutcome = {
   evidenceId: string;
+  sha256: string;
   imageField: string;
-  status: 'confirmed' | 'rejected' | 'uncertain' | 'blocked';
-  readbackUrl: string | null;
+  status: 'confirmed' | 'rejected' | 'uncertain' | 'blocked' | 'manual_review';
+  offImageId: string | null;
   reason: string | null;
 };
 
@@ -47,43 +47,28 @@ function imageFieldForKind(kind: string): string {
   return 'other';
 }
 
-function readbackImageUrl(product: Record<string, unknown>, imageField: string): string | null {
-  const selected =
-    product.selected_images && typeof product.selected_images === 'object'
-      ? (product.selected_images as Record<string, unknown>)[imageField]
-      : null;
-  if (!selected || typeof selected !== 'object') return null;
-  for (const size of ['display', 'small', 'thumb']) {
-    const byLocale = (selected as Record<string, unknown>)[size];
-    if (!byLocale || typeof byLocale !== 'object') continue;
-    for (const value of Object.values(byLocale as Record<string, unknown>)) {
-      if (typeof value === 'string' && /^https:\/\//i.test(value)) return value;
+function extractOffImageId(responseText: string): string | null {
+  try {
+    const json = JSON.parse(responseText) as Record<string, unknown>;
+    if (json.imgid != null) return String(json.imgid);
+    if (json.image && typeof json.image === 'object') {
+      const imgid = (json.image as Record<string, unknown>).imgid;
+      if (imgid != null) return String(imgid);
     }
+  } catch {
+    // fall through to regex for older XML-ish responses
   }
-  return null;
+  const match = responseText.match(/"imgid"\s*:\s*"?(\d+)"?/i) || responseText.match(/imgid[=:]\s*(\d+)/i);
+  return match?.[1] || null;
 }
 
-async function independentImageReadback(input: {
-  origin: string;
-  barcode: string;
-  imageField: string;
-  fetchImpl: typeof fetch;
-}): Promise<string | null> {
-  try {
-    const response = await input.fetchImpl(
-      `${input.origin}/api/v2/product/${encodeURIComponent(input.barcode)}.json?fields=selected_images`,
-      { method: 'GET', headers: { 'User-Agent': 'Rveel-NPF/0 (staging image readback)' } }
-    );
-    if (!response.ok) return null;
-    const body = (await response.json()) as Record<string, unknown>;
-    const product =
-      body.product && typeof body.product === 'object'
-        ? (body.product as Record<string, unknown>)
-        : null;
-    return product ? readbackImageUrl(product, input.imageField) : null;
-  } catch {
-    return null;
-  }
+function responseAccepted(responseText: string): boolean {
+  return (
+    responseText.includes('status ok') ||
+    responseText.includes('"status":"status ok"') ||
+    responseText.includes('"status":1') ||
+    responseText.includes('status="ok"')
+  );
 }
 
 async function uploadOne(input: {
@@ -106,9 +91,10 @@ async function uploadOne(input: {
   } catch {
     return {
       evidenceId: input.image.evidenceId,
+      sha256: input.image.sha256,
       imageField,
       status: 'rejected',
-      readbackUrl: null,
+      offImageId: null,
       reason: 'npf_off_image_evidence_invalid',
     };
   }
@@ -118,62 +104,85 @@ async function uploadOne(input: {
   form.set('imagefield', imageField);
   form.set('user_id', input.user);
   form.set('password', input.password);
+  form.set('app_name', 'Rveel-NPF');
+  form.set('app_version', '0.1');
+  form.set('app_uuid', input.jobId);
   form.set(
     `imgupload_${imageField}`,
     new Blob([new Uint8Array(input.image.bytes)], { type: input.image.mimeType }),
-    `${input.image.evidenceId}.${input.image.mimeType === 'image/png' ? 'png' : input.image.mimeType === 'image/webp' ? 'webp' : 'jpg'}`
+    `${input.image.evidenceId}.${
+      input.image.mimeType === 'image/png'
+        ? 'png'
+        : input.image.mimeType === 'image/webp'
+          ? 'webp'
+          : 'jpg'
+    }`
   );
 
   let response: Response;
+  let responseText = '';
   try {
     response = await input.fetchImpl(`${input.origin}/cgi/product_image_upload.pl`, {
       method: 'POST',
-      headers: {
-        'User-Agent': 'Rveel-NPF/0 (staging)',
-        'X-Rveel-NPF-Job': input.jobId,
-      },
+      headers: { 'User-Agent': 'Rveel-NPF/0.1 (npf@rveel.app)' },
       body: form,
+      redirect: 'error',
     });
+    responseText = await response.text();
   } catch {
     return {
       evidenceId: input.image.evidenceId,
+      sha256: input.image.sha256,
       imageField,
       status: 'uncertain',
-      readbackUrl: null,
+      offImageId: null,
       reason: 'npf_off_image_network_uncertain',
     };
   }
+
   if (!response.ok) {
+    if (response.status >= 500 || response.status === 429) {
+      return {
+        evidenceId: input.image.evidenceId,
+        sha256: input.image.sha256,
+        imageField,
+        status: 'uncertain',
+        offImageId: null,
+        reason: `npf_off_image_http_${response.status}`,
+      };
+    }
     return {
       evidenceId: input.image.evidenceId,
+      sha256: input.image.sha256,
       imageField,
       status: 'rejected',
-      readbackUrl: null,
+      offImageId: null,
       reason: `npf_off_image_http_${response.status}`,
     };
   }
 
-  const readbackUrl = await independentImageReadback({
-    origin: input.origin,
-    barcode: input.barcode,
+  const offImageId = extractOffImageId(responseText);
+  if (!responseAccepted(responseText) || !offImageId) {
+    // A selected front URL may already exist from another contributor.
+    // Without imgid for THIS upload, do not confirm.
+    return {
+      evidenceId: input.image.evidenceId,
+      sha256: input.image.sha256,
+      imageField,
+      status: 'manual_review',
+      offImageId: null,
+      reason: 'npf_off_image_imgid_unproven',
+    };
+  }
+
+  return {
+    evidenceId: input.image.evidenceId,
+    sha256: input.image.sha256,
     imageField,
-    fetchImpl: input.fetchImpl,
-  });
-  return readbackUrl
-    ? {
-        evidenceId: input.image.evidenceId,
-        imageField,
-        status: 'confirmed',
-        readbackUrl,
-        reason: null,
-      }
-    : {
-        evidenceId: input.image.evidenceId,
-        imageField,
-        status: 'uncertain',
-        readbackUrl: null,
-        reason: 'npf_off_image_readback_unconfirmed',
-      };
+    status: 'confirmed',
+    offImageId,
+    reason: null,
+  };
 }
 
 export async function publishNpfEvidenceImages(input: {
@@ -182,6 +191,8 @@ export async function publishNpfEvidenceImages(input: {
   barcode: string;
   jobId: string;
   destination?: NpfOffDestination;
+  /** Only re-attempt unresolved evidence ids when provided. */
+  onlyEvidenceIds?: string[];
   env?: NodeJS.ProcessEnv;
   fetchImpl?: typeof fetch;
 }): Promise<NpfOffImageOutcome[]> {
@@ -201,17 +212,21 @@ export async function publishNpfEvidenceImages(input: {
     return [
       {
         evidenceId: '',
+        sha256: '',
         imageField: '',
         status: 'blocked',
-        readbackUrl: null,
+        offImageId: null,
         reason: 'npf_off_image_destination_blocked',
       },
     ];
   }
   const images = await getNpfEvidenceImages(input.pool, input.receiptId);
+  const selected = input.onlyEvidenceIds?.length
+    ? images.filter(image => input.onlyEvidenceIds!.includes(image.evidenceId))
+    : images;
   const fetchImpl = input.fetchImpl ?? fetch;
   const outcomes: NpfOffImageOutcome[] = [];
-  for (const image of images) {
+  for (const image of selected) {
     outcomes.push(
       await uploadOne({
         image,

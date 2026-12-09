@@ -61,23 +61,30 @@ describe('NPF source lineage and self-corroboration controls', () => {
       productName: 'Fixture cereal',
       brands: 'Fixture brand',
     };
+    const base = {
+      attributedEditor: null as string | null,
+      lastModified: null as number | null,
+      retrievalFailed: false,
+    };
     const sameJob = classifyNpfOffIdentityOutcome({
       intent,
       readback: {
+        ...base,
         available: true,
         productName: 'Fixture cereal',
         brands: 'Fixture brand',
-        observedLineageJobId: fixtures.B_sameThenPublished.jobId,
       },
+      rveelConfirmedSameJob: true,
     });
     const independent = classifyNpfOffIdentityOutcome({
       intent,
       readback: {
+        ...base,
         available: true,
         productName: 'Fixture cereal',
         brands: 'Fixture brand',
-        observedLineageJobId: fixtures.C_independentOffPlusContribution.observedLineageJobId,
       },
+      rveelConfirmedSameJob: false,
     });
     expect(sameJob).toBe('A');
     expect(independent).toBe('B');

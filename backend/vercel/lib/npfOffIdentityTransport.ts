@@ -1,8 +1,9 @@
 /**
  * Segregated NPF OFF identity transport.
  *
- * Instruction 003 permits staging/mocked transport only. Public World OFF
- * writes are unconditionally blocked in this implementation.
+ * Instruction 003/004: staging/mocked only. Public World OFF writes blocked.
+ * Same-job authorship is proven from Rveel durable intent confirmation +
+ * read-back field match — never from a fabricated OFF custom field.
  */
 
 import { isSyntheticIntakeBarcode } from '../truescan-src/productIntake/handoffParse';
@@ -22,7 +23,12 @@ export type NpfOffIdentityReadback = {
   available: boolean;
   productName: string | null;
   brands: string | null;
-  observedLineageJobId: string | null;
+  /** OFF last_editor / editors_tags when present — informational only. */
+  attributedEditor: string | null;
+  /** OFF last_modified_t when present — informational only. */
+  lastModified: number | null;
+  /** HTTP/technical failure distinct from authoritative not_found. */
+  retrievalFailed: boolean;
 };
 
 export type NpfOffIdentityClassification = 'A' | 'B' | 'C' | 'D';
@@ -48,16 +54,34 @@ function safeText(value: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value.trim() : null;
 }
 
+function stagingReadHeaders(env: NodeJS.ProcessEnv): Record<string, string> {
+  const headers: Record<string, string> = {
+    'User-Agent': 'Rveel-NPF/0.1 (npf@rveel.app)',
+  };
+  // Staging docs require HTTP basic off:off for indexing protection.
+  headers.Authorization = `Basic ${Buffer.from('off:off').toString('base64')}`;
+  const user = env.NPF_OFF_STAGING_USER_ID?.trim();
+  if (user) headers['X-Rveel-NPF-App'] = 'Rveel-NPF';
+  return headers;
+}
+
+/**
+ * Class A requires Rveel-side proof that THIS job previously confirmed the write.
+ * Field equality alone is never A (may be independent pre-existing data = B).
+ */
 export function classifyNpfOffIdentityOutcome(input: {
   intent: Pick<NpfOffIdentityIntent, 'jobId' | 'productName' | 'brands'>;
   readback: NpfOffIdentityReadback;
+  /** Rveel durable confirmation that this job already reconciled successfully. */
+  rveelConfirmedSameJob?: boolean;
 }): NpfOffIdentityClassification {
+  if (input.readback.retrievalFailed) return 'D';
   if (!input.readback.available) return 'D';
   const nameMatches = safeText(input.readback.productName) === safeText(input.intent.productName);
   const brandMatches = safeText(input.readback.brands) === safeText(input.intent.brands);
   if (!nameMatches || !brandMatches) return 'C';
-  // Equality without matching lineage may be pre-existing data. It is never A.
-  return input.readback.observedLineageJobId === input.intent.jobId ? 'A' : 'B';
+  if (input.rveelConfirmedSameJob === true) return 'A';
+  return 'B';
 }
 
 export async function writeNpfOffIdentity(
@@ -66,7 +90,7 @@ export async function writeNpfOffIdentity(
     fetchImpl?: typeof fetch;
   }
 ): Promise<
-  | { ok: true; status: 'accepted_unverified'; httpStatus: number }
+  | { ok: true; status: 'accepted_unverified'; httpStatus: number; responseNote: string }
   | { ok: false; status: 'blocked' | 'rejected' | 'uncertain'; reason: string }
 > {
   const destination = input.destination ?? 'blocked';
@@ -91,29 +115,39 @@ export async function writeNpfOffIdentity(
     return { ok: false, status: 'blocked', reason: 'npf_off_identity_staging_unconfigured' };
   }
 
-  // Product data is intentionally restricted to product_name and brands.
   const form = new URLSearchParams();
   form.set('code', input.barcode);
   form.set('user_id', user);
   form.set('password', password);
   form.set('product_name', input.productName.trim());
   if (safeText(input.brands)) form.set('brands', input.brands!.trim());
+  form.set('app_name', 'Rveel-NPF');
+  form.set('app_version', '0.1');
+  form.set('app_uuid', input.jobId);
 
   try {
     const response = await (input.fetchImpl ?? fetch)(`${origin}/cgi/product_jqm2.pl`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
-        'User-Agent': 'Rveel-NPF/0 (staging)',
-        'X-Rveel-NPF-Job': input.jobId,
+        'User-Agent': 'Rveel-NPF/0.1 (npf@rveel.app)',
       },
       body: form.toString(),
+      redirect: 'error',
     });
+    const responseText = await response.text().catch(() => '');
     if (!response.ok) {
+      if (response.status >= 500 || response.status === 429) {
+        return { ok: false, status: 'uncertain', reason: `npf_off_identity_http_${response.status}` };
+      }
       return { ok: false, status: 'rejected', reason: `npf_off_identity_http_${response.status}` };
     }
-    // Transport acceptance is never publication proof; caller must GET read-back.
-    return { ok: true, status: 'accepted_unverified', httpStatus: response.status };
+    return {
+      ok: true,
+      status: 'accepted_unverified',
+      httpStatus: response.status,
+      responseNote: responseText.slice(0, 500),
+    };
   } catch {
     return { ok: false, status: 'uncertain', reason: 'npf_off_identity_network_uncertain' };
   }
@@ -126,33 +160,90 @@ export async function readBackNpfOffIdentity(input: {
   fetchImpl?: typeof fetch;
 }): Promise<NpfOffIdentityReadback> {
   const destination = input.destination ?? 'blocked';
-  const origin = stagingOrigin(input.env ?? process.env);
+  const env = input.env ?? process.env;
+  const origin = stagingOrigin(env);
   if (destination !== 'staging' || !origin || !/^\d{8,14}$/.test(input.barcode)) {
-    return { available: false, productName: null, brands: null, observedLineageJobId: null };
+    return {
+      available: false,
+      productName: null,
+      brands: null,
+      attributedEditor: null,
+      lastModified: null,
+      retrievalFailed: true,
+    };
   }
   try {
     const response = await (input.fetchImpl ?? fetch)(
-      `${origin}/api/v2/product/${encodeURIComponent(input.barcode)}.json?fields=product_name,brands,rveel_npf_lineage_job_id`,
-      { method: 'GET', headers: { 'User-Agent': 'Rveel-NPF/0 (staging readback)' } }
+      `${origin}/api/v2/product/${encodeURIComponent(input.barcode)}.json?fields=product_name,brands,last_editor,last_modified_t,editors_tags`,
+      {
+        method: 'GET',
+        headers: stagingReadHeaders(env),
+        redirect: 'error',
+      }
     );
+    if (response.status === 404) {
+      return {
+        available: false,
+        productName: null,
+        brands: null,
+        attributedEditor: null,
+        lastModified: null,
+        retrievalFailed: false,
+      };
+    }
     if (!response.ok) {
-      return { available: false, productName: null, brands: null, observedLineageJobId: null };
+      return {
+        available: false,
+        productName: null,
+        brands: null,
+        attributedEditor: null,
+        lastModified: null,
+        retrievalFailed: true,
+      };
     }
     const body = (await response.json()) as Record<string, unknown>;
+    // OFF v0/v2 status 0 = not found; status 1 = found.
+    if (body.status === 0 || body.status === '0') {
+      return {
+        available: false,
+        productName: null,
+        brands: null,
+        attributedEditor: null,
+        lastModified: null,
+        retrievalFailed: false,
+      };
+    }
     const product =
       body.product && typeof body.product === 'object'
         ? (body.product as Record<string, unknown>)
         : null;
     if (!product) {
-      return { available: false, productName: null, brands: null, observedLineageJobId: null };
+      return {
+        available: false,
+        productName: null,
+        brands: null,
+        attributedEditor: null,
+        lastModified: null,
+        retrievalFailed: false,
+      };
     }
     return {
       available: true,
       productName: safeText(product.product_name),
       brands: safeText(product.brands),
-      observedLineageJobId: safeText(product.rveel_npf_lineage_job_id),
+      attributedEditor: safeText(product.last_editor),
+      lastModified:
+        typeof product.last_modified_t === 'number' ? product.last_modified_t : null,
+      retrievalFailed: false,
     };
   } catch {
-    return { available: false, productName: null, brands: null, observedLineageJobId: null };
+    return {
+      available: false,
+      productName: null,
+      brands: null,
+      attributedEditor: null,
+      lastModified: null,
+      retrievalFailed: true,
+    };
   }
 }
