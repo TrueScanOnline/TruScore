@@ -46,12 +46,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const receiptId = typeof body.receiptId === 'string' ? body.receiptId : '';
     const decision = typeof body.decision === 'string' ? body.decision : '';
     const notes = typeof body.notes === 'string' ? body.notes.trim() : '';
+    const findings = body.findings;
     if (
       !/^pir_[a-f0-9]{24}$/.test(receiptId) ||
       !['approved', 'more_info', 'reject', 'human_review'].includes(decision) ||
       !notes
     ) {
       return res.status(400).json({ ok: false, reason: 'review_decision_invalid' });
+    }
+    if (decision === 'approved' && (findings == null || typeof findings !== 'object')) {
+      return res.status(400).json({
+        ok: false,
+        reason: 'substantive_findings_required',
+        message:
+          'Approved Gate 2 decisions require explicit NPF-VP-0 findings for every verification item.',
+      });
     }
     const pool = await npfPool();
     try {
@@ -77,6 +86,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         reviewerId: actor.reviewerId,
         decision: decision as 'approved' | 'more_info' | 'reject' | 'human_review',
         notes,
+        findings,
       });
       return res.status(201).json({
         ok: true,
@@ -87,6 +97,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         protocolVersion: stored.protocolVersion,
         decision: stored.decision,
         decidedAt: stored.decidedAt,
+        findings: stored.findings,
       });
     } finally {
       await pool.end().catch(() => undefined);

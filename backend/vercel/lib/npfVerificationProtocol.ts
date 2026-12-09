@@ -6,6 +6,12 @@
  * never manufacture GATE2 approval.
  */
 
+import {
+  findingsPermitApproval,
+  parseNpfReviewFindings,
+  type NpfReviewFindings,
+} from './npfReviewFindings';
+
 export const NPF_VERIFICATION_PROTOCOL = 'NPF-VP-0' as const;
 
 export type NpfHumanVerificationDecision = {
@@ -13,6 +19,8 @@ export type NpfHumanVerificationDecision = {
   reviewerId: string;
   decidedAt: string;
   notes: string;
+  /** Required for approved decisions — full NPF-VP-0 finding set. */
+  findings?: NpfReviewFindings | null;
 };
 
 export type NpfMachineVerificationAssist = {
@@ -47,7 +55,12 @@ function validDecision(
   if (!value) return false;
   if (!['approved', 'more_info', 'reject', 'human_review'].includes(value.decision)) return false;
   if (!value.reviewerId.trim() || !value.notes.trim()) return false;
-  return Number.isFinite(Date.parse(value.decidedAt));
+  if (!Number.isFinite(Date.parse(value.decidedAt))) return false;
+  if (value.decision === 'approved') {
+    const parsed = parseNpfReviewFindings(value.findings);
+    if (!parsed.ok || !findingsPermitApproval(parsed.findings)) return false;
+  }
+  return true;
 }
 
 export function evaluateNpfGate2ForUat(input: {
@@ -63,11 +76,30 @@ export function evaluateNpfGate2ForUat(input: {
   | {
       ok: false;
       gate: 'GATE2';
-      reason: 'explicit_human_decision_required';
+      reason: 'explicit_human_decision_required' | 'substantive_findings_required';
       publishable: false;
     } {
   // machineAssists are intentionally not consulted for authorization.
   void input.machineAssists;
+  if (!input.humanDecision) {
+    return {
+      ok: false,
+      gate: 'GATE2',
+      reason: 'explicit_human_decision_required',
+      publishable: false,
+    };
+  }
+  if (
+    input.humanDecision.decision === 'approved' &&
+    (!input.humanDecision.findings || !findingsPermitApproval(input.humanDecision.findings))
+  ) {
+    return {
+      ok: false,
+      gate: 'GATE2',
+      reason: 'substantive_findings_required',
+      publishable: false,
+    };
+  }
   if (!validDecision(input.humanDecision)) {
     return {
       ok: false,

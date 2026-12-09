@@ -8,6 +8,7 @@
 
 import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import type { Pool } from 'pg';
+import { hashContributorId } from './npfSubmissionContext';
 
 export const NPF_DURABLE_AUTH_DDL = `
 CREATE TABLE IF NOT EXISTS rveel_npf_durable_ea_authorizations (
@@ -29,6 +30,8 @@ CREATE TABLE IF NOT EXISTS rveel_npf_durable_ea_authorizations (
 );
 CREATE INDEX IF NOT EXISTS idx_rveel_npf_durable_auth_receipt
   ON rveel_npf_durable_ea_authorizations (receipt_id, contributor_id_hash);
+ALTER TABLE rveel_npf_durable_ea_authorizations
+  ADD COLUMN IF NOT EXISTS reviewed_units_fingerprint TEXT;
 `;
 
 export type NpfDurableEaAuthorization = {
@@ -100,6 +103,7 @@ export async function issueNpfDurableEaAuthorization(
   const authorizationId = `npfa_${randomBytes(12).toString('hex')}`;
   const token = randomBytes(32).toString('base64url');
   await ensureNpfDurableEaAuthSchema(pool);
+  const contributorIdHash = hashContributorId(input.contributorId);
   await pool.query(
     `INSERT INTO rveel_npf_durable_ea_authorizations (
        authorization_id, token_hash, contributor_id_hash, receipt_id, canonical_gtin,
@@ -109,7 +113,7 @@ export async function issueNpfDurableEaAuthorization(
     [
       authorizationId,
       hash(`npf-durable-ea:${token}`),
-      hash(`npf-ea-contributor:${input.contributorId.trim()}`),
+      contributorIdHash,
       input.receiptId,
       input.canonicalGtin,
       input.evidenceFingerprint,
@@ -165,10 +169,7 @@ export async function verifyNpfDurableEaAuthorization(
   if (row.revoked_at || new Date(row.expires_at).getTime() <= now.getTime()) return null;
   const mapped = mapAuth(row);
   if (
-    !safeEqualHex(
-      mapped.contributorIdHash,
-      hash(`npf-ea-contributor:${input.contributorId.trim()}`)
-    ) ||
+    !safeEqualHex(mapped.contributorIdHash, hashContributorId(input.contributorId)) ||
     mapped.receiptId !== input.receiptId ||
     mapped.canonicalGtin !== input.canonicalGtin ||
     mapped.evidenceFingerprint !== input.evidenceFingerprint ||
@@ -178,6 +179,52 @@ export async function verifyNpfDurableEaAuthorization(
     return null;
   }
   return mapped;
+}
+
+/**
+ * Worker lookup — no client token required after device disconnect.
+ * Matches original contributor hash + exact receipt/GTIN/fingerprint/env.
+ */
+export async function findActiveNpfDurableEaAuthorizationForReceipt(
+  pool: Pool,
+  input: {
+    receiptId: string;
+    contributorIdHash: string;
+    canonicalGtin: string;
+    evidenceFingerprint: string;
+    authorityEnv: string;
+    backendOrigin: string;
+    includeConsumed?: boolean;
+    now?: Date;
+  }
+): Promise<NpfDurableEaAuthorization | null> {
+  await ensureNpfDurableEaAuthSchema(pool);
+  const now = input.now ?? new Date();
+  const { rows } = await pool.query(
+    `SELECT * FROM rveel_npf_durable_ea_authorizations
+      WHERE receipt_id = $1
+        AND contributor_id_hash = $2
+        AND canonical_gtin = $3
+        AND evidence_fingerprint = $4
+        AND authority_env = $5
+        AND backend_origin = $6
+        AND revoked_at IS NULL
+        AND expires_at > $7
+        AND ($8::boolean OR consumed_at IS NULL)
+      ORDER BY created_at DESC
+      LIMIT 1`,
+    [
+      input.receiptId,
+      input.contributorIdHash,
+      input.canonicalGtin,
+      input.evidenceFingerprint,
+      input.authorityEnv,
+      input.backendOrigin,
+      now.toISOString(),
+      Boolean(input.includeConsumed),
+    ]
+  );
+  return rows[0] ? mapAuth(rows[0]) : null;
 }
 
 /**

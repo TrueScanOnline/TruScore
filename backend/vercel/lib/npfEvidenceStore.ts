@@ -185,6 +185,31 @@ export async function authorizeNpfEvidenceUpload(
   ) {
     throw new Error('npf_evidence_authorization_invalid');
   }
+  // Idempotent authorize: reuse an unexpired finalized/authorized asset for the
+  // same contributor + barcode + content hash so retries do not invent new ids
+  // that disturb semantic fingerprints unnecessarily.
+  const existing = await db.query(
+    `SELECT asset_id, contributor_id_hash, barcode, kind, mime_type,
+            byte_length, sha256, lifecycle_status, expires_at
+       FROM rveel_npf_evidence_uploads
+      WHERE contributor_id_hash = $1
+        AND barcode = $2
+        AND sha256 = $3
+        AND kind = $4
+        AND lifecycle_status IN ('authorized', 'finalized')
+        AND expires_at > $5
+      ORDER BY created_at DESC
+      LIMIT 1`,
+    [
+      input.contributorIdHash,
+      input.barcode,
+      input.sha256,
+      input.kind,
+      (input.now ?? new Date()).toISOString(),
+    ]
+  );
+  if (existing.rows[0]) return mapStagedEvidenceRow(existing.rows[0]);
+
   const assetId = `npfea_${randomBytes(12).toString('hex')}`;
   const expiresAt = new Date((input.now ?? new Date()).getTime() + 60 * 60 * 1000);
   const { rows } = await db.query(

@@ -71,6 +71,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           ok: true,
           assetId: asset.assetId,
           sha256: asset.sha256,
+          lifecycleStatus: asset.lifecycleStatus,
           expiresAt: asset.expiresAt.toISOString(),
         });
       }

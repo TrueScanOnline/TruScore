@@ -12,6 +12,7 @@ import {
 import { chooseNpfGtinIdentity } from '../lib/npfGtinIdentity';
 import { ensureProductIntakeSchema, getIntakeByReceipt } from '../lib/productIntakePg';
 import { serverSubmissionBinding } from '../lib/npfSubmissionContext';
+import { assertOriginalContributorOwnership } from '../lib/npfEaAdmissionRedeem';
 
 function cors(res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -51,6 +52,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const record = await getIntakeByReceipt(pool, receiptId, receiptToken);
     if (!record || !record.payloadFingerprint || !record.contributorIdHash) {
       return res.status(404).json({ ok: false, reason: 'not_found' });
+    }
+    // Receipt possession alone does not grant another contributor EA authorisation.
+    if (
+      !assertOriginalContributorOwnership({
+        authenticatedContributorId: contributorId,
+        storedContributorIdHash: record.contributorIdHash,
+      })
+    ) {
+      return res.status(403).json({
+        ok: false,
+        reason: 'original_contributor_required',
+        message: 'Only the original verified contributor may authorise processing.',
+      });
     }
     const { authorityEnv, backendOrigin } = serverSubmissionBinding();
     const issued = await issueNpfDurableEaAuthorization(pool, {

@@ -12,10 +12,12 @@ import { ensureNpfGtinReservationSchema } from '../lib/npfGtinReservation';
 import {
   claimNextNpfPublicationJob,
   ensureNpfPublicationJobSchema,
+  recoverExpiredNpfPublicationJobs,
 } from '../lib/npfPublicationJobs';
 import { runNpfPublicationOrchestrator } from '../lib/npfPublicationOrchestrator';
 import { ensureNpfReviewSchema } from '../lib/npfReviewStore';
 import { ensureProductIntakeSchema } from '../lib/productIntakePg';
+import { ensureNpfDurableEaAuthSchema } from '../lib/npfDurableEaAuthorization';
 
 function equalSecret(left: string, right: string): boolean {
   const a = Buffer.from(left);
@@ -48,15 +50,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     await ensureNpfReviewSchema(pool);
     await ensureNpfGtinReservationSchema(pool);
     await ensureNpfPublicationJobSchema(pool);
+    await ensureNpfDurableEaAuthSchema(pool);
+    const recovery = await recoverExpiredNpfPublicationJobs(pool);
     const processed: Array<Record<string, unknown>> = [];
     for (let count = 0; count < 3; count += 1) {
       const job = await claimNextNpfPublicationJob(pool);
       if (!job) break;
       try {
-        processed.push(await runNpfPublicationOrchestrator({ pool, job }));
+        const result = await runNpfPublicationOrchestrator({ pool, job });
+        processed.push({ ...result, executionOwnerId: job.executionOwnerId });
       } catch (error) {
-        // The job remains durably running. A dispatching/uncertain track is not
-        // reset to intent_persisted and therefore cannot be blindly replayed.
+        // Uncertain outbound results stay durable; stale workers cannot reclaim
+        // once a newer execution fence exists.
         processed.push({
           jobId: job.jobId,
           status: 'manual_review',
@@ -64,7 +69,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
       }
     }
-    return res.status(200).json({ ok: true, enabled: true, processed });
+    return res.status(200).json({ ok: true, enabled: true, recovery, processed });
   } catch (error) {
     const reason = error instanceof Error ? error.message : 'npf_worker_failed';
     const status = reason.includes('unconfigured') ? 503 : 500;

@@ -1,9 +1,14 @@
 /**
- * Fenced NPF publication sequence.
+ * Fenced NPF publication sequence (Instruction 005).
  *
- * The three tracks remain independent. Evidence Authority admission is an
- * explicit blocked track until a durable contributor authorization is redeemed;
- * no contributor is minted or impersonated here.
+ * Ordering:
+ *  fence → bindings → Gate2 → durable EA auth (if present) →
+ *  OFF preflight → identity create only on authoritative not_found →
+ *  images only after identity confirmed → honest lifecycle.
+ *
+ * External OFF create-or-update race remains: local reservation cannot stop
+ * concurrent third-party OFF editors. Containment = preflight + read-back +
+ * no blind overwrite.
  */
 
 import type { Pool } from 'pg';
@@ -29,15 +34,19 @@ import {
   writeNpfOffIdentity,
 } from './npfOffIdentityTransport';
 import { publishNpfEvidenceImages } from './npfOffImageOrchestrator';
+import { redeemNpfEaAdmissionIfAuthorized } from './npfEaAdmissionRedeem';
 
 export const NPF_EA_TRACK_BLOCK = 'NPF_EA_DURABLE_AUTHORIZATION_REQUIRED' as const;
 
-type TrackTerminal = 'confirmed' | 'blocked' | 'manual_review' | 'mismatch';
+type TrackTerminal = 'confirmed' | 'blocked' | 'manual_review' | 'mismatch' | 'awaiting_auth';
 
 export type NpfPublicationSequenceResult = {
   jobId: string;
-  status: 'completed' | 'blocked' | 'manual_review';
+  status: 'completed' | 'blocked' | 'manual_review' | 'awaiting_auth';
   tracks: Record<NpfPublicationTrack, TrackTerminal>;
+  /** Catalogue may be available while processing incomplete. */
+  productAvailable: boolean;
+  processingComplete: boolean;
 };
 
 type OrchestratorOverrides = {
@@ -53,6 +62,7 @@ type OrchestratorOverrides = {
   readIdentity?: typeof readBackNpfOffIdentity;
   publishImages?: typeof publishNpfEvidenceImages;
   updateLifecycle?: typeof updateIntakeLifecycle;
+  redeemEa?: typeof redeemNpfEaAdmissionIfAuthorized;
 };
 
 function outcomeFor(
@@ -60,6 +70,17 @@ function outcomeFor(
   track: NpfPublicationTrack
 ): NpfPublicationOutcome | undefined {
   return outcomes.find(outcome => outcome.track === track);
+}
+
+function intentFields(job: NpfPublicationJob, candidate: { productName: string | null; brand: string | null }) {
+  return {
+    jobId: job.jobId,
+    productName: String(job.intent.productName || candidate.productName || ''),
+    brands:
+      typeof job.intent.brands === 'string' || job.intent.brands === null
+        ? (job.intent.brands as string | null)
+        : candidate.brand,
+  };
 }
 
 export async function runNpfPublicationOrchestrator(input: {
@@ -81,13 +102,13 @@ export async function runNpfPublicationOrchestrator(input: {
     readIdentity: input.overrides?.readIdentity ?? readBackNpfOffIdentity,
     publishImages: input.overrides?.publishImages ?? publishNpfEvidenceImages,
     updateLifecycle: input.overrides?.updateLifecycle ?? updateIntakeLifecycle,
+    redeemEa: input.overrides?.redeemEa ?? redeemNpfEaAdmissionIfAuthorized,
   };
   const fence: NpfPublicationFence = {
     ownerId: job.reservationOwnerId,
     fencingVersion: job.reservationFencingVersion,
   };
 
-  // 1. Re-prove the reservation immediately before any job/outcome mutation.
   const fenced = await ops.assertFence(pool as never, {
     canonicalGtin: job.canonicalGtin,
     destination: job.destination,
@@ -95,7 +116,6 @@ export async function runNpfPublicationOrchestrator(input: {
   });
   if (!fenced) throw new Error('npf_publication_fence_lost');
 
-  // 2–6. Re-load immutable receipt bindings and re-prove Gate 2.
   const candidate = await ops.loadCandidate(pool, job.receiptId);
   if (!candidate) throw new Error('npf_publication_receipt_missing');
   const canonicalGtin = chooseNpfGtinIdentity(candidate.barcode).primaryReservationKey;
@@ -107,6 +127,7 @@ export async function runNpfPublicationOrchestrator(input: {
   ) {
     throw new Error('npf_publication_binding_changed');
   }
+
   const decision = await ops.loadDecision(pool, {
     receiptId: candidate.receiptId,
     canonicalGtin,
@@ -124,74 +145,138 @@ export async function runNpfPublicationOrchestrator(input: {
 
   const outcomes = await ops.loadOutcomes(pool, job.jobId);
   const terminal: Record<NpfPublicationTrack, TrackTerminal> = {
-    ea_admission: 'blocked',
+    ea_admission: 'awaiting_auth',
     identity_fields: 'manual_review',
     images: 'manual_review',
   };
+  const intent = intentFields(job, candidate);
 
-  // 7–8. EA is a durable, explicit blocked outcome; never mint or impersonate.
+  // --- EA redeem (non-fatal if auth missing) ---
   const eaOutcome = outcomeFor(outcomes, 'ea_admission');
-  if (eaOutcome?.status === 'intent_persisted') {
-    await ops.claimTrack(pool as never, job.jobId, 'ea_admission', fence);
-    await ops.recordTrack(pool, {
-      jobId: job.jobId,
-      track: 'ea_admission',
-      fence,
-      status: 'blocked',
-      detail: NPF_EA_TRACK_BLOCK,
-    });
+  if (eaOutcome?.status === 'intent_persisted' || eaOutcome?.status === 'awaiting_auth') {
+    const claimed = await ops.claimTrack(pool as never, job.jobId, 'ea_admission', fence);
+    if (claimed) {
+      const redeemed = await ops.redeemEa({
+        pool,
+        job,
+        candidate,
+        fence,
+      });
+      terminal.ea_admission =
+        redeemed.status === 'confirmed'
+          ? 'confirmed'
+          : redeemed.status === 'awaiting_auth'
+            ? 'awaiting_auth'
+            : redeemed.status === 'blocked'
+              ? 'blocked'
+              : 'manual_review';
+      await ops.recordTrack(pool, {
+        jobId: job.jobId,
+        track: 'ea_admission',
+        fence,
+        status: terminal.ea_admission === 'awaiting_auth' ? 'intent_persisted' : terminal.ea_admission,
+        detail: redeemed.detail,
+      });
+    }
+  } else if (
+    eaOutcome?.status === 'confirmed' ||
+    eaOutcome?.status === 'blocked' ||
+    eaOutcome?.status === 'manual_review'
+  ) {
+    terminal.ea_admission = eaOutcome.status as TrackTerminal;
   }
 
-  // 9–10. Dispatch identity once. Uncertain/dispatching states use GET only.
+  // --- Identity: PREFLIGHT before any write (F1) ---
   let wroteIdentityThisInvocation = false;
   const identityOutcome = outcomeFor(outcomes, 'identity_fields');
+
   if (identityOutcome?.status === 'intent_persisted') {
     const claimed = await ops.claimTrack(pool as never, job.jobId, 'identity_fields', fence);
     if (claimed) {
-      const intent = job.intent as {
-        productName?: string;
-        brands?: string | null;
-      };
-      const dispatched = await ops.writeIdentity({
-        jobId: job.jobId,
+      const preflight = await ops.readIdentity({
         barcode: canonicalGtin,
-        productName: String(intent.productName || candidate.productName || ''),
-        brands:
-          typeof intent.brands === 'string' || intent.brands === null
-            ? intent.brands
-            : candidate.brand,
         destination: job.destination,
       });
-      if (!dispatched.ok) {
-        if (dispatched.status === 'uncertain') {
-          await ops.recordUncertain(
-            pool,
-            job.jobId,
-            'identity_fields',
-            fence,
-            dispatched.reason
-          );
-        } else {
-          terminal.identity_fields = dispatched.status === 'blocked' ? 'blocked' : 'manual_review';
+
+      if (preflight.retrievalFailed) {
+        await ops.recordUncertain(
+          pool,
+          job.jobId,
+          'identity_fields',
+          fence,
+          'npf_off_preflight_retrieval_failed'
+        );
+        terminal.identity_fields = 'manual_review';
+      } else if (preflight.available) {
+        const priorConfirmed =
+          typeof identityOutcome.detail === 'string' &&
+          identityOutcome.detail.includes('off_identity_class_A') &&
+          identityOutcome.detail.includes(job.jobId);
+        const classification = classifyNpfOffIdentityOutcome({
+          intent,
+          readback: preflight,
+          rveelConfirmedSameJob: priorConfirmed,
+        });
+        if (classification === 'A') {
+          terminal.identity_fields = 'confirmed';
           await ops.recordTrack(pool, {
             jobId: job.jobId,
             track: 'identity_fields',
             fence,
-            status: terminal.identity_fields,
-            detail: dispatched.reason,
+            status: 'confirmed',
+            detail: `off_identity_class_A;job=${job.jobId};preflight`,
+          });
+        } else if (classification === 'C') {
+          terminal.identity_fields = 'mismatch';
+          await ops.recordTrack(pool, {
+            jobId: job.jobId,
+            track: 'identity_fields',
+            fence,
+            status: 'mismatch',
+            detail: `off_identity_class_C;job=${job.jobId};preflight`,
+          });
+        } else {
+          // B — independently established compatible product: no NPF create.
+          terminal.identity_fields = 'manual_review';
+          await ops.recordTrack(pool, {
+            jobId: job.jobId,
+            track: 'identity_fields',
+            fence,
+            status: 'manual_review',
+            detail: `off_identity_class_B;job=${job.jobId};existing_product_no_create`,
           });
         }
       } else {
-        // HTTP write accepted — still requires independent read-back. Rveel has
-        // durable proof that THIS fenced job initiated the write.
-        wroteIdentityThisInvocation = true;
+        // Authoritative not_found → eligible create (residual external race documented).
+        const dispatched = await ops.writeIdentity({
+          jobId: job.jobId,
+          barcode: canonicalGtin,
+          productName: intent.productName,
+          brands: intent.brands,
+          destination: job.destination,
+        });
+        if (!dispatched.ok) {
+          if (dispatched.status === 'uncertain') {
+            await ops.recordUncertain(pool, job.jobId, 'identity_fields', fence, dispatched.reason);
+            terminal.identity_fields = 'manual_review';
+          } else {
+            terminal.identity_fields = dispatched.status === 'blocked' ? 'blocked' : 'manual_review';
+            await ops.recordTrack(pool, {
+              jobId: job.jobId,
+              track: 'identity_fields',
+              fence,
+              status: terminal.identity_fields,
+              detail: dispatched.reason,
+            });
+          }
+        } else {
+          wroteIdentityThisInvocation = true;
+        }
       }
     }
   }
-  const refreshedIdentity = outcomeFor(
-    await ops.loadOutcomes(pool, job.jobId),
-    'identity_fields'
-  );
+
+  const refreshedIdentity = outcomeFor(await ops.loadOutcomes(pool, job.jobId), 'identity_fields');
   if (
     refreshedIdentity &&
     ['dispatching', 'uncertain', 'readback_required'].includes(refreshedIdentity.status)
@@ -200,33 +285,18 @@ export async function runNpfPublicationOrchestrator(input: {
       barcode: canonicalGtin,
       destination: job.destination,
     });
-    // Class A requires Rveel-side same-job proof: either we just wrote under this
-    // fence, or a prior durable confirmation for this jobId exists. Field equality
-    // alone is never A.
     const rveelConfirmedSameJob =
       wroteIdentityThisInvocation ||
-      refreshedIdentity.status === 'confirmed' ||
       (typeof refreshedIdentity.detail === 'string' &&
         refreshedIdentity.detail.includes('off_identity_class_A') &&
         refreshedIdentity.detail.includes(job.jobId));
     const classification = classifyNpfOffIdentityOutcome({
-      intent: {
-        jobId: job.jobId,
-        productName: String(job.intent.productName || candidate.productName || ''),
-        brands:
-          typeof job.intent.brands === 'string' || job.intent.brands === null
-            ? (job.intent.brands as string | null)
-            : candidate.brand,
-      },
+      intent,
       readback,
       rveelConfirmedSameJob,
     });
     terminal.identity_fields =
-      classification === 'A'
-        ? 'confirmed'
-        : classification === 'C'
-          ? 'mismatch'
-          : 'manual_review';
+      classification === 'A' ? 'confirmed' : classification === 'C' ? 'mismatch' : 'manual_review';
     await ops.recordTrack(pool, {
       jobId: job.jobId,
       track: 'identity_fields',
@@ -244,9 +314,21 @@ export async function runNpfPublicationOrchestrator(input: {
     terminal.identity_fields = refreshedIdentity.status;
   }
 
-  // 11–12. Image dispatch is independent; a crash never replays a dispatching track.
+  // --- Images only after identity confirmed (F2) ---
+  const identityOk = terminal.identity_fields === 'confirmed';
   const imageOutcome = outcomeFor(outcomes, 'images');
-  if (imageOutcome?.status === 'intent_persisted') {
+  if (!identityOk) {
+    terminal.images = 'manual_review';
+    if (imageOutcome?.status === 'intent_persisted') {
+      await ops.recordTrack(pool, {
+        jobId: job.jobId,
+        track: 'images',
+        fence,
+        status: 'manual_review',
+        detail: `npf_images_blocked_until_identity;identity=${terminal.identity_fields}`,
+      });
+    }
+  } else if (imageOutcome?.status === 'intent_persisted') {
     const claimed = await ops.claimTrack(pool as never, job.jobId, 'images', fence);
     if (claimed) {
       const imageResults = await ops.publishImages({
@@ -295,29 +377,49 @@ export async function runNpfPublicationOrchestrator(input: {
     terminal.images = imageOutcome.status;
   }
 
-  // 13–14. Aggregate honestly and close only under the same reservation fence.
-  const status: NpfPublicationSequenceResult['status'] =
-    terminal.ea_admission === 'blocked' ||
-    terminal.identity_fields === 'blocked' ||
-    terminal.images === 'blocked'
-      ? 'blocked'
-      : Object.values(terminal).every(value => value === 'confirmed')
-        ? 'completed'
+  const productAvailable = terminal.identity_fields === 'confirmed';
+  const processingComplete =
+    terminal.identity_fields === 'confirmed' &&
+    terminal.images === 'confirmed' &&
+    terminal.ea_admission === 'confirmed';
+
+  // Do not permanently seal awaiting_auth as a terminal blocked completion that
+  // prevents later authorised EA continuation — keep job recoverable.
+  const status: NpfPublicationSequenceResult['status'] = processingComplete
+    ? 'completed'
+    : terminal.ea_admission === 'awaiting_auth' &&
+        terminal.identity_fields === 'confirmed' &&
+        (terminal.images === 'confirmed' || terminal.images === 'manual_review')
+      ? 'awaiting_auth'
+      : terminal.identity_fields === 'blocked' || terminal.images === 'blocked'
+        ? 'blocked'
         : 'manual_review';
-  const summary = JSON.stringify(terminal);
+
   const finished = await ops.finishJob(pool, {
     jobId: job.jobId,
     fence,
-    status,
-    summary,
+    status: status === 'awaiting_auth' ? 'awaiting_auth' : status,
+    summary: JSON.stringify({ ...terminal, productAvailable, processingComplete }),
+    executionOwnerId: job.executionOwnerId,
   });
   if (!finished) throw new Error('npf_publication_fence_lost');
+
   await ops.updateLifecycle(
     pool,
     candidate.receiptId,
-    status === 'completed' ? 'available' : 'delayed',
-    status === 'completed' ? 'published' : 'accepted_candidate'
+    productAvailable ? 'available' : status === 'awaiting_auth' ? 'processing' : 'delayed',
+    productAvailable && processingComplete
+      ? 'published'
+      : productAvailable
+        ? 'accepted_candidate'
+        : 'under_review'
   );
-  return { jobId: job.jobId, status, tracks: terminal };
-}
 
+  return {
+    jobId: job.jobId,
+    status,
+    tracks: terminal,
+    productAvailable,
+    processingComplete,
+  };
+}

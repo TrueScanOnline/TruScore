@@ -7,7 +7,12 @@ import { getBackendUrl } from '../config/backendConfig';
 import { isNativeProductIntakeEnabled } from '../config/nativeProductIntakeGate';
 import { existingContributorCredential } from '../evidenceAuthority/device';
 import { sha256Hex } from '../packetContribution/sha256';
-import { createSubmissionContext, saveSubmissionContext } from './submissionContext';
+import {
+  createSubmissionContext,
+  loadStagedEvidenceRefs,
+  saveStagedEvidenceRefs,
+  saveSubmissionContext,
+} from './submissionContext';
 import type {
   ProductIntakeStatusResponse,
   ProductIntakeSubmitPayload,
@@ -45,9 +50,15 @@ async function stageIntakeEvidence(
   token: string,
   payload: ProductIntakeSubmitPayload
 ): Promise<Array<{ assetId: string; sha256: string }>> {
-  const staged: Array<{ assetId: string; sha256: string }> = [];
+  const persisted = await loadStagedEvidenceRefs(payload.barcode, payload.submissionId);
+  const staged: Array<{ assetId: string; sha256: string; kind: string }> = [];
   for (const photo of payload.photos) {
     const sha256 = sha256Hex(base64ToBytes(photo.base64));
+    const prior = persisted.find(item => item.sha256 === sha256 && item.kind === photo.kind);
+    if (prior) {
+      staged.push({ assetId: prior.assetId, sha256: prior.sha256, kind: photo.kind });
+      continue;
+    }
     const authorize = await fetch(`${base}/api/npf-evidence-upload`, {
       method: 'POST',
       headers: {
@@ -65,6 +76,11 @@ async function stageIntakeEvidence(
     const authorized = (await authorize.json().catch(() => ({}))) as Record<string, unknown>;
     if (!authorize.ok || typeof authorized.assetId !== 'string') {
       throw new Error('evidence_authorization_failed');
+    }
+    // Idempotent authorize may return an already-finalized asset for same content hash.
+    if (authorized.lifecycleStatus === 'finalized') {
+      staged.push({ assetId: authorized.assetId as string, sha256, kind: photo.kind });
+      continue;
     }
     const finalize = await fetch(`${base}/api/npf-evidence-upload`, {
       method: 'POST',
@@ -87,9 +103,31 @@ async function stageIntakeEvidence(
     ) {
       throw new Error('evidence_finalize_failed');
     }
-    staged.push({ assetId: authorized.assetId, sha256 });
+    staged.push({ assetId: authorized.assetId, sha256, kind: photo.kind });
   }
-  return staged;
+  await saveStagedEvidenceRefs(payload.barcode, payload.submissionId, staged);
+  return staged.map(({ assetId, sha256 }) => ({ assetId, sha256 }));
+}
+
+async function issueDurableEaAuthorization(
+  base: string,
+  token: string,
+  receiptId: string,
+  receiptToken: string
+): Promise<void> {
+  try {
+    await fetch(`${base}/api/npf-authorize-ea`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        'X-Rveel-Intake-Receipt-Token': receiptToken,
+      },
+      body: JSON.stringify({ receiptId, receiptToken }),
+    });
+  } catch {
+    // Server also issues durable auth on POST success; client reinforce is best-effort.
+  }
 }
 
 export async function probeNativeProductIntakeAvailable(): Promise<boolean> {
@@ -252,6 +290,11 @@ export async function submitProductIntake(
       body.barcode !== payload.barcode
     ) {
       return { ok: false, reason: 'server', message: 'Incomplete receipt from server.' };
+    }
+    // Reinforce durable EA authorisation while the contributor session is live.
+    // Worker redemption uses the server-side durable row after the app closes.
+    if (!body.idempotentReplay) {
+      await issueDurableEaAuthorization(base, contributorToken, body.receiptId, body.receiptToken);
     }
     return {
       ok: true,

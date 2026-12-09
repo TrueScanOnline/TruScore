@@ -157,3 +157,49 @@ export async function loadSubmissionContext(
     return null;
   }
 }
+
+export type StagedEvidenceRef = {
+  assetId: string;
+  sha256: string;
+  kind: string;
+};
+
+function stagedEvidenceKey(barcode: string, submissionId: string): string {
+  return `rveel_pi_staged_v1.${barcode.replace(/\D/g, '')}.${submissionId}`;
+}
+
+/** Durable client refs so retries reuse content-stable staged assets. */
+export async function saveStagedEvidenceRefs(
+  barcode: string,
+  submissionId: string,
+  refs: StagedEvidenceRef[]
+): Promise<void> {
+  const key = stagedEvidenceKey(barcode, submissionId);
+  if (!/^[\w.-]+$/.test(key)) return;
+  try {
+    await SecureStore.setItemAsync(key, JSON.stringify(refs));
+  } catch {
+    // Best-effort; server-side content-hash authorize remains authoritative.
+  }
+}
+
+export async function loadStagedEvidenceRefs(
+  barcode: string,
+  submissionId: string
+): Promise<StagedEvidenceRef[]> {
+  const key = stagedEvidenceKey(barcode, submissionId);
+  try {
+    const raw = await SecureStore.getItemAsync(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as StagedEvidenceRef[];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      item =>
+        typeof item?.assetId === 'string' &&
+        typeof item?.sha256 === 'string' &&
+        /^[a-f0-9]{64}$/.test(item.sha256)
+    );
+  } catch {
+    return [];
+  }
+}

@@ -145,6 +145,35 @@ describe('NPF evidence verification and NPF-VP-0 gates', () => {
           notes: 'Mocked UAT fixture reviewed.',
         },
       })
+    ).toMatchObject({
+      ok: false,
+      reason: 'substantive_findings_required',
+      publishable: false,
+    });
+
+    const findings = {
+      barcodeAssociation: { verdict: 'pass' as const, note: 'ok' },
+      productIdentity: { verdict: 'pass' as const, note: 'ok' },
+      foodBeverageScope: { verdict: 'pass' as const, note: 'ok' },
+      productNameAndBrand: { verdict: 'pass' as const, note: 'ok' },
+      ingredientsEvidence: { verdict: 'pass' as const, note: 'ok' },
+      nutritionBasisUnitsValues: { verdict: 'pass' as const, note: 'ok' },
+      requiredEvidenceAssets: { verdict: 'pass' as const, note: 'ok' },
+      domainValidation: { verdict: 'pass' as const, note: 'ok' },
+      contributorEligibility: { verdict: 'pass' as const, note: 'ok' },
+      externalPublicationConsent: { verdict: 'pass' as const, note: 'ok' },
+      unresolvedConflicts: { verdict: 'pass' as const, note: 'none' },
+    };
+    expect(
+      evaluateNpfGate2ForUat({
+        humanDecision: {
+          decision: 'approved',
+          reviewerId: 'reviewer_fixture',
+          decidedAt: '2026-12-10T00:00:00.000Z',
+          notes: 'Mocked UAT fixture reviewed.',
+          findings,
+        },
+      })
     ).toMatchObject({ ok: true, decision: 'approved', publishable: true });
   });
 });

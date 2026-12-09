@@ -45,6 +45,11 @@ import {
   validateIntakeMandatoryTexts,
   validateIntakePhotos,
 } from '../lib/productIntakeValidation';
+import {
+  ensureNpfDurableEaAuthSchema,
+  issueNpfDurableEaAuthorization,
+} from '../lib/npfDurableEaAuthorization';
+import { chooseNpfGtinIdentity } from '../lib/npfGtinIdentity';
 
 function handleCORS(res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -377,6 +382,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       // deliberately not an authorization input.
       const existing = await findByIdempotency(pool, idempotencyKey);
       if (existing) {
+        // Explicit original-contributor ownership before restoring a prior receipt.
+        if (
+          !existing.contributorIdHash ||
+          existing.contributorIdHash !== contributorIdHash
+        ) {
+          return res.status(403).json({
+            ok: false,
+            reason: 'original_contributor_required',
+            message: 'Only the original verified contributor may restore this receipt.',
+          });
+        }
         const replay = evaluateIdempotentReplay({
           existingFingerprint: existing.payloadFingerprint,
           requestFingerprint: payloadFingerprint,
@@ -493,13 +509,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         await tx.query('ROLLBACK').catch(() => undefined);
         if (isIdempotencyUniqueViolation(error)) {
           const winner = await findByIdempotency(pool, idempotencyKey);
-          const replay = evaluateIdempotentReplay({
-            existingFingerprint: winner?.payloadFingerprint,
-            requestFingerprint: payloadFingerprint,
-            existingSubmissionId: winner?.submissionId,
-            requestSubmissionId: submissionId,
-            existingReceiptToken: winner?.receiptToken,
-          });
           if (!winner) {
             return res.status(500).json({
               ok: false,
@@ -507,6 +516,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               message: 'Prior submission cannot be replayed safely.',
             });
           }
+          if (!winner.contributorIdHash || winner.contributorIdHash !== contributorIdHash) {
+            return res.status(403).json({
+              ok: false,
+              reason: 'original_contributor_required',
+              message: 'Only the original verified contributor may restore this receipt.',
+            });
+          }
+          const replay = evaluateIdempotentReplay({
+            existingFingerprint: winner.payloadFingerprint,
+            requestFingerprint: payloadFingerprint,
+            existingSubmissionId: winner.submissionId,
+            requestSubmissionId: submissionId,
+            existingReceiptToken: winner.receiptToken,
+          });
           if (replay.ok === false) {
             return res.status(replay.status).json({
               ok: false,
@@ -531,6 +554,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         tx.release();
       }
 
+      // Server-side durable EA authorisation — survives app close (F3).
+      let durableAuthorizationId: string | undefined;
+      try {
+        await ensureNpfDurableEaAuthSchema(pool);
+        const issued = await issueNpfDurableEaAuthorization(pool, {
+          contributorAuthenticated: true,
+          contributorId,
+          receiptId: record.receiptId,
+          canonicalGtin: chooseNpfGtinIdentity(record.barcode).primaryReservationKey,
+          evidenceFingerprint: payloadFingerprint,
+          permittedDomains: ['ingredients_nutrition'],
+          permittedOperation: 'submit_reviewed_units',
+          authorityEnv,
+          backendOrigin,
+        });
+        durableAuthorizationId = issued.authorizationId;
+      } catch (authError) {
+        console.error(
+          '[product-intake] durable_ea_auth_issue_failed',
+          authError instanceof Error ? authError.message : 'unknown'
+        );
+      }
+
       return res.status(201).json({
         ok: true,
         receiptId: record.receiptId,
@@ -542,6 +588,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         durableFrontPhotoBytes: true,
         additionalPhotosStored,
         handoffScheduled: false,
+        durableAuthorizationId: durableAuthorizationId || null,
       });
     } finally {
       await pool.end().catch(() => undefined);
