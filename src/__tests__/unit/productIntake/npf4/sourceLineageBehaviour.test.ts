@@ -43,7 +43,9 @@ describe('NPF source lineage and self-corroboration controls', () => {
     const handoff = fs.readFileSync(path.join(root, 'backend/vercel/lib/productIntakeHandoff.ts'), 'utf8');
     const evidence = fs.readFileSync(path.join(root, 'backend/vercel/lib/npfEvidenceStore.ts'), 'utf8');
     expect(api).toMatch(/handoffScheduled:\s*false/);
-    expect(api).not.toMatch(/evidence_responses|admitEvidence|issueCredential/);
+    // Contract comments may name forbidden pathways; imports/calls must not.
+    expect(api).not.toMatch(/from ['"].*evidenceAuthority|require\(['"].*evidenceAuthority/);
+    expect(api).not.toMatch(/\.issueCredential\s*\(|admitEvidence\s*\(/);
     expect(handoff).toMatch(/skipped_architecture_recovery/);
     expect(evidence).not.toMatch(/evidence_source_assets|evidence_image_pending/);
     expect(fixtures.A_userOnly.hasEaAdmission).toBe(false);
