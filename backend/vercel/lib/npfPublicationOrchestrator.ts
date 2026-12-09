@@ -153,7 +153,7 @@ export async function runNpfPublicationOrchestrator(input: {
 
   // --- EA redeem (non-fatal if auth missing) ---
   const eaOutcome = outcomeFor(outcomes, 'ea_admission');
-  if (eaOutcome?.status === 'intent_persisted' || eaOutcome?.status === 'awaiting_auth') {
+  if (eaOutcome?.status === 'intent_persisted') {
     const claimed = await ops.claimTrack(pool as never, job.jobId, 'ea_admission', fence);
     if (claimed) {
       const redeemed = await ops.redeemEa({
