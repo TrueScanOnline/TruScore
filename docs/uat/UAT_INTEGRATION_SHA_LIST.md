@@ -98,6 +98,21 @@ Record: `docs/uat/native-product-intake/NATIVE_PRODUCT_INTAKE_MASTER_ACCEPTANCE_
 | Fail-closed OFF live-write allowlist on every outbound transport | `435114e06d9946248f70e3ce51d206d7ea021a9f` | yes (this branch; **NOT** on UAT integration; production gate OFF) |
 | Arm pending_unconfigured OFF rows + OFF photo read-back; live product `516095099046` | `fdf39c7` / `4720dec` | yes (this branch; **NOT** on UAT integration; allowlist removed after write) |
 
+## NPF 4.0 Instruction 003 from 10 December 2026: `feat/w5-npf4-governed-publication-20261210`
+
+Record: `docs/uat/native-product-intake/NPF4_INSTRUCTION_003_P0_BASELINE_20261210.md`.
+Branched from preserve tag `preserve/npf3-final-pre-npf4-20261210`
+(`e7fe9a838452cd57f823fe31211ad9e8c385c9fb`). **NOT MERGED** into the UAT
+integration branch. Public OFF writes remain blocked; no backend deployment or native
+build is recorded by this implementation package.
+
+| Change | SHA | On UAT integration branch |
+| --- | --- | --- |
+| Instruction 003 P0 preserve baseline and original-worktree inventory | `cea7d1bb83732118f2962ef20b2a69f2b1f5e158` | no |
+| Secure submission context, all-photo evidence storage, idempotent fingerprint replay, and NPF-VP-0 gates | `82d5d63ed9293a42ab92ba979733f535e3c707c6` | no |
+| Fenced GTIN reservation, independent publication jobs, and staging-only OFF transports | `ad4125e5090402f0f8e5a7b78ef3f4b777537f07` | no |
+| P6 authorization STOP, consumer lifecycle status, approved receipt copy, and focused NPF4 tests | `a0380346f5712696680353f8c0f2a902e2a12a4c` | no |
+
 ## Favourites 2.0 / 2.1 from 8 December 2026: `feat/w5-favourites2-mvp-20261208`
 
 Record: `docs/uat/favourites2/FAVOURITES2_MASTER_IMPLEMENTATION_AND_ACCEPTANCE_20261208.md`. Branched from tag `approved/first-run-experience-mvp-20261208` (`ccd60bd4dee8aff3d27c801478c315ad5b7295af`). Pre-2.1 preserve tag: `preserve/favourites2-pre-visual-sort-20261208` → `d57a60b48c4bbaa55ca33b386b84fdf0780efb42`. **Approved** via `approved/favourites2-1-mvp-20261208` → `93823364eab79f86e41baab86008f91d3e3275f0`. **NOT MERGED** into the UAT integration branch or any other branch. No native build and no backend deployment. Previous recovery tags preserved.
