@@ -32,12 +32,16 @@ CREATE INDEX IF NOT EXISTS idx_rveel_npf_durable_auth_receipt
   ON rveel_npf_durable_ea_authorizations (receipt_id, contributor_id_hash);
 ALTER TABLE rveel_npf_durable_ea_authorizations
   ADD COLUMN IF NOT EXISTS reviewed_units_fingerprint TEXT;
+ALTER TABLE rveel_npf_durable_ea_authorizations
+  ADD COLUMN IF NOT EXISTS contributor_id TEXT;
 `;
 
 export type NpfDurableEaAuthorization = {
   authorizationId: string;
   tokenHash: string;
   contributorIdHash: string;
+  /** Original verified contributor identity for worker redeem — not an EA credential. */
+  contributorId: string | null;
   receiptId: string;
   canonicalGtin: string;
   evidenceFingerprint: string;
@@ -106,14 +110,15 @@ export async function issueNpfDurableEaAuthorization(
   const contributorIdHash = hashContributorId(input.contributorId);
   await pool.query(
     `INSERT INTO rveel_npf_durable_ea_authorizations (
-       authorization_id, token_hash, contributor_id_hash, receipt_id, canonical_gtin,
+       authorization_id, token_hash, contributor_id_hash, contributor_id, receipt_id, canonical_gtin,
        evidence_fingerprint, permitted_domains, permitted_operation, authority_env,
        backend_origin, expires_at
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11)`,
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12)`,
     [
       authorizationId,
       hash(`npf-durable-ea:${token}`),
       contributorIdHash,
+      input.contributorId.trim(),
       input.receiptId,
       input.canonicalGtin,
       input.evidenceFingerprint,
@@ -254,6 +259,7 @@ function mapAuth(row: any): NpfDurableEaAuthorization {
     authorizationId: row.authorization_id,
     tokenHash: row.token_hash,
     contributorIdHash: row.contributor_id_hash,
+    contributorId: typeof row.contributor_id === 'string' ? row.contributor_id : null,
     receiptId: row.receipt_id,
     canonicalGtin: row.canonical_gtin,
     evidenceFingerprint: row.evidence_fingerprint,

@@ -71,3 +71,6 @@ workstreamB/b-data/smoke-pack-v0/
 
 # Regenerated scaffold outputs (inputs remain tracked)
 workstreamB/b-data/template-v0/output/
+.neon
+
+.env.npf4.secrets

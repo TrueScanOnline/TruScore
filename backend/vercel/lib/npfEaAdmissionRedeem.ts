@@ -1,9 +1,9 @@
 /**
- * Worker-side durable EA authorisation redemption (Instruction 005 F3).
+ * Worker-side durable EA authorisation redemption (Instruction 006).
  *
- * Preferred path: server-side durable authorisation row looked up by receipt +
- * original contributor hash. Client disconnect after receipt must not block
- * redemption. Does not mint anonymous contributors or persist EA session tokens.
+ * Server-side durable authorisation row looked up by receipt + original
+ * contributor hash. Real governed EvidenceAuthority admission only — never
+ * record mocked success as admission.
  */
 
 import type { Pool } from 'pg';
@@ -14,8 +14,8 @@ import {
 } from './npfDurableEaAuthorization';
 import type { NpfPublicationFence, NpfPublicationJob } from './npfPublicationJobs';
 import { chooseNpfGtinIdentity } from './npfGtinIdentity';
-import { serverSubmissionBinding } from './npfSubmissionContext';
-import { hashContributorId } from './npfSubmissionContext';
+import { hashContributorId, serverSubmissionBinding } from './npfSubmissionContext';
+import { performNpfGovernedEaAdmission } from './npfEaGovernedAdmission';
 
 export type NpfEaRedeemResult = {
   status: 'confirmed' | 'awaiting_auth' | 'blocked' | 'manual_review';
@@ -44,7 +44,7 @@ export async function redeemNpfEaAdmissionIfAuthorized(input: {
   job: NpfPublicationJob;
   candidate: CandidateLike;
   fence: NpfPublicationFence;
-  /** Injected for tests — production uses EvidenceAuthority when configured. */
+  /** Injected for tests only — production uses real governed admission. */
   admit?: (args: {
     auth: NpfDurableEaAuthorization;
     candidate: CandidateLike;
@@ -93,10 +93,12 @@ export async function redeemNpfEaAdmissionIfAuthorized(input: {
   if (!auth.permittedDomains.includes('ingredients_nutrition')) {
     return { status: 'blocked', detail: 'npf_ea_domain_not_permitted' };
   }
+  if (!auth.contributorId || hashContributorId(auth.contributorId) !== candidate.contributorIdHash) {
+    return { status: 'blocked', detail: 'npf_ea_contributor_binding_invalid' };
+  }
 
   const admissionKey = `npf-ea:${job.jobId}:${auth.authorizationId}:${candidate.payloadFingerprint}`;
 
-  // Idempotent re-entry after lost response: same admission key already consumed.
   if (auth.consumedAt && auth.lastAdmissionKey === admissionKey) {
     return {
       status: 'confirmed',
@@ -111,18 +113,14 @@ export async function redeemNpfEaAdmissionIfAuthorized(input: {
 
   const admit =
     input.admit ??
-    (async () => {
-      // Live shared OFF field dispatch stays disabled in isolated UAT.
-      // Durable redeem path records intent; full EA store wiring is environment-gated.
-      if (process.env.NPF4_EA_LIVE_ADMISSION !== '1') {
-        return {
-          ok: true as const,
-          snapshotVerified: true,
-          // Staging/mock confirmation only — not a public OFF admission claim.
-        };
-      }
-      return { ok: false as const, reason: 'npf_ea_live_admission_not_wired' };
-    });
+    (async args =>
+      performNpfGovernedEaAdmission({
+        pool,
+        contributorId: args.auth.contributorId!,
+        auth: args.auth,
+        candidate: args.candidate,
+        admissionKey: args.admissionKey,
+      }));
 
   let outcome: { ok: true; snapshotVerified: boolean } | { ok: false; reason: string };
   try {
@@ -136,7 +134,6 @@ export async function redeemNpfEaAdmissionIfAuthorized(input: {
   }
 
   if (!outcome.ok) {
-    // Failed admission must NOT consume — auth remains redeemable.
     return {
       status: 'manual_review',
       detail: `npf_ea_admission_failed:${outcome.reason}`,
@@ -144,7 +141,6 @@ export async function redeemNpfEaAdmissionIfAuthorized(input: {
     };
   }
 
-  // Do not mark success from HTTP alone — require independent snapshot verification.
   if (!outcome.snapshotVerified) {
     return {
       status: 'manual_review',
@@ -158,7 +154,6 @@ export async function redeemNpfEaAdmissionIfAuthorized(input: {
     admissionKey,
   });
   if (!consumed) {
-    // Concurrent consumption or revoke race — reconcile carefully.
     const again = await findActiveNpfDurableEaAuthorizationForReceipt(pool, {
       receiptId: candidate.receiptId,
       contributorIdHash: candidate.contributorIdHash,
@@ -191,7 +186,6 @@ export async function redeemNpfEaAdmissionIfAuthorized(input: {
   };
 }
 
-/** Ownership check: authenticated requester must be the original contributor. */
 export function assertOriginalContributorOwnership(input: {
   authenticatedContributorId: string;
   storedContributorIdHash: string;

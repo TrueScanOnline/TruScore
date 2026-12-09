@@ -33,7 +33,7 @@ export type NpfOffIdentityReadback = {
 
 export type NpfOffIdentityClassification = 'A' | 'B' | 'C' | 'D';
 
-function stagingOrigin(env: NodeJS.ProcessEnv): string | null {
+export function stagingOrigin(env: NodeJS.ProcessEnv = process.env): string | null {
   const raw = env.NPF_OFF_STAGING_ORIGIN?.trim() || 'https://world.openfoodfacts.net';
   try {
     const url = new URL(raw);
@@ -173,25 +173,16 @@ export async function readBackNpfOffIdentity(input: {
     };
   }
   try {
-    const response = await (input.fetchImpl ?? fetch)(
-      `${origin}/api/v2/product/${encodeURIComponent(input.barcode)}.json?fields=product_name,brands,last_editor,last_modified_t,editors_tags`,
-      {
-        method: 'GET',
-        headers: stagingReadHeaders(env),
-        redirect: 'error',
-      }
-    );
-    if (response.status === 404) {
-      return {
-        available: false,
-        productName: null,
-        brands: null,
-        attributedEditor: null,
-        lastModified: null,
-        retrievalFailed: false,
-      };
-    }
-    if (!response.ok) {
+    const requestUrl = `${origin}/api/v2/product/${encodeURIComponent(input.barcode)}.json?fields=product_name,brands,last_editor,last_modified_t,editors_tags`;
+    const response = await (input.fetchImpl ?? fetch)(requestUrl, {
+      method: 'GET',
+      headers: stagingReadHeaders(env),
+      redirect: 'follow',
+    });
+    // Destination containment: final URL must remain on allowed staging hosts.
+    const finalUrl = typeof response.url === 'string' && response.url ? response.url : requestUrl;
+    const finalHost = new URL(finalUrl).hostname.toLowerCase();
+    if (!finalHost.endsWith('.openfoodfacts.net') && finalHost !== 'openfoodfacts.net') {
       return {
         available: false,
         productName: null,
@@ -201,9 +192,14 @@ export async function readBackNpfOffIdentity(input: {
         retrievalFailed: true,
       };
     }
-    const body = (await response.json()) as Record<string, unknown>;
-    // OFF v0/v2 status 0 = not found; status 1 = found.
-    if (body.status === 0 || body.status === '0') {
+    const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+    // OFF v2 often returns HTTP 404 + status:0 for absence. That is authoritative
+    // not_found, not a retrieval failure.
+    if (
+      response.status === 404 ||
+      body?.status === 0 ||
+      body?.status === '0'
+    ) {
       return {
         available: false,
         productName: null,
@@ -211,6 +207,16 @@ export async function readBackNpfOffIdentity(input: {
         attributedEditor: null,
         lastModified: null,
         retrievalFailed: false,
+      };
+    }
+    if (!response.ok || !body) {
+      return {
+        available: false,
+        productName: null,
+        brands: null,
+        attributedEditor: null,
+        lastModified: null,
+        retrievalFailed: true,
       };
     }
     const product =
