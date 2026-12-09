@@ -37,6 +37,18 @@
                                                "maxDuration":  60,
                                                "memory":  1024
                                            },
+                      "api/npf-promote.ts":  {
+                                                "maxDuration":  60,
+                                                "memory":  1024
+                                            },
+                      "api/npf-publication-worker.ts":  {
+                                                           "maxDuration":  60,
+                                                           "memory":  1024
+                                                       },
+                      "api/npf-authorize-ea.ts":  {
+                                                     "maxDuration":  30,
+                                                     "memory":  1024
+                                                 },
                       "api/user-prices.ts":  {
                                                  "maxDuration":  30,
                                                  "memory":  1024
@@ -262,6 +274,23 @@
                                     ]
                     },
                     {
+                        "source":  "/api/npf-promote",
+                        "headers":  [
+                                        {
+                                            "key":  "Access-Control-Allow-Origin",
+                                            "value":  "*"
+                                        },
+                                        {
+                                            "key":  "Access-Control-Allow-Methods",
+                                            "value":  "POST, OPTIONS"
+                                        },
+                                        {
+                                            "key":  "Access-Control-Allow-Headers",
+                                            "value":  "Content-Type, Authorization, X-Rveel-Founder-Admin"
+                                        }
+                                    ]
+                    },
+                    {
                         "source":  "/api/user-prices",
                         "headers":  [
                                         {
@@ -300,6 +329,10 @@
                   {
                       "path":  "/api/evidence-image-lifecycle",
                       "schedule":  "0 16 * * *"
+                  },
+                  {
+                      "path":  "/api/npf-publication-worker",
+                      "schedule":  "*/5 * * * *"
                   }
               ]
 }
