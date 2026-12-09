@@ -20,12 +20,7 @@ import type { ProductIntakeDraft, ProductIntakePhoto } from '../productIntake/ty
 import { emptyIntakeDraft } from '../productIntake/draftStore';
 
 export type UnknownProductSection =
-  | 'name'
-  | 'photo'
-  | 'nutrition'
-  | 'ingredients'
-  | 'origins'
-  | 'packetClaims';
+  'name' | 'photo' | 'nutrition' | 'ingredients' | 'origins' | 'packetClaims';
 
 export const UNKNOWN_PRODUCT_MANDATORY_SECTIONS: readonly UnknownProductSection[] = [
   'name',
@@ -64,7 +59,7 @@ export function serializeNutritionForIntake(nutrition: NutritionSourcePrefill): 
   });
   if (amounts.length === 0) return '';
   const basis = nutrition.basis || 'per_100g';
-  const lines = amounts.map((row) => `${row.attribute}: ${row.value} ${row.unit}`);
+  const lines = amounts.map(row => `${row.attribute}: ${row.value} ${row.unit}`);
   return `Basis: ${basis}\n${lines.join('\n')}`;
 }
 
@@ -94,13 +89,19 @@ export function serializeOriginsForIntake(rows: OriginContributionDraft[]): stri
   return lines.join('\n');
 }
 
-export function serializePacketForIntake(args: {
-  claims: string[];
-  certifications: string[];
-}): { claimsText: string; certificationsText: string } {
+export function serializePacketForIntake(args: { claims: string[]; certifications: string[] }): {
+  claimsText: string;
+  certificationsText: string;
+} {
   return {
-    claimsText: args.claims.map((row) => row.trim()).filter(Boolean).join('\n'),
-    certificationsText: args.certifications.map((row) => row.trim()).filter(Boolean).join('\n'),
+    claimsText: args.claims
+      .map(row => row.trim())
+      .filter(Boolean)
+      .join('\n'),
+    certificationsText: args.certifications
+      .map(row => row.trim())
+      .filter(Boolean)
+      .join('\n'),
   };
 }
 
@@ -116,6 +117,7 @@ export type UnknownProductFormSnapshot = {
   certifications: string[];
   photos: ProductIntakePhoto[];
   idempotencyKey?: string;
+  submissionId?: string;
 };
 
 export type UnknownProductReadiness = {
@@ -127,10 +129,12 @@ export type UnknownProductReadiness = {
   missing: UnknownProductSection[];
 };
 
-export function unknownProductReadiness(snapshot: UnknownProductFormSnapshot): UnknownProductReadiness {
+export function unknownProductReadiness(
+  snapshot: UnknownProductFormSnapshot
+): UnknownProductReadiness {
   const name = snapshot.productName.trim().length > 0;
   const photo = snapshot.photos.some(
-    (p) => p.kind === 'front_of_pack' && typeof p.base64 === 'string' && p.base64.length > 0
+    p => p.kind === 'front_of_pack' && typeof p.base64 === 'string' && p.base64.length > 0
   );
   const nutrition = nutritionMandatoryReady(snapshot.nutrition);
   const ingredients = snapshot.ingredientsText.trim().length > 0;
@@ -167,6 +171,7 @@ export function buildUnknownProductDraft(snapshot: UnknownProductFormSnapshot): 
     certificationsText: packet.certificationsText,
     photos: snapshot.photos,
     idempotencyKey: snapshot.idempotencyKey?.trim() || createIdempotencyKey(snapshot.barcode),
+    submissionId: snapshot.submissionId || base.submissionId,
     updatedAt: Date.now(),
   };
 }
@@ -174,8 +179,11 @@ export function buildUnknownProductDraft(snapshot: UnknownProductFormSnapshot): 
 export function validateUnknownProductForm(snapshot: UnknownProductFormSnapshot) {
   const readiness = unknownProductReadiness(snapshot);
   if (!readiness.allMandatory) {
-    const labels = readiness.missing.map((key) => UNKNOWN_PRODUCT_SECTION_LABEL[key]).join(', ');
-    return { ok: false as const, reason: `Complete required sections before submitting: ${labels}.` };
+    const labels = readiness.missing.map(key => UNKNOWN_PRODUCT_SECTION_LABEL[key]).join(', ');
+    return {
+      ok: false as const,
+      reason: `Complete required sections before submitting: ${labels}.`,
+    };
   }
   const draft = buildUnknownProductDraft(snapshot);
   return validateUnknownProductIntakeDraft(draft);

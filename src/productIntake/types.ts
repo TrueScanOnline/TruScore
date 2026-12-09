@@ -13,13 +13,7 @@ export type ProductIntakeStatus =
   | 'published';
 
 export type ProductIntakePhotoKind =
-  | 'front_of_pack'
-  | 'ingredients'
-  | 'nutrition'
-  | 'origins'
-  | 'claims'
-  | 'certifications'
-  | 'other';
+  'front_of_pack' | 'ingredients' | 'nutrition' | 'origins' | 'claims' | 'certifications' | 'other';
 
 export type ProductIntakePhoto = {
   kind: ProductIntakePhotoKind;
@@ -35,6 +29,8 @@ export type ProductIntakePhoto = {
 export type ProductIntakeDraft = {
   version: 1;
   barcode: string;
+  /** CSPRNG submission identity; distinct from the retry/idempotency key. */
+  submissionId: string;
   productName: string;
   brand: string;
   brandUnknown: boolean;
@@ -50,10 +46,14 @@ export type ProductIntakeDraft = {
   receiptId?: string;
   receiptToken?: string;
   serverStatus?: ProductIntakeStatus;
+  serverLifecycleStatus?: string;
 };
 
 export type ProductIntakeSubmitPayload = {
   barcode: string;
+  submissionId: string;
+  backendOrigin: string;
+  authorityEnv: 'uat' | 'production' | 'unconfigured';
   productName: string;
   brand: string | null;
   brandUnknown: boolean;
@@ -76,6 +76,7 @@ export type ProductIntakeSubmitSuccess = {
   receiptToken: string;
   barcode: string;
   status: Extract<ProductIntakeStatus, 'received' | 'under_review'>;
+  lifecycleStatus?: string;
   receivedAt: string;
 };
 
@@ -112,6 +113,7 @@ export type ProductIntakeStatusResponse = {
   receiptId: string;
   barcode: string;
   status: ProductIntakeStatus;
+  lifecycleStatus?: string;
   productName: string | null;
   brand: string | null;
   brandUnknown?: boolean;

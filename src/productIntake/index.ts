@@ -1,4 +1,7 @@
-export { isNativeProductIntakeEnabled, assertNativeProductIntakeReleaseSafe } from '../config/nativeProductIntakeGate';
+export {
+  isNativeProductIntakeEnabled,
+  assertNativeProductIntakeReleaseSafe,
+} from '../config/nativeProductIntakeGate';
 export {
   PRODUCT_INTAKE_RECEIVED_COPY,
   hasCelebratedProductIntake,
@@ -6,7 +9,11 @@ export {
   productIntakeSubmissionKey,
 } from './celebration';
 export { emptyIntakeDraft, loadIntakeDraft, saveIntakeDraft, clearIntakeDraft } from './draftStore';
-export { probeNativeProductIntakeAvailable, submitProductIntake, fetchProductIntakeStatus } from './intakeClient';
+export {
+  probeNativeProductIntakeAvailable,
+  submitProductIntake,
+  fetchProductIntakeStatus,
+} from './intakeClient';
 export {
   saveReceiptCredential,
   loadReceiptCredential,
@@ -15,6 +22,14 @@ export {
 } from './receiptCredentialStore';
 export { restoreSubmittedCandidatePreview } from './candidateRestore';
 export type { CandidateRestoreResult } from './candidateRestore';
+export {
+  createSubmissionContext,
+  createSubmissionId,
+  currentAuthorityEnv,
+  loadSubmissionContext,
+  normalizeBackendOrigin,
+  saveSubmissionContext,
+} from './submissionContext';
 export {
   parseIntakeNutritionText,
   parseIntakeOriginsText,
@@ -26,6 +41,7 @@ export {
   validateUnknownProductIntakeDraft,
   createIdempotencyKey,
 } from './validation';
+export { productIntakeConsumerStatus, productIntakeConsumerStatusLabel } from './publicationStatus';
 export type {
   ProductIntakeDraft,
   ProductIntakeStatus,

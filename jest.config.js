@@ -22,6 +22,7 @@ module.exports = {
     '^expo-file-system$': '<rootDir>/src/__tests__/__mocks__/expo-file-system.ts',
     '^expo-image-manipulator$': '<rootDir>/src/__tests__/__mocks__/expo-image-manipulator.ts',
     '^expo-image-picker$': '<rootDir>/src/__tests__/__mocks__/expo-image-picker.ts',
+    '^expo-crypto$': '<rootDir>/src/__tests__/__mocks__/expo-crypto.ts',
     '^expo-sqlite$': '<rootDir>/src/__tests__/__mocks__/expo-sqlite.ts',
     '^expo-sqlite/build/index$': '<rootDir>/src/__tests__/__mocks__/expo-sqlite.ts',
     '^expo-linking$': '<rootDir>/src/__tests__/__mocks__/expo-linking.ts',
@@ -33,11 +34,7 @@ module.exports = {
   },
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
   setupFilesAfterEnv: ['<rootDir>/src/__tests__/setup.ts'],
-  collectCoverageFrom: [
-    'src/**/*.{ts,tsx}',
-    '!src/**/*.d.ts',
-    '!src/**/__tests__/**',
-  ],
+  collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.d.ts', '!src/**/__tests__/**'],
   coverageDirectory: 'coverage',
   verbose: true,
 };

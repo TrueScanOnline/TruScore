@@ -147,6 +147,7 @@ import {
   type ProductIntakeStatus,
 } from '../productIntake/types';
 import { createIdempotencyKey } from '../productIntake/validation';
+import { createSubmissionId } from '../productIntake/submissionContext';
 
 function mergeCurrentWordings(initial: string[] | undefined, current: string[]): string[] {
   const out: string[] = [];
@@ -371,6 +372,7 @@ export default function PacketContributionModal({
   const [productPhotos, setProductPhotos] = useState<ProductIntakePhoto[]>([]);
   const [unknownSection, setUnknownSection] = useState<UnknownProductSection>('name');
   const [intakeIdempotencyKey, setIntakeIdempotencyKey] = useState(() => createIdempotencyKey(barcode || 'unknown'));
+  const [intakeSubmissionId, setIntakeSubmissionId] = useState(() => createSubmissionId());
   const packetInputRef = useRef<TextInput>(null);
   const [acceptedProposals, setAcceptedProposals] = useState<string[]>([]);
   const [editingOrigin, setEditingOrigin] = useState<number | null>(null);
@@ -457,6 +459,7 @@ export default function PacketContributionModal({
     setProductName('');
     setProductPhotos([]);
     setIntakeIdempotencyKey(createIdempotencyKey(barcode));
+    setIntakeSubmissionId(createSubmissionId());
     setIngredientsText(initialIngredientsRef.current || '');
     const nutrition = initialNutritionRef.current;
     const mvpNutrition: NutritionSourcePrefill = {
@@ -512,6 +515,7 @@ export default function PacketContributionModal({
           setIngredientsText(existing.ingredientsText || initialIngredientsRef.current || '');
           setProductPhotos(existing.photos || []);
           if (existing.idempotencyKey) setIntakeIdempotencyKey(existing.idempotencyKey);
+          if (existing.submissionId) setIntakeSubmissionId(existing.submissionId);
           if (
             (credential && existing.receiptId === credential.receiptId && existing.serverStatus) ||
             (existing.receiptId && existing.receiptToken && existing.serverStatus)
@@ -731,6 +735,7 @@ export default function PacketContributionModal({
     certifications: unknownSnapshotCerts,
     photos: productPhotos,
     idempotencyKey: intakeIdempotencyKey,
+    submissionId: intakeSubmissionId,
   });
 
   const persistUnknownDraft = async () => {
@@ -768,6 +773,7 @@ export default function PacketContributionModal({
       receiptId: result.receiptId,
       receiptToken: undefined,
       serverStatus: result.status,
+      serverLifecycleStatus: result.lifecycleStatus,
       updatedAt: Date.now(),
     };
     await saveIntakeDraft(received);

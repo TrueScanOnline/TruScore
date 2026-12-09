@@ -5,6 +5,7 @@
 
 import { getBackendUrl } from '../config/backendConfig';
 import { isNativeProductIntakeEnabled } from '../config/nativeProductIntakeGate';
+import { createSubmissionContext, saveSubmissionContext } from './submissionContext';
 import type {
   ProductIntakeStatusResponse,
   ProductIntakeSubmitPayload,
@@ -54,6 +55,26 @@ export async function submitProductIntake(
   if (!dest.ok) {
     return { ok: false, reason: 'unavailable', message: dest.message };
   }
+  let context;
+  try {
+    context = createSubmissionContext({
+      barcode: payload.barcode,
+      submissionId: payload.submissionId,
+      idempotencyKey: payload.idempotencyKey,
+      backendOrigin: payload.backendOrigin,
+      authorityEnv: payload.authorityEnv,
+    });
+  } catch {
+    return { ok: false, reason: 'validation', message: 'Submission context is invalid.' };
+  }
+  const persisted = await saveSubmissionContext(context);
+  if (!persisted.ok) {
+    return {
+      ok: false,
+      reason: 'unavailable',
+      message: 'Secure submission storage is unavailable. Your draft was kept.',
+    };
+  }
   try {
     const base = dest.base;
     if (__DEV__) {
@@ -81,7 +102,17 @@ export async function submitProductIntake(
       console.info('[productIntake] response', { status: res.status, ok: res.ok });
     }
     const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    if (res.status === 409 || body.reason === 'product_already_known') {
+    if (body.reason === 'idempotency_conflict') {
+      return {
+        ok: false,
+        reason: 'duplicate',
+        message:
+          typeof body.message === 'string'
+            ? body.message
+            : 'This submission key conflicts with an earlier submission.',
+      };
+    }
+    if (body.reason === 'product_already_known') {
       return {
         ok: false,
         reason: 'already_known',
@@ -109,20 +140,28 @@ export async function submitProductIntake(
       };
     }
     if (res.status === 429) {
-      return { ok: false, reason: 'rate_limited', message: 'Too many submissions. Please wait and try again.' };
+      return {
+        ok: false,
+        reason: 'rate_limited',
+        message: 'Too many submissions. Please wait and try again.',
+      };
     }
     if (res.status === 400) {
       return {
         ok: false,
         reason: 'validation',
-        message: typeof body.message === 'string' ? body.message : 'Submission could not be validated.',
+        message:
+          typeof body.message === 'string' ? body.message : 'Submission could not be validated.',
       };
     }
     if (!res.ok) {
       return {
         ok: false,
         reason: 'server',
-        message: typeof body.message === 'string' ? body.message : 'Server could not accept this submission.',
+        message:
+          typeof body.message === 'string'
+            ? body.message
+            : 'Server could not accept this submission.',
       };
     }
     if (
@@ -140,6 +179,7 @@ export async function submitProductIntake(
       receiptToken: body.receiptToken,
       barcode: body.barcode,
       status: body.status === 'under_review' ? 'under_review' : 'received',
+      lifecycleStatus: typeof body.lifecycleStatus === 'string' ? body.lifecycleStatus : undefined,
       receivedAt: typeof body.receivedAt === 'string' ? body.receivedAt : new Date().toISOString(),
     };
   } catch (error) {
@@ -147,7 +187,9 @@ export async function submitProductIntake(
     return {
       ok: false,
       reason: aborted ? 'timeout' : 'network',
-      message: aborted ? 'The request timed out. Your draft was kept.' : 'Network error. Your draft was kept.',
+      message: aborted
+        ? 'The request timed out. Your draft was kept.'
+        : 'Network error. Your draft was kept.',
     };
   }
 }
@@ -170,7 +212,8 @@ export async function fetchProductIntakeStatus(
     });
     if (!res.ok) return null;
     const body = (await res.json()) as ProductIntakeStatusResponse;
-    if (!body?.ok || typeof body.receiptId !== 'string' || typeof body.barcode !== 'string') return null;
+    if (!body?.ok || typeof body.receiptId !== 'string' || typeof body.barcode !== 'string')
+      return null;
     return body;
   } catch {
     return null;

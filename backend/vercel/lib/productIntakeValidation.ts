@@ -3,6 +3,8 @@
  * Shared by /api/product-intake — no EA, scoring, or publication rules.
  */
 
+import { sha256Hex } from './npfSubmissionContext';
+
 export const PRODUCT_INTAKE_MAX_TEXT = 4000;
 export const PRODUCT_INTAKE_MAX_PHOTOS = 6;
 export const PRODUCT_INTAKE_MAX_PHOTO_BYTES = 2_500_000;
@@ -22,7 +24,8 @@ export type IntakePhotoMeta = {
   kind: string;
   mimeType: string;
   byteLength: number;
-  /** True only when this photo's bytes are written to photo_bytes. */
+  sha256: string;
+  /** True only after validation has retained the bytes for durable storage. */
   bytesStored: boolean;
 };
 
@@ -34,6 +37,13 @@ export type IntakePhotoInput = {
 
 export type ValidatedIntakePhotos = {
   photoMeta: IntakePhotoMeta[];
+  allPhotos: Array<{
+    kind: string;
+    mimeType: string;
+    bytes: Buffer;
+    sha256: string;
+  }>;
+  /** Backward-compatible candidate-column copy; evidence store is authoritative for NPF images. */
   frontBytes: Buffer;
   nonFrontPhotoCount: number;
 };
@@ -52,7 +62,10 @@ export type IntakeValidationFailure = {
 
 export function cleanIntakeText(value: unknown, max = PRODUCT_INTAKE_MAX_TEXT): string | null {
   if (typeof value !== 'string') return null;
-  const t = value.replace(/\u0000/g, '').trim().slice(0, max);
+  const t = value
+    .replace(/\u0000/g, '')
+    .trim()
+    .slice(0, max);
   return t.length ? t : null;
 }
 
@@ -106,6 +119,7 @@ export function validateIntakeMandatoryTexts(args: {
 
 export function decodeIntakeBase64(raw: string): Buffer | null {
   try {
+    if (!raw || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) return null;
     const buf = Buffer.from(raw, 'base64');
     if (!buf.length) return null;
     return buf;
@@ -114,9 +128,28 @@ export function decodeIntakeBase64(raw: string): Buffer | null {
   }
 }
 
+function sniffIntakeMime(bytes: Buffer): string | null {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  if (
+    bytes.length >= 8 &&
+    bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  ) {
+    return 'image/png';
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    bytes.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return 'image/webp';
+  }
+  return null;
+}
+
 /**
- * Validates photos. Only the first front_of_pack image is marked bytesStored
- * and returned as frontBytes — additional kinds are metadata-only.
+ * Validates and retains every photo. No accepted photo becomes metadata-only.
  */
 export function validateIntakePhotos(
   photosIn: unknown[]
@@ -126,6 +159,7 @@ export function validateIntakePhotos(
   }
 
   const photoMeta: IntakePhotoMeta[] = [];
+  const allPhotos: ValidatedIntakePhotos['allPhotos'] = [];
   let frontBytes: Buffer | null = null;
   let nonFrontPhotoCount = 0;
 
@@ -137,84 +171,55 @@ export function validateIntakePhotos(
     const kind = typeof photo.kind === 'string' ? photo.kind : '';
     const mimeType = typeof photo.mimeType === 'string' ? photo.mimeType : '';
     const base64 = typeof photo.base64 === 'string' ? photo.base64 : '';
-    if (!PRODUCT_INTAKE_PHOTO_KINDS.has(kind) || !PRODUCT_INTAKE_ALLOWED_MIME.has(mimeType) || !base64) {
+    if (
+      !PRODUCT_INTAKE_PHOTO_KINDS.has(kind) ||
+      !PRODUCT_INTAKE_ALLOWED_MIME.has(mimeType) ||
+      !base64
+    ) {
       return { ok: false, reason: 'validation', message: 'Unsupported or incomplete photo.' };
     }
     const bytes = decodeIntakeBase64(base64);
     if (!bytes || bytes.length > PRODUCT_INTAKE_MAX_PHOTO_BYTES) {
       return { ok: false, reason: 'validation', message: 'Photo too large or invalid.' };
     }
+    if (sniffIntakeMime(bytes) !== mimeType) {
+      return { ok: false, reason: 'validation', message: 'Photo content does not match its type.' };
+    }
 
-    let bytesStored = false;
     if (kind === 'front_of_pack') {
       if (!frontBytes) {
         frontBytes = bytes;
-        bytesStored = true;
       }
     } else {
       nonFrontPhotoCount += 1;
     }
 
+    const sha256 = sha256Hex(bytes);
+    allPhotos.push({ kind, mimeType, bytes, sha256 });
     photoMeta.push({
       kind,
       mimeType,
       byteLength: bytes.length,
-      bytesStored,
+      sha256,
+      bytesStored: true,
     });
   }
 
   if (!frontBytes) {
-    return { ok: false, reason: 'validation', message: 'Add a product-identifying front-of-pack photo.' };
+    return {
+      ok: false,
+      reason: 'validation',
+      message: 'Add a product-identifying front-of-pack photo.',
+    };
   }
 
   return {
     ok: true,
     photos: {
       photoMeta,
+      allPhotos,
       frontBytes,
       nonFrontPhotoCount,
     },
   };
-}
-
-/**
- * Idempotent replay: never overwrite. Same barcode + same client may replay.
- * Different client_key must not receive the prior receipt token.
- */
-export function evaluateIdempotentReplay(args: {
-  existingBarcode: string;
-  requestBarcode: string;
-  existingClientKey: string | null | undefined;
-  requestClientKey: string;
-  existingReceiptToken: string;
-}):
-  | { ok: true; replay: true }
-  | { ok: false; status: 409 | 500; reason: 'duplicate' | 'server'; message: string } {
-  if (args.existingBarcode !== args.requestBarcode) {
-    return {
-      ok: false,
-      status: 409,
-      reason: 'duplicate',
-      message: 'Idempotency key already used for a different barcode.',
-    };
-  }
-  if (!args.existingReceiptToken) {
-    return {
-      ok: false,
-      status: 500,
-      reason: 'server',
-      message: 'Prior receipt could not be replayed safely.',
-    };
-  }
-  const prior = (args.existingClientKey || '').trim();
-  const next = (args.requestClientKey || '').trim();
-  if (prior && next && prior !== next) {
-    return {
-      ok: false,
-      status: 409,
-      reason: 'duplicate',
-      message: 'Idempotency key already used by another submission context.',
-    };
-  }
-  return { ok: true, replay: true };
 }

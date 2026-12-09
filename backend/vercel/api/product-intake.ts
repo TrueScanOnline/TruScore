@@ -21,12 +21,22 @@ import {
   getIntakeByReceipt,
   insertIntakeCandidate,
   newReceiptPair,
+  updateIntakeLifecycle,
 } from '../lib/productIntakePg';
 import { assertUnknownProductForIntake } from '../lib/productIntakeUnknownGate';
 import {
+  ensureNpfEvidenceSchema,
+  getNpfEvidenceImages,
+  insertNpfEvidenceImages,
+} from '../lib/npfEvidenceStore';
+import {
+  evaluateIdempotentReplay,
+  fingerprintSubmissionPayload,
+} from '../lib/npfSubmissionContext';
+import { evaluateNpfGate1 } from '../lib/npfVerificationProtocol';
+import {
   PRODUCT_INTAKE_BARCODE_RE,
   cleanIntakeText,
-  evaluateIdempotentReplay,
   validateIntakeMandatoryTexts,
   validateIntakePhotos,
 } from '../lib/productIntakeValidation';
@@ -97,7 +107,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(200).json({ ok: true, enabled: true });
       }
       if (!token) {
-        return res.status(400).json({ ok: false, reason: 'validation', message: 'Receipt credential required.' });
+        return res
+          .status(400)
+          .json({ ok: false, reason: 'validation', message: 'Receipt credential required.' });
       }
       // retryHandoff is intentionally ignored — EA/OFF handoff remains architecturally isolated.
       if (
@@ -105,40 +117,55 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         req.query.retryHandoff === 'true' ||
         req.query.retryHandoff === 'yes'
       ) {
-        console.log('[product-intake-handoff-isolated]', JSON.stringify({ receiptId, retryIgnored: true }));
+        console.log(
+          '[product-intake-handoff-isolated]',
+          JSON.stringify({ receiptId, retryIgnored: true })
+        );
       }
       const pool = await getPool();
       try {
         await ensureProductIntakeSchema(pool);
+        await ensureNpfEvidenceSchema(pool);
         await ensureProductIntakeHandoffSchema(pool);
         const record = await getIntakeByReceipt(pool, receiptId, token);
         if (!record) {
-          return res.status(404).json({ ok: false, reason: 'not_found', message: 'Receipt not found.' });
+          return res
+            .status(404)
+            .json({ ok: false, reason: 'not_found', message: 'Receipt not found.' });
         }
+        const evidenceImages = await getNpfEvidenceImages(pool, record.receiptId);
+        const frontEvidence = evidenceImages.find(image => image.kind === 'front_of_pack');
         const photoMeta = Array.isArray(record.photoMeta) ? record.photoMeta : [];
-        const hasFrontPhoto = photoMeta.some(
-          (p: { kind?: string; bytesStored?: boolean }) =>
-            p && p.kind === 'front_of_pack' && (p.bytesStored === true || p.bytesStored === undefined)
-        );
-        const durableFrontBytes = Buffer.isBuffer(record.photoBytes)
-          ? record.photoBytes.length > 0
-          : record.photoBytes != null;
+        const hasFrontPhoto =
+          Boolean(frontEvidence) ||
+          photoMeta.some(
+            (p: { kind?: string; bytesStored?: boolean }) =>
+              p &&
+              p.kind === 'front_of_pack' &&
+              (p.bytesStored === true || p.bytesStored === undefined)
+          );
+        const durableFrontBytes =
+          Boolean(frontEvidence?.bytes.length) ||
+          (Buffer.isBuffer(record.photoBytes)
+            ? record.photoBytes.length > 0
+            : record.photoBytes != null);
         const includePhoto =
           req.query.includePhoto === '1' ||
           req.query.includePhoto === 'true' ||
           req.query.includePhoto === 'yes';
         let frontPhotoBase64: string | null = null;
         let frontPhotoMimeType: 'image/jpeg' | 'image/png' | 'image/webp' | null = null;
-        if (includePhoto && durableFrontBytes === true && record.photoBytes) {
-          const buf = Buffer.isBuffer(record.photoBytes)
-            ? record.photoBytes
-            : Buffer.from(record.photoBytes as ArrayBuffer);
+        const durableFront = frontEvidence?.bytes ?? record.photoBytes;
+        if (includePhoto && durableFrontBytes === true && durableFront) {
+          const buf = Buffer.isBuffer(durableFront)
+            ? durableFront
+            : Buffer.from(durableFront as ArrayBuffer);
           if (buf.length > 0 && buf.length <= 2_500_000) {
             frontPhotoBase64 = buf.toString('base64');
             const metaFront = photoMeta.find(
               (p: { kind?: string; mimeType?: string }) => p && p.kind === 'front_of_pack'
             ) as { mimeType?: string } | undefined;
-            const mime = metaFront?.mimeType;
+            const mime = frontEvidence?.mimeType ?? metaFront?.mimeType;
             frontPhotoMimeType =
               mime === 'image/png' || mime === 'image/webp' || mime === 'image/jpeg'
                 ? mime
@@ -151,6 +178,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           receiptId: record.receiptId,
           barcode: record.barcode,
           status: record.status,
+          lifecycleStatus: record.lifecycleStatus,
           productName: record.productName,
           brand: record.brand,
           brandUnknown: record.brandUnknown === true,
@@ -176,27 +204,53 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(405).json({ ok: false, reason: 'method', message: 'Method not allowed.' });
     }
 
-    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
+      string,
+      unknown
+    >;
     const headerIdem =
-      typeof req.headers['idempotency-key'] === 'string' ? req.headers['idempotency-key'].trim() : '';
+      typeof req.headers['idempotency-key'] === 'string'
+        ? req.headers['idempotency-key'].trim()
+        : '';
     const idempotencyKey =
       (typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : '') || headerIdem;
     const barcode = typeof body.barcode === 'string' ? body.barcode : '';
 
     if (!PRODUCT_INTAKE_BARCODE_RE.test(barcode)) {
-      return res.status(400).json({ ok: false, reason: 'validation', message: 'Barcode is missing or invalid.' });
+      return res
+        .status(400)
+        .json({ ok: false, reason: 'validation', message: 'Barcode is missing or invalid.' });
     }
     if (!idempotencyKey || idempotencyKey.length > 120) {
-      return res.status(400).json({ ok: false, reason: 'validation', message: 'Idempotency key required.' });
+      return res
+        .status(400)
+        .json({ ok: false, reason: 'validation', message: 'Idempotency key required.' });
     }
-
-    // Server-side unknown-product gate — retrieval failure is not treated as unknown.
-    const unknownGate = await assertUnknownProductForIntake(barcode);
-    if (!unknownGate.ok) {
-      return res.status(unknownGate.status).json({
+    const submissionId = typeof body.submissionId === 'string' ? body.submissionId.trim() : '';
+    const authorityEnv = typeof body.authorityEnv === 'string' ? body.authorityEnv.trim() : '';
+    const backendOrigin = typeof body.backendOrigin === 'string' ? body.backendOrigin.trim() : '';
+    if (!/^pis_[A-Za-z0-9_-]{32}$/.test(submissionId)) {
+      return res
+        .status(400)
+        .json({ ok: false, reason: 'validation', message: 'Submission identity required.' });
+    }
+    if (
+      !['uat', 'production', 'unconfigured'].includes(authorityEnv) ||
+      !/^https:\/\//i.test(backendOrigin)
+    ) {
+      return res
+        .status(400)
+        .json({ ok: false, reason: 'validation', message: 'Submission environment is invalid.' });
+    }
+    const serverAuthorityEnv = process.env.RVEEL_EVIDENCE_AUTHORITY_ENV;
+    if (
+      (serverAuthorityEnv === 'uat' || serverAuthorityEnv === 'production') &&
+      authorityEnv !== serverAuthorityEnv
+    ) {
+      return res.status(409).json({
         ok: false,
-        reason: unknownGate.reason,
-        message: unknownGate.message,
+        reason: 'environment_conflict',
+        message: 'Submission environment does not match this service.',
       });
     }
 
@@ -224,18 +278,37 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json(photos);
     }
 
+    let payloadFingerprint: string;
+    try {
+      payloadFingerprint = fingerprintSubmissionPayload({
+        ...body,
+        barcode,
+        idempotencyKey,
+        submissionId,
+        authorityEnv,
+        backendOrigin,
+      }).fingerprint;
+    } catch {
+      return res
+        .status(400)
+        .json({ ok: false, reason: 'validation', message: 'Submission payload is invalid.' });
+    }
+
     const requestClientKey = clientKey(req);
     const pool = await getPool();
     try {
       await ensureProductIntakeSchema(pool);
+      await ensureNpfEvidenceSchema(pool);
 
+      // Replay is evaluated before the external unknown-product lookup. IP is
+      // deliberately not an authorization input.
       const existing = await findByIdempotency(pool, idempotencyKey);
       if (existing) {
         const replay = evaluateIdempotentReplay({
-          existingBarcode: existing.barcode,
-          requestBarcode: barcode,
-          existingClientKey: existing.clientKey,
-          requestClientKey: requestClientKey,
+          existingFingerprint: existing.payloadFingerprint,
+          requestFingerprint: payloadFingerprint,
+          existingSubmissionId: existing.submissionId,
+          requestSubmissionId: submissionId,
           existingReceiptToken: existing.receiptToken,
         });
         if (!replay.ok) {
@@ -251,37 +324,81 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           receiptToken: existing.receiptToken,
           barcode: existing.barcode,
           status: existing.status,
+          lifecycleStatus: existing.lifecycleStatus,
           receivedAt: existing.receivedAt.toISOString(),
           idempotentReplay: true,
           handoffScheduled: false,
         });
       }
 
+      // Server-side unknown-product gate applies only to a genuinely new intake.
+      // Retrieval failure is not treated as unknown.
+      const unknownGate = await assertUnknownProductForIntake(barcode);
+      if (!unknownGate.ok) {
+        return res.status(unknownGate.status).json({
+          ok: false,
+          reason: unknownGate.reason,
+          message: unknownGate.message,
+        });
+      }
+
       const allowed = await checkIntakeRateLimit(pool, requestClientKey);
       if (!allowed) {
-        return res.status(429).json({ ok: false, reason: 'rate_limited', message: 'Too many submissions.' });
+        return res
+          .status(429)
+          .json({ ok: false, reason: 'rate_limited', message: 'Too many submissions.' });
       }
 
       const { receiptId, receiptToken, receiptTokenHash } = newReceiptPair();
-      const record = await insertIntakeCandidate(pool, {
-        receiptId,
-        receiptTokenHash,
-        receiptToken,
-        barcode,
-        productName: mandatory.fields.productName,
-        brand,
-        brandUnknown,
-        ingredientsText: mandatory.fields.ingredientsText,
-        nutritionText: mandatory.fields.nutritionText,
-        originsText,
-        claimsText,
-        certificationsText,
-        photoMeta: photos.photos.photoMeta,
-        photoBytes: photos.photos.frontBytes,
-        status: 'received',
-        idempotencyKey,
-        clientKey: requestClientKey,
-      });
+      const tx = await pool.connect();
+      let record;
+      try {
+        await tx.query('BEGIN');
+        record = await insertIntakeCandidate(tx, {
+          receiptId,
+          receiptTokenHash,
+          receiptToken,
+          barcode,
+          productName: mandatory.fields.productName,
+          brand,
+          brandUnknown,
+          ingredientsText: mandatory.fields.ingredientsText,
+          nutritionText: mandatory.fields.nutritionText,
+          originsText,
+          claimsText,
+          certificationsText,
+          photoMeta: photos.photos.photoMeta,
+          photoBytes: photos.photos.frontBytes,
+          status: 'received',
+          lifecycleStatus: 'pending_evidence',
+          idempotencyKey,
+          payloadFingerprint,
+          submissionId,
+          contributorIdHash: null,
+          authorityEnv,
+          // IP remains only in the rate-limit table.
+          clientKey: null,
+        });
+        const stored = await insertNpfEvidenceImages(tx, receiptId, photos.photos.allPhotos);
+        const mandatoryFront = stored.find(
+          image => image.kind === 'front_of_pack' && image.bytes.length > 0
+        );
+        const gate1 = evaluateNpfGate1({
+          mandatoryTextValid: true,
+          mandatoryEvidenceBytesStored: Boolean(mandatoryFront),
+          evidenceHashesVerified:
+            stored.length === photos.photos.allPhotos.length &&
+            stored.every(image => /^[a-f0-9]{64}$/.test(image.sha256)),
+        });
+        if (!gate1.ok) throw new Error(`npf_gate1_failed:${gate1.reasons.join(',')}`);
+        await updateIntakeLifecycle(tx, receiptId, gate1.lifecycleStatus);
+        await tx.query('COMMIT');
+      } catch (error) {
+        await tx.query('ROLLBACK').catch(() => undefined);
+        throw error;
+      } finally {
+        tx.release();
+      }
 
       return res.status(201).json({
         ok: true,
@@ -289,9 +406,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         receiptToken,
         barcode: record.barcode,
         status: 'received',
+        lifecycleStatus: 'received',
         receivedAt: record.receivedAt.toISOString(),
         durableFrontPhotoBytes: true,
-        additionalPhotosMetadataOnly: photos.photos.nonFrontPhotoCount > 0,
+        additionalPhotosStored: photos.photos.nonFrontPhotoCount,
         handoffScheduled: false,
       });
     } finally {

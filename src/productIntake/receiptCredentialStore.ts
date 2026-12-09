@@ -6,26 +6,43 @@
 
 import * as SecureStore from 'expo-secure-store';
 import { getBackendUrl } from '../config/backendConfig';
+import {
+  createSubmissionContext,
+  createSubmissionId,
+  currentAuthorityEnv,
+  loadSubmissionContext,
+  normalizeBackendOrigin,
+  saveSubmissionContext,
+  secureRandomToken,
+  type ProductIntakeSubmissionContextV2,
+} from './submissionContext';
 
 export type ProductIntakeReceiptCredential = {
-  version: 1;
+  version: 2;
   barcode: string;
   receiptId: string;
   receiptToken: string;
   /** Backend host tag so UAT / production credentials never collide. */
   envTag: string;
   savedAt: number;
+  /** Submission binding stored beside the receipt capability. */
+  submissionId: string;
+  idempotencyKey: string;
+  backendOrigin: string;
+  authorityEnv: ProductIntakeSubmissionContextV2['authorityEnv'];
 };
 
 const KEY_PREFIX = 'rveel_pi_receipt_v1.';
 
 export type ReceiptPersistResult =
-  | { ok: true }
-  | { ok: false; reason: 'secure_store_unavailable' | 'invalid_key' };
+  { ok: true } | { ok: false; reason: 'secure_store_unavailable' | 'invalid_key' };
 
 export function intakeEnvTag(backendUrl = getBackendUrl()): string {
   try {
-    const host = backendUrl.replace(/^https?:\/\//i, '').replace(/\/$/, '').toLowerCase();
+    const host = backendUrl
+      .replace(/^https?:\/\//i, '')
+      .replace(/\/$/, '')
+      .toLowerCase();
     // SecureStore-safe: word chars, dot, hyphen only.
     return host.replace(/[^a-z0-9._-]/gi, '_').slice(0, 80) || 'unknown';
   } catch {
@@ -44,12 +61,27 @@ function assertSecureStoreKey(key: string): boolean {
   return /^[\w.-]+$/.test(key);
 }
 
-function parseCredential(raw: string, barcode: string, envTag: string): ProductIntakeReceiptCredential | null {
+function parseCredential(
+  raw: string,
+  barcode: string,
+  envTag: string
+): ProductIntakeReceiptCredential | null {
   try {
-    const parsed = JSON.parse(raw) as ProductIntakeReceiptCredential;
+    const parsed = JSON.parse(raw) as {
+      version?: 1 | 2;
+      barcode?: string;
+      receiptId?: string;
+      receiptToken?: string;
+      envTag?: string;
+      savedAt?: number;
+      submissionId?: string;
+      idempotencyKey?: string;
+      backendOrigin?: string;
+      authorityEnv?: ProductIntakeSubmissionContextV2['authorityEnv'];
+    };
     if (
       !parsed ||
-      parsed.version !== 1 ||
+      (parsed.version !== 1 && parsed.version !== 2) ||
       parsed.barcode !== barcode ||
       parsed.envTag !== envTag ||
       typeof parsed.receiptId !== 'string' ||
@@ -59,7 +91,46 @@ function parseCredential(raw: string, barcode: string, envTag: string): ProductI
     ) {
       return null;
     }
-    return parsed;
+    if (parsed.version === 2) {
+      if (
+        typeof parsed.submissionId !== 'string' ||
+        typeof parsed.idempotencyKey !== 'string' ||
+        typeof parsed.backendOrigin !== 'string' ||
+        typeof parsed.savedAt !== 'number' ||
+        (parsed.authorityEnv !== 'uat' &&
+          parsed.authorityEnv !== 'production' &&
+          parsed.authorityEnv !== 'unconfigured')
+      ) {
+        return null;
+      }
+      if (
+        parsed.backendOrigin !== normalizeBackendOrigin() ||
+        parsed.authorityEnv !== currentAuthorityEnv()
+      ) {
+        return null;
+      }
+      return parsed as ProductIntakeReceiptCredential;
+    }
+
+    // One-way migration of a legacy receipt. This local binding is not used to
+    // authorize a replay or an EA admission.
+    const context = createSubmissionContext({
+      barcode,
+      submissionId: createSubmissionId(),
+      idempotencyKey: `legacy_${secureRandomToken(24)}`,
+    });
+    return {
+      version: 2,
+      barcode,
+      receiptId: parsed.receiptId,
+      receiptToken: parsed.receiptToken,
+      envTag,
+      savedAt: typeof parsed.savedAt === 'number' ? parsed.savedAt : Date.now(),
+      submissionId: context.submissionId,
+      idempotencyKey: context.idempotencyKey,
+      backendOrigin: context.backendOrigin,
+      authorityEnv: context.authorityEnv,
+    };
   } catch {
     return null;
   }
@@ -69,21 +140,36 @@ export async function saveReceiptCredential(args: {
   barcode: string;
   receiptId: string;
   receiptToken: string;
+  submissionContext?: ProductIntakeSubmissionContextV2;
 }): Promise<ReceiptPersistResult> {
   const envTag = intakeEnvTag();
   const key = receiptStorageKey(args.barcode, envTag);
   if (!assertSecureStoreKey(key)) {
     return { ok: false, reason: 'invalid_key' };
   }
+  const context =
+    args.submissionContext ??
+    (await loadSubmissionContext(args.barcode)) ??
+    createSubmissionContext({
+      barcode: args.barcode,
+      submissionId: createSubmissionId(),
+      idempotencyKey: `legacy_${secureRandomToken(24)}`,
+    });
   const payload: ProductIntakeReceiptCredential = {
-    version: 1,
+    version: 2,
     barcode: args.barcode,
     receiptId: args.receiptId,
     receiptToken: args.receiptToken,
     envTag,
     savedAt: Date.now(),
+    submissionId: context.submissionId,
+    idempotencyKey: context.idempotencyKey,
+    backendOrigin: context.backendOrigin,
+    authorityEnv: context.authorityEnv,
   };
   try {
+    const contextSaved = await saveSubmissionContext(context);
+    if (!contextSaved.ok) return { ok: false, reason: 'secure_store_unavailable' };
     await SecureStore.setItemAsync(key, JSON.stringify(payload));
     return { ok: true };
   } catch {
@@ -92,14 +178,20 @@ export async function saveReceiptCredential(args: {
   }
 }
 
-export async function loadReceiptCredential(barcode: string): Promise<ProductIntakeReceiptCredential | null> {
+export async function loadReceiptCredential(
+  barcode: string
+): Promise<ProductIntakeReceiptCredential | null> {
   const envTag = intakeEnvTag();
   const key = receiptStorageKey(barcode, envTag);
   if (!assertSecureStoreKey(key)) return null;
   try {
     const raw = await SecureStore.getItemAsync(key);
     if (!raw) return null;
-    return parseCredential(raw, barcode, envTag);
+    const credential = parseCredential(raw, barcode, envTag);
+    if (credential && JSON.parse(raw).version === 1) {
+      await SecureStore.setItemAsync(key, JSON.stringify(credential));
+    }
+    return credential;
   } catch {
     return null;
   }

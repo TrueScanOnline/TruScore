@@ -5,17 +5,30 @@
  */
 import {
   cleanIntakeText,
-  evaluateIdempotentReplay,
   isMeaningfulNutritionText,
   validateIntakeMandatoryTexts,
   validateIntakePhotos,
 } from '../../../../backend/vercel/lib/productIntakeValidation';
+import { evaluateIdempotentReplay } from '../../../../backend/vercel/lib/npfSubmissionContext';
 import { hashReceiptToken, newReceiptPair } from '../../../../backend/vercel/lib/productIntakePg';
 
-const FRONT_B64 = Buffer.from('front-pack-bytes-v1').toString('base64');
-const OTHER_B64 = Buffer.from('ingredients-panel-bytes').toString('base64');
+const FRONT_BYTES = Buffer.concat([
+  Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+  Buffer.from('front-pack-bytes-v1'),
+]);
+const OTHER_BYTES = Buffer.concat([
+  Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+  Buffer.from('ingredients-panel-bytes'),
+]);
+const PNG_BYTES = Buffer.concat([
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  Buffer.from('nutrition-panel-bytes'),
+]);
+const FRONT_B64 = FRONT_BYTES.toString('base64');
+const OTHER_B64 = OTHER_BYTES.toString('base64');
 
-const NUTRITION_OK = 'Basis: per_100g\nfat: 1.5 g\nproteins: 2 g\ncarbohydrates: 50 g\nsugars: 48 g\nsodium: 10 mg';
+const NUTRITION_OK =
+  'Basis: per_100g\nfat: 1.5 g\nproteins: 2 g\ncarbohydrates: 50 g\nsugars: 48 g\nsodium: 10 mg';
 
 function frontPhoto() {
   return { kind: 'front_of_pack', mimeType: 'image/jpeg', base64: FRONT_B64 };
@@ -84,13 +97,13 @@ describe('server mandatory field rejection', () => {
     const photos = validateIntakePhotos([frontPhoto()]);
     expect(photos.ok).toBe(true);
     if (photos.ok) {
-      expect(photos.photos.frontBytes.equals(Buffer.from('front-pack-bytes-v1'))).toBe(true);
+      expect(photos.photos.frontBytes.equals(FRONT_BYTES)).toBe(true);
       expect(photos.photos.photoMeta[0].bytesStored).toBe(true);
       expect(photos.photos.nonFrontPhotoCount).toBe(0);
     }
   });
 
-  it('accepts six sections while marking non-front photos as metadata-only', () => {
+  it('accepts six sections while retaining every photo byte payload', () => {
     const texts = validateIntakeMandatoryTexts({
       productName: 'Test Jam',
       ingredientsText: 'Sugar',
@@ -103,59 +116,59 @@ describe('server mandatory field rejection', () => {
     const photos = validateIntakePhotos([
       frontPhoto(),
       { kind: 'ingredients', mimeType: 'image/jpeg', base64: OTHER_B64 },
-      { kind: 'nutrition', mimeType: 'image/png', base64: OTHER_B64 },
+      { kind: 'nutrition', mimeType: 'image/png', base64: PNG_BYTES.toString('base64') },
     ]);
     expect(photos.ok).toBe(true);
     if (photos.ok) {
       expect(photos.photos.nonFrontPhotoCount).toBe(2);
-      const stored = photos.photos.photoMeta.filter((p) => p.bytesStored);
-      const metaOnly = photos.photos.photoMeta.filter((p) => !p.bytesStored);
-      expect(stored).toHaveLength(1);
+      const stored = photos.photos.photoMeta.filter(p => p.bytesStored);
+      const metaOnly = photos.photos.photoMeta.filter(p => !p.bytesStored);
+      expect(stored).toHaveLength(3);
       expect(stored[0].kind).toBe('front_of_pack');
-      expect(metaOnly).toHaveLength(2);
-      // Front bytes survive as the durable buffer — other kinds are not in that buffer.
-      expect(photos.photos.frontBytes.toString('utf8')).toBe('front-pack-bytes-v1');
-      expect(photos.photos.frontBytes.toString('utf8')).not.toContain('ingredients-panel');
+      expect(metaOnly).toHaveLength(0);
+      expect(photos.photos.allPhotos).toHaveLength(3);
+      expect(photos.photos.frontBytes).toEqual(FRONT_BYTES);
+      expect(photos.photos.allPhotos[1].bytes).toEqual(OTHER_BYTES);
     }
   });
 });
 
 describe('idempotent replay and receipt token binding', () => {
-  it('replays the same candidate for the same client without overwrite semantics', () => {
+  it('replays only the same fingerprint and submission identity', () => {
     const ok = evaluateIdempotentReplay({
-      existingBarcode: '9414742000016',
-      requestBarcode: '9414742000016',
-      existingClientKey: '1.2.3.4',
-      requestClientKey: '1.2.3.4',
+      existingFingerprint: 'a'.repeat(64),
+      requestFingerprint: 'a'.repeat(64),
+      existingSubmissionId: `pis_${'A'.repeat(32)}`,
+      requestSubmissionId: `pis_${'A'.repeat(32)}`,
       existingReceiptToken: 'tok_original',
     });
     expect(ok).toEqual({ ok: true, replay: true });
   });
 
-  it('rejects a different barcode on the same idempotency key', () => {
+  it('rejects a different fingerprint on the same idempotency key', () => {
     const denied = evaluateIdempotentReplay({
-      existingBarcode: '9414742000016',
-      requestBarcode: '9414742000099',
-      existingClientKey: '1.2.3.4',
-      requestClientKey: '1.2.3.4',
+      existingFingerprint: 'a'.repeat(64),
+      requestFingerprint: 'b'.repeat(64),
+      existingSubmissionId: `pis_${'A'.repeat(32)}`,
+      requestSubmissionId: `pis_${'A'.repeat(32)}`,
       existingReceiptToken: 'tok_original',
     });
     expect(denied.ok).toBe(false);
     if (!denied.ok) expect(denied.status).toBe(409);
   });
 
-  it('does not hand a receipt token to a different client replaying the same idempotency key', () => {
+  it('rejects a different submissionId without using client IP', () => {
     const denied = evaluateIdempotentReplay({
-      existingBarcode: '9414742000016',
-      requestBarcode: '9414742000016',
-      existingClientKey: '1.2.3.4',
-      requestClientKey: '9.9.9.9',
+      existingFingerprint: 'a'.repeat(64),
+      requestFingerprint: 'a'.repeat(64),
+      existingSubmissionId: `pis_${'A'.repeat(32)}`,
+      requestSubmissionId: `pis_${'B'.repeat(32)}`,
       existingReceiptToken: 'tok_secret_other_consumer',
     });
     expect(denied.ok).toBe(false);
     if (!denied.ok) {
       expect(denied.status).toBe(409);
-      expect(denied.message).toMatch(/another submission context/i);
+      expect(denied.message).not.toContain('tok_secret_other_consumer');
     }
   });
 
@@ -186,7 +199,7 @@ describe('api wiring uses four-field mandatory gate', () => {
     expect(api).toMatch(/Never writes evidence_responses/);
     expect(pg).toMatch(/Never writes evidence_responses/);
     expect(api).toContain('durableFrontPhotoBytes');
-    expect(api).toContain('additionalPhotosMetadataOnly');
+    expect(api).toContain('additionalPhotosStored');
   });
 
   it('keeps production gate OFF unless RVEEL_NATIVE_PRODUCT_INTAKE_ENABLED=1', () => {
