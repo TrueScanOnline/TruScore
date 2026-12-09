@@ -9,7 +9,7 @@ Authorised F1–F8 corrective implementation and I2 project creation progressed.
 ## 2. Starting and final commit SHAs
 
 - Starting HEAD (Instruction 004): `373087e7d1cdaaaef915d4733cc5806e2cd8f6b5`
-- Final HEAD: see git after Instruction 005 commit on `feat/w5-npf4-governed-publication-20261210`
+- Final HEAD: `a91f13afac559eab2e65e38d52ae6d8f7ceb7abe`
 
 ## 3. Preservation checkpoint
 
