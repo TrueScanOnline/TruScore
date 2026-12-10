@@ -32,6 +32,7 @@ import {
   classifyNpfOffIdentityOutcome,
   readBackNpfOffIdentity,
   writeNpfOffIdentity,
+  writeNpfOffPublicIdentity,
 } from './npfOffIdentityTransport';
 import { publishNpfEvidenceImages } from './npfOffImageOrchestrator';
 import { redeemNpfEaAdmissionIfAuthorized } from './npfEaAdmissionRedeem';
@@ -98,7 +99,12 @@ export async function runNpfPublicationOrchestrator(input: {
     recordTrack: input.overrides?.recordTrack ?? recordNpfPublicationTrackResult,
     recordUncertain: input.overrides?.recordUncertain ?? recordNpfPublicationUncertain,
     finishJob: input.overrides?.finishJob ?? finishNpfPublicationJob,
-    writeIdentity: input.overrides?.writeIdentity ?? writeNpfOffIdentity,
+    writeIdentity:
+      input.overrides?.writeIdentity ??
+      (async args =>
+        args.destination === 'public'
+          ? writeNpfOffPublicIdentity(args)
+          : writeNpfOffIdentity(args)),
     readIdentity: input.overrides?.readIdentity ?? readBackNpfOffIdentity,
     publishImages: input.overrides?.publishImages ?? publishNpfEvidenceImages,
     updateLifecycle: input.overrides?.updateLifecycle ?? updateIntakeLifecycle,

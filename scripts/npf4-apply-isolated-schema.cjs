@@ -18,7 +18,10 @@ function loadEnvLocal() {
 
 async function main() {
   loadEnvLocal();
-  const connectionString = process.env.DATABASE_URL_NPF4_TEST || process.env.DATABASE_URL;
+  const connectionString =
+    process.env.DATABASE_URL_NPF4_TEST ||
+    process.env.DATABASE_URL_UNPOOLED ||
+    process.env.DATABASE_URL;
   if (!connectionString) throw new Error('DATABASE_URL missing');
   if (/truscoreapi-uat|production/i.test(connectionString) && !/neon\.tech/i.test(connectionString)) {
     throw new Error('refusing non-isolated database identity');

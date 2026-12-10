@@ -8,13 +8,31 @@
 import {
   readBackNpfOffIdentity,
   NPF_PUBLIC_OFF_WRITES_BLOCKED,
+  isNpfPublicOffWriteArmed,
+  writeNpfOffPublicIdentity,
 } from '../../../../../backend/vercel/lib/npfOffIdentityTransport';
 
 /** Live OFF staging is exercised by scripts/npf4-off-staging-live.cjs (Jest mocks global.fetch). */
 
 describe('OFF staging destination containment', () => {
-  it('keeps public OFF writes blocked by constant', () => {
+  it('keeps public OFF writes blocked by constant and unarmed runtime gates', () => {
     expect(NPF_PUBLIC_OFF_WRITES_BLOCKED).toBe(true);
+    expect(isNpfPublicOffWriteArmed({})).toBe(false);
+  });
+
+  it('blocks public identity writes unless every runtime gate is armed', async () => {
+    const fetchImpl = jest.fn();
+    const blocked = await writeNpfOffPublicIdentity({
+      jobId: 'npfj_aaaaaaaaaaaaaaaaaaaaaaaa',
+      barcode: '9414125000103',
+      productName: 'Fixture',
+      brands: null,
+      destination: 'public',
+      env: {},
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    expect(blocked).toMatchObject({ ok: false, status: 'blocked' });
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it('refuses destination outside staging hosts', async () => {

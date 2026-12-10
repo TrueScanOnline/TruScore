@@ -37,7 +37,7 @@ export type NpfPublicationJob = {
   jobId: string;
   receiptId: string;
   canonicalGtin: string;
-  destination: 'staging' | 'blocked';
+  destination: 'staging' | 'public' | 'blocked';
   reservationOwnerId: string;
   reservationFencingVersion: number;
   intentSha256: string;
@@ -123,7 +123,7 @@ export async function createNpfPublicationJob(
   input: {
     receiptId: string;
     canonicalGtin: string;
-    destination: 'staging' | 'blocked';
+    destination: 'staging' | 'public' | 'blocked';
     reservationOwnerId: string;
     reservationFencingVersion: number;
     intentSha256: string;

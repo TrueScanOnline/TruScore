@@ -35,6 +35,12 @@ postgresDescribe('NPF worker recovery fencing (real Postgres)', () => {
     await ensureNpfPublicationJobSchema(pool);
   });
 
+  beforeEach(async () => {
+    // Isolated NPF4 DB only: clear leftover queued jobs so claimNext is deterministic.
+    await pool.query('DELETE FROM rveel_npf_publication_job_outcomes');
+    await pool.query('DELETE FROM rveel_npf_publication_jobs');
+  });
+
   afterAll(async () => {
     await pool.end();
   });

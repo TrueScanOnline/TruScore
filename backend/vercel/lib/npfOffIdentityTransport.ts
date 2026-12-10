@@ -8,8 +8,42 @@
 
 import { isSyntheticIntakeBarcode } from '../truescan-src/productIntake/handoffParse';
 
-export type NpfOffDestination = 'staging' | 'blocked';
+export type NpfOffDestination = 'staging' | 'public' | 'blocked';
+/** Compile-time default: public World OFF writes stay blocked until runtime gates flip. */
 export const NPF_PUBLIC_OFF_WRITES_BLOCKED = true as const;
+
+/** Narrow public-write arming: all must be true, plus exact barcode allowlist match. */
+export function isNpfPublicOffWriteArmed(
+  env: NodeJS.ProcessEnv = process.env,
+  barcode?: string
+): boolean {
+  if (env.OFF_LIVE_WRITE_EXECUTE !== '1') return false;
+  if (env.NPF_PUBLIC_OFF_WRITES !== '1') return false;
+  if (env.NPF_PUBLIC_OFF_CONSENT !== '1') return false;
+  const allowed = env.NPF_PUBLIC_OFF_ALLOW_BARCODE?.trim() || '';
+  if (!/^\d{8,14}$/.test(allowed)) return false;
+  if (barcode && barcode !== allowed) return false;
+  return true;
+}
+
+export function publicOrigin(env: NodeJS.ProcessEnv = process.env): string | null {
+  const raw = env.NPF_OFF_PUBLIC_ORIGIN?.trim() || 'https://world.openfoodfacts.org';
+  try {
+    const url = new URL(raw);
+    const host = url.hostname.toLowerCase();
+    if (
+      url.protocol !== 'https:' ||
+      (host !== 'openfoodfacts.org' && !host.endsWith('.openfoodfacts.org'))
+    ) {
+      return null;
+    }
+    // Hard containment: never allow .net (staging) here.
+    if (host.endsWith('.openfoodfacts.net') || host === 'openfoodfacts.net') return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
 
 export type NpfOffIdentityIntent = {
   jobId: string;
@@ -129,8 +163,8 @@ export async function writeNpfOffIdentity(
     const response = await (input.fetchImpl ?? fetch)(`${origin}/cgi/product_jqm2.pl`, {
       method: 'POST',
       headers: {
+        ...stagingReadHeaders(env),
         'Content-Type': 'application/x-www-form-urlencoded',
-        'User-Agent': 'Rveel-NPF/0.1 (npf@rveel.app)',
       },
       body: form.toString(),
       redirect: 'error',
@@ -153,6 +187,167 @@ export async function writeNpfOffIdentity(
   }
 }
 
+/**
+ * Narrowly gated public World OFF identity write.
+ * Requires explicit runtime arming + exact barcode allowlist.
+ * Does not run unless founder confirmation env is set; default remains blocked.
+ */
+export async function writeNpfOffPublicIdentity(
+  input: NpfOffIdentityIntent & {
+    env?: NodeJS.ProcessEnv;
+    fetchImpl?: typeof fetch;
+  }
+): Promise<
+  | { ok: true; status: 'accepted_unverified'; httpStatus: number; responseNote: string }
+  | { ok: false; status: 'blocked' | 'rejected' | 'uncertain'; reason: string }
+> {
+  const env = input.env ?? process.env;
+  if (input.destination !== 'public' || !isNpfPublicOffWriteArmed(env, input.barcode)) {
+    return { ok: false, status: 'blocked', reason: 'npf_off_public_destination_blocked' };
+  }
+  if (isSyntheticIntakeBarcode(input.barcode)) {
+    return { ok: false, status: 'blocked', reason: 'npf_off_identity_synthetic_blocked' };
+  }
+  if (!/^\d{8,14}$/.test(input.barcode) || !input.jobId || !safeText(input.productName)) {
+    return { ok: false, status: 'rejected', reason: 'npf_off_identity_invalid' };
+  }
+  const origin = publicOrigin(env);
+  const user = env.NPF_OFF_PUBLIC_USER_ID?.trim() || '';
+  const password = env.NPF_OFF_PUBLIC_PASSWORD?.trim() || '';
+  if (!origin || !user || !password) {
+    return { ok: false, status: 'blocked', reason: 'npf_off_public_unconfigured' };
+  }
+
+  const form = new URLSearchParams();
+  form.set('code', input.barcode);
+  form.set('user_id', user);
+  form.set('password', password);
+  form.set('product_name', input.productName.trim());
+  if (safeText(input.brands)) form.set('brands', input.brands!.trim());
+  form.set('app_name', 'Rveel-NPF');
+  form.set('app_version', '0.1');
+  form.set('app_uuid', input.jobId);
+
+  try {
+    const response = await (input.fetchImpl ?? fetch)(`${origin}/cgi/product_jqm2.pl`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'User-Agent': 'Rveel-NPF/0.1 (npf@rveel.app)',
+      },
+      body: form.toString(),
+      redirect: 'error',
+    });
+    const responseText = await response.text().catch(() => '');
+    if (!response.ok) {
+      if (response.status >= 500 || response.status === 429) {
+        return { ok: false, status: 'uncertain', reason: `npf_off_public_http_${response.status}` };
+      }
+      return { ok: false, status: 'rejected', reason: `npf_off_public_http_${response.status}` };
+    }
+    return {
+      ok: true,
+      status: 'accepted_unverified',
+      httpStatus: response.status,
+      responseNote: responseText.slice(0, 500),
+    };
+  } catch {
+    return { ok: false, status: 'uncertain', reason: 'npf_off_public_network_uncertain' };
+  }
+}
+
+export async function readBackNpfOffPublicIdentity(input: {
+  barcode: string;
+  env?: NodeJS.ProcessEnv;
+  fetchImpl?: typeof fetch;
+}): Promise<NpfOffIdentityReadback> {
+  const env = input.env ?? process.env;
+  const origin = publicOrigin(env);
+  if (!origin || !/^\d{8,14}$/.test(input.barcode)) {
+    return {
+      available: false,
+      productName: null,
+      brands: null,
+      attributedEditor: null,
+      lastModified: null,
+      retrievalFailed: true,
+    };
+  }
+  try {
+    const requestUrl = `${origin}/api/v2/product/${encodeURIComponent(input.barcode)}.json?fields=product_name,brands,last_editor,last_modified_t,editors_tags`;
+    const response = await (input.fetchImpl ?? fetch)(requestUrl, {
+      method: 'GET',
+      headers: { 'User-Agent': 'Rveel-NPF/0.1 (npf@rveel.app)' },
+      redirect: 'follow',
+    });
+    const finalUrl = typeof response.url === 'string' && response.url ? response.url : requestUrl;
+    const finalHost = new URL(finalUrl).hostname.toLowerCase();
+    if (!finalHost.endsWith('.openfoodfacts.org') && finalHost !== 'openfoodfacts.org') {
+      return {
+        available: false,
+        productName: null,
+        brands: null,
+        attributedEditor: null,
+        lastModified: null,
+        retrievalFailed: true,
+      };
+    }
+    const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+    if (response.status === 404 || body?.status === 0 || body?.status === '0') {
+      return {
+        available: false,
+        productName: null,
+        brands: null,
+        attributedEditor: null,
+        lastModified: null,
+        retrievalFailed: false,
+      };
+    }
+    if (!response.ok || !body) {
+      return {
+        available: false,
+        productName: null,
+        brands: null,
+        attributedEditor: null,
+        lastModified: null,
+        retrievalFailed: true,
+      };
+    }
+    const product =
+      body.product && typeof body.product === 'object'
+        ? (body.product as Record<string, unknown>)
+        : null;
+    if (!product) {
+      return {
+        available: false,
+        productName: null,
+        brands: null,
+        attributedEditor: null,
+        lastModified: null,
+        retrievalFailed: false,
+      };
+    }
+    return {
+      available: true,
+      productName: safeText(product.product_name),
+      brands: safeText(product.brands),
+      attributedEditor: safeText(product.last_editor),
+      lastModified:
+        typeof product.last_modified_t === 'number' ? product.last_modified_t : null,
+      retrievalFailed: false,
+    };
+  } catch {
+    return {
+      available: false,
+      productName: null,
+      brands: null,
+      attributedEditor: null,
+      lastModified: null,
+      retrievalFailed: true,
+    };
+  }
+}
+
 export async function readBackNpfOffIdentity(input: {
   barcode: string;
   destination?: NpfOffDestination;
@@ -161,6 +356,13 @@ export async function readBackNpfOffIdentity(input: {
 }): Promise<NpfOffIdentityReadback> {
   const destination = input.destination ?? 'blocked';
   const env = input.env ?? process.env;
+  if (destination === 'public') {
+    return readBackNpfOffPublicIdentity({
+      barcode: input.barcode,
+      env,
+      fetchImpl: input.fetchImpl,
+    });
+  }
   const origin = stagingOrigin(env);
   if (destination !== 'staging' || !origin || !/^\d{8,14}$/.test(input.barcode)) {
     return {

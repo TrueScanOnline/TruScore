@@ -34,8 +34,21 @@ class MemoryAuthorizationStore implements NpfEaSubmissionAuthorizationStore {
 }
 
 describe('submission context and consumer lifecycle', () => {
+  const prevBackendUrl = process.env.EXPO_PUBLIC_BACKEND_URL;
+  const prevAuthorityEnv = process.env.EXPO_PUBLIC_EVIDENCE_AUTHORITY_ENV;
+
   beforeEach(() => {
     (SecureStore as unknown as { __clearSecureStoreMock(): void }).__clearSecureStoreMock();
+    // Load uses current env binding; pin fixture origins so save/load share one scope.
+    process.env.EXPO_PUBLIC_BACKEND_URL = 'https://truscoreapi-uat.vercel.app';
+    process.env.EXPO_PUBLIC_EVIDENCE_AUTHORITY_ENV = 'uat';
+  });
+
+  afterEach(() => {
+    if (prevBackendUrl === undefined) delete process.env.EXPO_PUBLIC_BACKEND_URL;
+    else process.env.EXPO_PUBLIC_BACKEND_URL = prevBackendUrl;
+    if (prevAuthorityEnv === undefined) delete process.env.EXPO_PUBLIC_EVIDENCE_AUTHORITY_ENV;
+    else process.env.EXPO_PUBLIC_EVIDENCE_AUTHORITY_ENV = prevAuthorityEnv;
   });
 
   it('creates distinct CSPRNG identities and persists environment-bound v2 context', async () => {

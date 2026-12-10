@@ -55,6 +55,7 @@ async function writeIdentity(barcode, jobId) {
   const response = await fetch(`${origin}/cgi/product_jqm2.pl`, {
     method: 'POST',
     headers: {
+      Authorization: `Basic ${Buffer.from('off:off').toString('base64')}`,
       'Content-Type': 'application/x-www-form-urlencoded',
       'User-Agent': 'Rveel-NPF/0.1 (npf@rveel.app)',
     },
