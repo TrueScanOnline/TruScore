@@ -12,7 +12,11 @@ import {
   verifyNpfEvidenceImage,
   type NpfEvidenceImage,
 } from './npfEvidenceStore';
-import type { NpfOffDestination } from './npfOffIdentityTransport';
+import {
+  isNpfPublicOffWriteArmed,
+  publicOrigin,
+  type NpfOffDestination,
+} from './npfOffIdentityTransport';
 
 export type NpfOffImageOutcome = {
   evidenceId: string;
@@ -198,17 +202,20 @@ export async function publishNpfEvidenceImages(input: {
 }): Promise<NpfOffImageOutcome[]> {
   const env = input.env ?? process.env;
   const destination = input.destination ?? 'blocked';
-  const origin = stagingOrigin(env);
-  const user = env.NPF_OFF_STAGING_USER_ID?.trim() || '';
-  const password = env.NPF_OFF_STAGING_PASSWORD?.trim() || '';
-  if (
-    destination !== 'staging' ||
-    env.NPF_OFF_STAGING_WRITE_ENABLED !== '1' ||
-    !origin ||
-    !user ||
-    !password ||
-    isSyntheticIntakeBarcode(input.barcode)
-  ) {
+  let origin: string | null = null;
+  let user = '';
+  let password = '';
+  if (destination === 'staging' && env.NPF_OFF_STAGING_WRITE_ENABLED === '1') {
+    origin = stagingOrigin(env);
+    user = env.NPF_OFF_STAGING_USER_ID?.trim() || '';
+    password = env.NPF_OFF_STAGING_PASSWORD?.trim() || '';
+  } else if (destination === 'public' && isNpfPublicOffWriteArmed(env, input.barcode)) {
+    origin = publicOrigin(env);
+    user = env.NPF_OFF_PUBLIC_USER_ID?.trim() || env.OFF_LIVE_WRITE_USER_ID?.trim() || '';
+    password =
+      env.NPF_OFF_PUBLIC_PASSWORD?.trim() || env.OFF_LIVE_WRITE_PASSWORD?.trim() || '';
+  }
+  if (!origin || !user || !password || isSyntheticIntakeBarcode(input.barcode)) {
     return [
       {
         evidenceId: '',

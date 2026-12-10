@@ -20,10 +20,24 @@ export function isNpfPublicOffWriteArmed(
   if (env.OFF_LIVE_WRITE_EXECUTE !== '1') return false;
   if (env.NPF_PUBLIC_OFF_WRITES !== '1') return false;
   if (env.NPF_PUBLIC_OFF_CONSENT !== '1') return false;
-  const allowed = env.NPF_PUBLIC_OFF_ALLOW_BARCODE?.trim() || '';
-  if (!/^\d{8,14}$/.test(allowed)) return false;
-  if (barcode && barcode !== allowed) return false;
+  const single = env.NPF_PUBLIC_OFF_ALLOW_BARCODE?.trim() || '';
+  const list = (env.RVEEL_PRODUCT_INTAKE_OFF_LIVE_BARCODES || '')
+    .split(',')
+    .map(row => row.trim())
+    .filter(row => /^\d{8,14}$/.test(row));
+  if (/^\d{8,14}$/.test(single) && !list.includes(single)) list.push(single);
+  if (list.length === 0) return false;
+  if (barcode && !list.includes(barcode)) return false;
   return true;
+}
+
+function publicOffCredentials(env: NodeJS.ProcessEnv): { user: string; password: string } {
+  // Reuse established EA live-write credentials; optional NPF-specific override.
+  const user =
+    env.NPF_OFF_PUBLIC_USER_ID?.trim() || env.OFF_LIVE_WRITE_USER_ID?.trim() || '';
+  const password =
+    env.NPF_OFF_PUBLIC_PASSWORD?.trim() || env.OFF_LIVE_WRITE_PASSWORD?.trim() || '';
+  return { user, password };
 }
 
 export function publicOrigin(env: NodeJS.ProcessEnv = process.env): string | null {
@@ -212,8 +226,7 @@ export async function writeNpfOffPublicIdentity(
     return { ok: false, status: 'rejected', reason: 'npf_off_identity_invalid' };
   }
   const origin = publicOrigin(env);
-  const user = env.NPF_OFF_PUBLIC_USER_ID?.trim() || '';
-  const password = env.NPF_OFF_PUBLIC_PASSWORD?.trim() || '';
+  const { user, password } = publicOffCredentials(env);
   if (!origin || !user || !password) {
     return { ok: false, status: 'blocked', reason: 'npf_off_public_unconfigured' };
   }

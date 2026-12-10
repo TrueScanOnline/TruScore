@@ -42,20 +42,15 @@ function publicationDestination(): 'staging' | 'public' | 'blocked' {
   const isolated =
     process.env.NPF_ISOLATED_DEPLOYMENT === '1' || process.env.NPF4_ISOLATED_UAT === '1';
   if (!isolated) return 'blocked';
-  // Public arm remains opt-in and barcode-scoped; default stays staging when enabled.
+  // Instruction 010: production OFF is the publication pathway when armed.
   if (
-    process.env.NPF_PUBLICATION_DESTINATION === 'public' &&
+    (process.env.NPF_PUBLICATION_DESTINATION === 'public' ||
+      process.env.NPF_PUBLICATION_DESTINATION === 'staging') &&
     process.env.OFF_LIVE_WRITE_EXECUTE === '1' &&
     process.env.NPF_PUBLIC_OFF_WRITES === '1' &&
     process.env.NPF_PUBLIC_OFF_CONSENT === '1'
   ) {
     return 'public';
-  }
-  if (
-    process.env.NPF_PUBLICATION_DESTINATION === 'staging' &&
-    process.env.NPF_OFF_STAGING_WRITE_ENABLED === '1'
-  ) {
-    return 'staging';
   }
   return 'blocked';
 }
