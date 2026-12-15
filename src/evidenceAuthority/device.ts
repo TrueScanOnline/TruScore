@@ -413,8 +413,8 @@ export async function contributorCredential(trace: ContributionTrace | null): Pr
 }
 
 /**
- * Returns only a credential already bound to this authority scope. NPF intake
- * uses this path so it never mints an anonymous EA identity as a side effect.
+ * Returns only a credential already bound to this authority scope (cache / founder
+ * dev token / adopted legacy). Does not call issue-credential.
  */
 export async function existingContributorCredential(): Promise<string | null> {
   const existing = await AsyncStorage.getItem(credentialKey());
@@ -428,6 +428,18 @@ export async function existingContributorCredential(): Promise<string | null> {
     return founderDevToken;
   }
   return adoptLegacyCredential();
+}
+
+/**
+ * Drops the scoped cached credential and re-issues via the approved
+ * Evidence Authority issue-credential procedure for the active backend.
+ * Does not delete the legacy unscoped identity key.
+ */
+export async function refreshContributorCredential(
+  trace: ContributionTrace | null
+): Promise<string> {
+  await AsyncStorage.removeItem(credentialKey());
+  return credentialToken(trace);
 }
 
 export type ClaimsAbsenceAttestationResult = {

@@ -5,7 +5,10 @@
 
 import { getBackendUrl } from '../config/backendConfig';
 import { isNativeProductIntakeEnabled } from '../config/nativeProductIntakeGate';
-import { existingContributorCredential } from '../evidenceAuthority/device';
+import {
+  contributorCredential,
+  refreshContributorCredential,
+} from '../evidenceAuthority/device';
 import { sha256Hex } from '../packetContribution/sha256';
 import {
   createSubmissionContext,
@@ -18,6 +21,16 @@ import type {
   ProductIntakeSubmitPayload,
   ProductIntakeSubmitResult,
 } from './types';
+
+const CREDENTIAL_RECOVERY_MESSAGE =
+  'Could not verify your contributor identity. Your draft was kept — check your connection and try Send again.';
+
+class IntakeAuthError extends Error {
+  constructor(message = 'contributor_credential_rejected') {
+    super(message);
+    this.name = 'IntakeAuthError';
+  }
+}
 
 /** Local demo harness host — unreachable on physical devices; never treat as genuine UAT. */
 const LOCAL_INTAKE_HARNESS_RE = /^(https?:\/\/)?(10\.0\.2\.2|127\.0\.0\.1|localhost):8791\b/i;
@@ -73,6 +86,7 @@ async function stageIntakeEvidence(
         sha256,
       }),
     });
+    if (authorize.status === 401) throw new IntakeAuthError();
     const authorized = (await authorize.json().catch(() => ({}))) as Record<string, unknown>;
     if (!authorize.ok || typeof authorized.assetId !== 'string') {
       throw new Error('evidence_authorization_failed');
@@ -95,6 +109,7 @@ async function stageIntakeEvidence(
         base64: photo.base64,
       }),
     });
+    if (finalize.status === 401) throw new IntakeAuthError();
     const finalized = (await finalize.json().catch(() => ({}))) as Record<string, unknown>;
     if (
       !finalize.ok ||
@@ -174,16 +189,8 @@ export async function submitProductIntake(
       message: 'Secure submission storage is unavailable. Your draft was kept.',
     };
   }
-  try {
-    const base = dest.base;
-    const contributorToken = await existingContributorCredential();
-    if (!contributorToken) {
-      return {
-        ok: false,
-        reason: 'unavailable',
-        message: 'A verified contributor credential is required before this product can be sent.',
-      };
-    }
+  const base = dest.base;
+  const runWithToken = async (contributorToken: string): Promise<ProductIntakeSubmitResult> => {
     const evidenceAssets = await stageIntakeEvidence(base, contributorToken, payload);
     if (__DEV__) {
       console.info('[productIntake] POST', `${base}/api/product-intake`, {
@@ -205,20 +212,25 @@ export async function submitProductIntake(
     void _photos;
     void _authorityEnv;
     void _backendOrigin;
-    const res = await fetch(`${base}/api/product-intake`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Idempotency-Key': payload.idempotencyKey,
-        Authorization: `Bearer ${contributorToken}`,
-      },
-      body: JSON.stringify({ ...receiptPayload, evidenceAssets }),
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
+    let res: Response;
+    try {
+      res = await fetch(`${base}/api/product-intake`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': payload.idempotencyKey,
+          Authorization: `Bearer ${contributorToken}`,
+        },
+        body: JSON.stringify({ ...receiptPayload, evidenceAssets }),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
     if (__DEV__) {
       console.info('[productIntake] response', { status: res.status, ok: res.ok });
     }
+    if (res.status === 401) throw new IntakeAuthError();
     const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (body.reason === 'idempotency_conflict') {
       return {
@@ -305,14 +317,36 @@ export async function submitProductIntake(
       lifecycleStatus: typeof body.lifecycleStatus === 'string' ? body.lifecycleStatus : undefined,
       receivedAt: typeof body.receivedAt === 'string' ? body.receivedAt : new Date().toISOString(),
     };
+  };
+
+  try {
+    // Approved EA issue-credential path for the active backend (ordinary / first-time consumers).
+    let contributorToken = await contributorCredential(null);
+    try {
+      return await runWithToken(contributorToken);
+    } catch (error) {
+      if (!(error instanceof IntakeAuthError)) throw error;
+      // Expired or rejected scoped credential — re-issue once, draft remains local.
+      contributorToken = await refreshContributorCredential(null);
+      return await runWithToken(contributorToken);
+    }
   } catch (error) {
+    if (error instanceof IntakeAuthError || (error instanceof Error && error.message === 'contributor_credential_unavailable')) {
+      return {
+        ok: false,
+        reason: 'unavailable',
+        message: CREDENTIAL_RECOVERY_MESSAGE,
+      };
+    }
     const aborted = error instanceof Error && error.name === 'AbortError';
     return {
       ok: false,
       reason: aborted ? 'timeout' : 'network',
       message: aborted
         ? 'The request timed out. Your draft was kept.'
-        : 'Network error. Your draft was kept.',
+        : error instanceof Error && error.message.startsWith('evidence_')
+          ? 'Photo upload failed. Your draft was kept — try Send again.'
+          : 'Network error. Your draft was kept.',
     };
   }
 }
