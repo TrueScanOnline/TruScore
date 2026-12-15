@@ -79,3 +79,10 @@ workstreamB/b-data/template-v0/output/
 
 .env.vercel.npf4
 .env.local.bak-*
+
+.env.npf4.prodcheck
+.tmp-*.cjs
+
+.env.npf4.runtime
+.env.npf4.devpull
+

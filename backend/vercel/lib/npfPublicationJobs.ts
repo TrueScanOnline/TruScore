@@ -248,7 +248,7 @@ export async function claimNextNpfPublicationJob(
               updated_at = NOW(),
               execution_owner_id = $3,
               execution_lease_expires_at = $4,
-              attempt_count = COALESCE(attempt_count, 0) + 1
+              attempt_count = COALESCE(job.attempt_count, 0) + 1
          FROM rveel_npf_gtin_reservations AS reservation
         WHERE job.job_id = $1
           AND job.status = $2
@@ -404,7 +404,9 @@ export async function claimNpfPublicationDispatch(
 ): Promise<boolean> {
   const result = await db.query(
     `UPDATE rveel_npf_publication_job_outcomes AS outcome
-        SET status = 'dispatching', attempt_count = attempt_count + 1, updated_at = NOW()
+        SET status = 'dispatching',
+            attempt_count = outcome.attempt_count + 1,
+            updated_at = NOW()
        FROM rveel_npf_publication_jobs AS job
        JOIN rveel_npf_gtin_reservations AS reservation
          ON reservation.canonical_gtin = job.canonical_gtin
