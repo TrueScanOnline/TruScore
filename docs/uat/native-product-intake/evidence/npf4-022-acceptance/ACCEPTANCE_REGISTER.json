@@ -1,0 +1,70 @@
+﻿{
+    "instruction":  "022",
+    "candidate_sha":  "f98514131fafe55add7e9a8c9e5d8c95e3f6f354",
+    "protected_baseline_sha":  "f781d15cba1d44f2ea38208d3cea36b58619b5f2",
+    "pre_npf4_baseline_sha":  "856e668dfc5d92d37884d427a9a9ed8da2a5942b",
+    "recorded_at":  "2026-12-16T00:50:21.7100382Z",
+    "acceptance_command":  "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/npf4-022-acceptance.ps1",
+    "requirements":  {
+                         "B1":  {
+                                    "evidence":  "022-acceptance-contract.txt; submissionProtocol; intakeCredential; nativeProductIntake",
+                                    "status":  "PASS"
+                                },
+                         "B2":  {
+                                    "evidence":  "022-acceptance-contract.txt (missing/wrong/partial/stale/unrelated/absent-auth; queued≠approved)",
+                                    "status":  "PASS"
+                                },
+                         "B3":  {
+                                    "status":  "PASS",
+                                    "evidence":  "022-acceptance-contract.txt; workerRecovery.postgres.test.ts",
+                                    "note":  "Postgres available; persisted recovery exercised"
+                                },
+                         "B4":  {
+                                    "evidence":  "022-acceptance-contract.txt (sodium 225mg vs 175mg rejected; universal 0.051 removed)",
+                                    "status":  "PASS"
+                                },
+                         "B5":  {
+                                    "evidence":  "022-acceptance-contract.txt (exclusive domain admit+retrieve; zero OFF leakage)",
+                                    "status":  "PASS"
+                                },
+                         "B6":  {
+                                    "evidence":  "022-acceptance-contract.txt (non-empty Signals/certs/chaining/ledger/actions)",
+                                    "status":  "PASS"
+                                },
+                         "B7":  {
+                                    "evidence":  "section10_2-full-g-baseline-checkout.json; section10_2-full-g-candidate-checkout.json; b7-dual-sha-manifest.json; 022-section10-3-r-suites.txt",
+                                    "status":  "PASS"
+                                },
+                         "B8":  {
+                                    "evidence":  "022-acceptance-contract.txt (dual consumers via loadAuthoritativeAssessment)",
+                                    "status":  "PASS"
+                                }
+                     },
+    "suite_results":  [
+                          {
+                              "status":  "PASS",
+                              "name":  "022-acceptance-contract",
+                              "log":  "022-acceptance-contract.txt",
+                              "exit_code":  0
+                          },
+                          {
+                              "status":  "PASS",
+                              "name":  "022-related-npf4-gates",
+                              "log":  "022-related-npf4-gates.txt",
+                              "exit_code":  0
+                          },
+                          {
+                              "status":  "PASS",
+                              "name":  "022-npf4-full-suite",
+                              "log":  "022-npf4-full-suite.txt",
+                              "exit_code":  0
+                          },
+                          {
+                              "status":  "PASS",
+                              "name":  "022-section10-3-r-suites",
+                              "log":  "022-section10-3-r-suites.txt",
+                              "exit_code":  0
+                          }
+                      ],
+    "overall":  "PASS"
+}

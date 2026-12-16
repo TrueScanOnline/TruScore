@@ -25,9 +25,14 @@ function Invoke-Suite {
   Write-Host "`n--- $Name ---"
   $safe = ($Name -replace '[^a-zA-Z0-9]+','-').ToLower().Trim('-')
   $out = Join-Path $EvidenceDir "$safe.txt"
-  $jestArgs = @('--no-coverage') + $Paths
-  & npx jest @jestArgs 2>&1 | Tee-Object -FilePath $out
-  return @{ name = $Name; exit = $LASTEXITCODE; log = $out }
+  $pathArgs = ($Paths | ForEach-Object { '"' + $_ + '"' }) -join ' '
+  $prevEap = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  cmd /c "npx jest --no-coverage $pathArgs > `"$out`" 2>&1"
+  $code = $LASTEXITCODE
+  $ErrorActionPreference = $prevEap
+  Get-Content $out | Select-Object -Last 25 | ForEach-Object { Write-Host $_ }
+  return @{ name = $Name; exit = $code; log = $out }
 }
 
 $results = @()

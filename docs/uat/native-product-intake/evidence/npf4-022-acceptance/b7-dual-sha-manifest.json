@@ -1,7 +1,7 @@
 ﻿{
     "baseline_artefact":  "section10_2-full-g-baseline-checkout.json",
     "candidate_artefact":  "section10_2-full-g-candidate-checkout.json",
-    "candidate_checkout_sha":  "f781d15cba1d44f2ea38208d3cea36b58619b5f2",
+    "candidate_checkout_sha":  "f98514131fafe55add7e9a8c9e5d8c95e3f6f354",
     "baseline_checkout_sha":  "856e668dfc5d92d37884d427a9a9ed8da2a5942b",
     "method":  "git worktree checkout + identical fullSection102G exporter harness; fixtures computed by each checkout tree"
 }

@@ -1,0 +1,202 @@
+(node:14780) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+
+To prepare for this change:
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9272) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+
+To prepare for this change:
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/__tests__/unit/productIntake/npf4/workerRecovery.postgres.test.ts (9.794 s)
+  NPF worker recovery fencing (real Postgres)
+    √ reclaims expired execution and prevents stale worker ownership (1517 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/eaAdmission.postgres.test.ts (12.967 s)
+  NPF governed EA admission (real Postgres)
+    √ admits reviewed ingredients/nutrition and verifies independent snapshot (2999 ms)
+    √ does not treat failed admission as success (166 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/governedLineageAssessment.test.ts (13.493 s)
+  F8 governed lineage assessment — controlled A/B/C scenarios
+    √ A: original user-contributed evidence projects; env mismatch fails closed (333 ms)
+    √ B: OFF reflection of same job is Class A only with Rveel proof; submitter cannot self-confirm (26 ms)
+    √ C: independent confirmer changes corroboration vs A/B; conflicting OFF identity is Class C (2 ms)
+    √ compares source attribution / corroboration / scores across A/B/C without rule mutation (115 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/architecturalEquivalence.017.test.ts (14.005 s)
+  NPF4 architectural equivalence (Instruction 017)
+    √ documents NPF identity OFF writer as identity-only; field writes reuse EA dispatch (123 ms)
+    √ shows ordinary EA path would project OFF ingredients/nutrition fields (14 ms)
+    √ NPF EA allowlist includes exclusive domains that never enter OFF payloads (5 ms)
+    √ equates display and S25 when prevailing governed ingredients are used (547 ms)
+    √ Body MVP concern scoring remains empty for these four additives on both pathways (25 ms)
+    √ scores NPF shell with EA snapshot without requiring OFF ingredients_text (188 ms)
+    √ contribution actions after settled publication follow lanes, not OFF emptiness alone (57 ms)
+    √ Result S25 wiring consumes prevailing governed ingredients (12 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/orchestrator.mockedE2E.test.ts (5.479 s)
+  NPF publication orchestrator Instruction 005
+    √ F1: preflight existing product blocks writeIdentity; F2: images do not run (22 ms)
+    √ F1: authoritative not_found allows write then Class A confirmation; images require identity (32 ms)
+    √ F1: retrieval failure never writes (6 ms)
+
+(node:24864) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+
+To prepare for this change:
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/__tests__/unit/productIntake/npf4/instruction021.finalAuditDeficiencies.test.ts (16.549 s)
+  021 #1 — OFF field publication recovery
+    √ after successful dispatch + interrupted read-back, reconciles sent rows without re-dispatch (93 ms)
+    √ pending_unconfigured and unarmed gates stay recoverable (not terminal seal markers) (16 ms)
+  021 #2 — immutable approved payload read-back
+    √ rejects verification built from aggregated unrelated queued rows (9 ms)
+    √ fails when a required nutrient is missing from read-back or approved payload (4 ms)
+    √ publish path verifies approved payload and refuses differing queued fields (11 ms)
+  021 #3 — exclusive EA domains successful admission
+    √ admits Origins, Claims and Certifications with exact values and never OFF (326 ms)
+  021 #4 — full Doctrine §10.2 G vs compact-G
+    √ full G includes ledger, confidence, prevailing, chaining, signals and certs (531 ms)
+    √ candidate full G matches frozen pre-NPF4 baseline golden (306 ms)
+  021 #5 — normal OFF + shared EA consumer equivalence
+    √ retrieves via shared EA snapshot + OFF shell without hand-built isolated evidence (369 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/instruction020.auditCorrectives.test.ts (16.087 s)
+  020 F1 — OFF field read-back completion
+    √ matches intent to read-back and fails on mismatch / empty / retrieval failure (111 ms)
+    √ maps write keys to OFF read keys (1 ms)
+  020 F2 — admission separated from gated dispatch
+    √ zero dispatch / unarmed gates leave publication incomplete (30 ms)
+    √ failed dispatch and mismatched read-back stay incomplete (6 ms)
+    √ parses admissionKey from EA track detail for submission-scoped dispatch (2 ms)
+  020 F3 — additive/allergen consumption parity
+    √ equates additive detection when prevailing ingredients match; empty allergens ≠ absence (399 ms)
+    √ never treats missing allergen tags as confirmed absence (61 ms)
+  020 F4 — exclusive domain EA admission behavioural proofs
+    √ admits origins and packet claims to EA snapshot and never into OFF fields (334 ms)
+    √ fails closed on unsupported certification wording (no silent drop) (26 ms)
+  020 F5 — §10.2 compact-G baseline vs candidate
+    √ candidate compact-G matches frozen baseline golden from protected tip (265 ms)
+  020 F6 — consumer independence from isolated receipt/cache
+    √ scores from ordinary OFF shell + EA snapshot without receipt or intake cache (55 ms)
+  020 F7 — wafer correction preserves pack wording
+    √ proposal keeps exact ingredient order and only corrects carbohydrates to 72.1 (4 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/submissionProtocol.test.ts
+  NPF4 payload fingerprint and replay
+    √ is canonical across object key ordering and hashes photo content (6 ms)
+    √ replays exact fingerprint + submissionId and conflicts otherwise without token leakage (2 ms)
+    √ uses content hashes, not staged upload capability ids, as replay identity (2 ms)
+    √ encrypts recoverable receipt tokens with authenticated AES-GCM (98 ms)
+  NPF evidence verification and NPF-VP-0 gates
+    √ sniffs JPEG/PNG/WebP magic and rejects a declared MIME mismatch (165 ms)
+    √ keeps GATE1 receipt storage separate from explicit human GATE2 approval (8 ms)
+
+(node:25836) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+
+To prepare for this change:
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/__tests__/unit/productIntake/npf4/architecturalCorrection.018.test.ts
+  NPF4 Instruction 018 architectural correction
+    √ reuses EA OFF projection keys only for ingredients/nutrition (21 ms)
+    √ rejects exclusive-looking keys in OFF payload guard (1 ms)
+    √ admits structured exclusive domains and fails closed on unsupported cert text (6 ms)
+    √ NPF authorization and intake issue the full permitted domain set (28 ms)
+    √ preserves bare-numeric additive safeguards on prevailing text (337 ms)
+    √ NPF admission calls shared factory + dispatchPendingOff (no second writer) (3 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/offStaging.integration.test.ts
+  OFF staging destination containment
+    √ keeps public OFF writes blocked by constant and unarmed runtime gates (4 ms)
+    √ blocks public identity writes unless every runtime gate is armed (2 ms)
+    √ refuses destination outside staging hosts (2 ms)
+    √ documents live staging runner outside Jest (1 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/isolationAndStatus.test.ts
+  submission context and consumer lifecycle
+    √ creates distinct CSPRNG identities and persists environment-bound v2 context (11 ms)
+    √ maps draft_local to draft (6 ms)
+    √ maps pending_evidence to submitting (7 ms)
+    √ maps received to received (1 ms)
+    √ maps under_review to processing (1 ms)
+    √ maps needs_more_information to more_info (2 ms)
+    √ maps uncertain to delayed (1 ms)
+    √ maps published to available (1 ms)
+    √ maps complete to complete (3 ms)
+    √ maps rejected to rejected (8 ms)
+  P6 authorization capability remains isolated
+    √ records only a pre-issued authenticated capability and binds it to all identities (7 ms)
+    √ exports a clear STOP and imports no admission or OFF write implementation (7 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/publicationSafety.test.ts
+  NPF GTIN identity and reservation fencing
+    √ uses exact cleaned digits as primary and indexes shared normalization variants (4 ms)
+    √ rejects stale/expired fences and permits only the current owner/version (2 ms)
+  OFF A/B/C/D classification and public write block
+    √ classifies A only with Rveel-side same-job confirmation (1 ms)
+    √ classifies B when fields match without Rveel confirmation (1 ms)
+    √ classifies C on conflicting identity
+    √ classifies D on not_found vs retrieval failure (1 ms)
+    √ blocks identity and image writes by default without invoking fetch or storage (3 ms)
+  publication jobs never blindly replay uncertainty
+    √ routes uncertain outcomes to read-back and reconciles independently (2 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/sourceLineageBehaviour.test.ts
+  NPF source lineage and self-corroboration controls
+    √ keeps candidate intake out of EA tables and scoring imports (7 ms)
+    √ does not treat field-equal OFF as same-job authorship (fixture B vs C) (1 ms)
+    √ proves assessment path still refuses unsent/local candidate rows (INV-EA-3) (3 ms)
+    √ records that scoring-rule changes were not required in this tranche (2 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/gtinReservation.postgres.test.ts
+  NPF GTIN reservation concurrency (real Postgres)
+    √ lets exactly one concurrent first owner acquire the unexpired lease (794 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/instruction022.acceptanceContract.test.ts (20.459 s)
+  022 B1 — consumer submission
+    √ fingerprints submissions, replays exact receipt, and blocks conflicting duplicates (169 ms)
+    √ keeps single product_intake_received confetti acknowledgement path (52 ms)
+  022 B2 — verification and publication destinations
+    √ refuses missing fields, wrong values, wrong units, wrong basis, partial dispatch, stale/unrelated, absent auth (57 ms)
+    √ never dispatches queued fields that differ from the approved payload (3 ms)
+  022 B3 — persisted worker recovery stages
+    √ reconciles successful write + lost response without re-dispatch (in-memory stage) (4 ms)
+    real Postgres publication stage recovery
+      √ reclaims expired lease across awaiting_off_fields and incomplete tracks without duplicate seal (1451 ms)
+      √ keeps pending_unconfigured / dispatching recoverable and does not terminal-seal (1213 ms)
+  022 B4 — nutritional integrity
+    √ rejects sodium 225 mg vs 175 mg and removes universal 0.051 tolerance (3 ms)
+  022 B5 — exclusive Rveel domains via EA admission + snapshot
+    √ admits Origins/Claims/Certifications, retrieves independently, proves zero OFF leakage (263 ms)
+  022 B6 — complete downstream equivalence (non-empty fixtures)
+    √ exercises ordinary pipeline surfaces with representative non-empty Signals and certs (557 ms)
+  022 B7 — architectural regression (recorded dual-SHA G outputs)
+    √ compares candidate full G to independently recorded baseline checkout artefact (187 ms)
+  022 B8 — independent consumers via normal assessment load path
+    √ consumer A admits; consumer B retrieves via loadAuthoritativeAssessment without hand-built snapshot injection (243 ms)
+  022 destination contract (A)
+    √ keeps exclusive domains out of OFF projection and ingredients/nutrition on OFF keys only (2 ms)
+
+Test Suites: 15 passed, 15 total
+Tests:       93 passed, 93 total
+Snapshots:   0 total
+Time:        23.021 s
+Ran all test suites matching /src\\__tests__\\unit\\productIntake\\npf4/i.
