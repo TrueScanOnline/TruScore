@@ -1,8 +1,8 @@
-# MVP founder release readiness register — Instruction 029
+﻿# MVP founder release readiness register — Instruction 029
 
 **Canonical branch:** `release/mvp-founder-acceptance`  
 **Permanent baseline tag (immutable):** `rveel-mvp-founder-baseline-20261216` @ `9781c2eb18fefe630c327c188ad45d556a677f35`  
-**Corrected RC tag:** `rveel-mvp-npf-intake-restore-20261216` (SHA stamped at freeze)  
+**Corrected RC tag:** `rveel-mvp-npf-intake-restore-20261216` (a6ce3c59842cbdbfce9b493f674d702c1cc4ed54)  
 **Backend:** `https://truscoreapi-npf4-uat.vercel.app`  
 **Profiles:** `npf4-rc-founders-android` / `npf4-rc-founders-ios`
 
@@ -67,3 +67,4 @@
 - Origins / Packet Claims / Certifications stay on Rveel EA/Vercel.
 - No public App Store release from this RC.
 - Permanent baseline tag never moved.
+

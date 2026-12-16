@@ -1,4 +1,4 @@
-# Instruction 029 — NPF intake entitlement restore (Android-first)
+﻿# Instruction 029 — NPF intake entitlement restore (Android-first)
 
 ## Root cause
 
@@ -20,7 +20,7 @@ Standalone Android APK **41** (`2d15a753`, SHA `efeb360`) baked founder profile 
 |-----|-------|
 | Branch | `release/mvp-founder-acceptance` |
 | Permanent baseline (unchanged) | `rveel-mvp-founder-baseline-20261216` @ `9781c2eb18fefe630c327c188ad45d556a677f35` |
-| Corrected RC tag | `rveel-mvp-npf-intake-restore-20261216` @ _(this commit)_ |
+| Corrected RC tag | `rveel-mvp-npf-intake-restore-20261216` @ a6ce3c59842cbdbfce9b493f674d702c1cc4ed54 |
 
 ## Android APK 42
 
@@ -42,3 +42,4 @@ Stamped after EAS finish.
 ## iOS (deferred)
 
 After Android acceptance: build `npf4-rc-founders-ios` from the **same corrected SHA**, build number next available (≥65), TestFlight AU Founder only. No public App Store release.
+
