@@ -1,4 +1,4 @@
-NPF4 Instruction 025
+﻿NPF4 Instruction 025
 protected_baseline=636505bb9ac251a74f25456f8867513c6d6c108f
+candidate_sha=279c0dbb35916b4933265c1013804d5148ee5c7b
 acceptance=npx jest --no-coverage src/__tests__/unit/productIntake/npf4/instruction025.publicationRecovery.test.ts
-regression=npx jest --no-coverage src/__tests__/unit/productIntake/npf4/instruction021.finalAuditDeficiencies.test.ts src/__tests__/unit/productIntake/npf4/instruction022.acceptanceContract.test.ts src/__tests__/unit/productIntake/npf4/instruction024.dispatchCompatibility.test.ts
