@@ -31,6 +31,9 @@ type CandidateLike = {
   contributorIdHash: string | null;
   ingredientsText: string | null;
   nutritionText: string | null;
+  originsText?: string | null;
+  claimsText?: string | null;
+  certificationsText?: string | null;
   productName: string | null;
   brand: string | null;
 };

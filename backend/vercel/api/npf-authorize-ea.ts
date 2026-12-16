@@ -73,7 +73,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       receiptId: record.receiptId,
       canonicalGtin: chooseNpfGtinIdentity(record.barcode).primaryReservationKey,
       evidenceFingerprint: record.payloadFingerprint,
-      permittedDomains: ['ingredients_nutrition'],
+      permittedDomains: [
+        'ingredients_nutrition',
+        'origins',
+        'packet_claims',
+        'certifications',
+      ],
       permittedOperation: 'submit_reviewed_units',
       authorityEnv,
       backendOrigin,

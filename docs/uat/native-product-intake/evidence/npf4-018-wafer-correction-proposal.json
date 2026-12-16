@@ -1,0 +1,43 @@
+{
+  "instruction": "018",
+  "barcode": "9414125000103",
+  "productName": "Icecream wafers",
+  "status": "AWAITING_FOUNDER_APPROVAL_BEFORE_EXTERNAL_WRITES",
+  "preserveBaselineSha": "53e2419fa8dbbc2210bb46e6ac9c15897ffb0d66",
+  "sourceReceipt": "pir_6fa7602e82a12bc8e7bfa345",
+  "currentPublished": {
+    "off": {
+      "product_name": "Icecream wafers",
+      "ingredients_text": "",
+      "carbohydrates_100g": null,
+      "note": "Identity + front image only; ingredients/nutrition not on World OFF"
+    },
+    "ea_npf4_uat": {
+      "ingredientsText": "Wheat flour, wheat Cornflour 322, salt, sugar, 120, 160c, 500",
+      "carbohydrates_g_per_100g": 7.2,
+      "note": "Handset receipt nutrition used 7.2; host duplicate had 72.1"
+    }
+  },
+  "proposedCorrection": {
+    "destination": {
+      "ingredients_and_nutrition": "OFF via existing EA projectOffWriteFields/dispatchPendingOff after founder-approved re-admission",
+      "origins_claims_certifications": "EA only if captured; never OFF"
+    },
+    "ingredients_text": "Wheat flour, wheat cornflour, emulsifier (322), colour (120), colour (160c), raising agent (500), salt, sugar",
+    "ingredients_rationale": "Packaging-verified additive identifiers retained; class-qualified forms match approved S25 bare-numeric safeguards without relaxing detection rules.",
+    "nutrition_text": "Basis: per_100g\nenergy-kj: 1500 kJ\nfat: 3.2 g\nsaturated-fat: 1.1 g\ncarbohydrates: 72.1 g\nsugars: 1.1 g\nproteins: 7.5 g\nsodium: 225 mg",
+    "carbohydrates_correction": {
+      "from": 7.2,
+      "to": 72.1,
+      "unit": "g/100g",
+      "evidence": "Packaging-verified; host-side candidate pir_d9df1e861e48d8badb3073e8 already recorded 72.1"
+    },
+    "exclusive_domains": {
+      "origins_text": null,
+      "claims_text": null,
+      "certifications_text": null,
+      "note": "Not captured on durable handset receipt; no silent fabrication. Packet claim 'No artificial colours' was review note only — capture via claims_text on re-intake if required."
+    }
+  },
+  "externalWrites": "BLOCKED until founder approval"
+}

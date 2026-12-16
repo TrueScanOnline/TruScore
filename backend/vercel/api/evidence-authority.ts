@@ -7,13 +7,7 @@
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import {
-  EvidenceAuthority,
-  OFF_LIVE_WRITE_HOSTNAME,
-  liveOffNetworkWriteAllowed,
-  officialOffWriteTarget,
-} from '../truescan-src/evidenceAuthority/authority';
-import { summarizeOffWriteResponse } from '../truescan-src/evidenceAuthority/offWriteResponse';
+import { EvidenceAuthority } from '../truescan-src/evidenceAuthority/authority';
 import type { EvidenceFactInput } from '../truescan-src/evidenceAuthority/types';
 import type { ManualTextDomain } from '../truescan-src/evidenceAuthority/manualTextAsset';
 import { PACKET_ABSENCE_USER_ATTESTATION_CONTENT_TYPE } from '../truescan-src/evidenceAuthority/packetAbsenceAttestationAsset';
@@ -27,6 +21,7 @@ import {
   serverTraceNote,
 } from '../lib/contributionTrace';
 import { PostgresAuthorityStore } from '../lib/evidenceAuthorityPg';
+import { buildLiveEvidenceAuthorityConfig } from '../lib/evidenceAuthorityLiveFactory';
 import {
   authorizePrivateEvidenceUpload,
   deletePendingEvidenceImage,
@@ -70,65 +65,10 @@ async function authority(): Promise<EvidenceAuthority> {
         ssl: connectionString.includes('sslmode=require') ? { rejectUnauthorized: false } : undefined,
         max: 5,
       });
-      const env = process.env.RVEEL_EVIDENCE_AUTHORITY_ENV === 'production' ? 'production' : 'uat';
-      const configuredTarget = process.env.OFF_LIVE_WRITE_TARGET?.trim() || '';
-      const liveTarget = officialOffWriteTarget(configuredTarget || undefined);
-      const liveUser = process.env.OFF_LIVE_WRITE_USER_ID?.trim() || '';
-      const livePassword = process.env.OFF_LIVE_WRITE_PASSWORD?.trim() || '';
-      const liveCredentials = liveUser.length > 0 && livePassword.length > 0;
-      const execute =
-        env === 'uat' &&
-        process.env.OFF_LIVE_WRITE_EXECUTE === '1' &&
-        liveCredentials &&
-        liveTarget !== null &&
-        liveOffNetworkWriteAllowed();
-      return new EvidenceAuthority(new PostgresAuthorityStore(pool), {
-        authorityEnv: env,
-        founderAdminToken: process.env.RVEEL_FOUNDER_ADMIN_TOKEN,
-        offTarget: env === 'uat' ? configuredTarget : '',
-        offCredentialsConfigured: env === 'uat' && liveCredentials,
-        offExecute: execute,
-        offTransport: async ({ target: offTarget, fields }) => {
-          const accepted = officialOffWriteTarget(offTarget);
-          const barcode = typeof fields.code === 'string' ? fields.code : '';
-          // Fail closed: every EA-triggered OFF send must pass the explicit barcode allowlist.
-          const { offLiveWriteGateFromEnv } = await import('../truescan-src/evidenceAuthority/offLiveWriteGate');
-          const gate = offLiveWriteGateFromEnv(barcode, process.env);
-          if (
-            !execute ||
-            !liveCredentials ||
-            !accepted ||
-            new URL(accepted).hostname !== OFF_LIVE_WRITE_HOSTNAME ||
-            !liveOffNetworkWriteAllowed() ||
-            !gate.allowed
-          ) {
-            console.log(
-              '[off-live-write-blocked]',
-              JSON.stringify({ barcode: barcode || null, reason: gate.allowed ? 'transport_gate' : gate.reason })
-            );
-            return { ok: false, status: 0 };
-          }
-          const form = new URLSearchParams(fields);
-          form.set('user_id', liveUser);
-          form.set('password', livePassword);
-          const response = await fetch(accepted, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: form,
-          });
-          const body = await response.text();
-          const note = summarizeOffWriteResponse(response.status, body);
-          console.log(
-            '[off-live-write]',
-            JSON.stringify({
-              barcode: fields.code || null,
-              status: response.status,
-              note,
-            })
-          );
-          return { ok: response.ok, status: response.status, note };
-        },
-      });
+      return new EvidenceAuthority(
+        new PostgresAuthorityStore(pool),
+        buildLiveEvidenceAuthorityConfig(process.env)
+      );
     })();
   }
   return authorityPromise;

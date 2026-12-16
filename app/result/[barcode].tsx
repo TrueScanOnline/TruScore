@@ -952,12 +952,19 @@ function ResultScreenContent() {
   }, [scoreHighlightsLedger]);
 
   const s25Merged = useMemo(() => {
+    const prevailingIngredients =
+      product?.rveelGovernedIngredientsText?.trim() || product?.ingredients_text || null;
     return mergeRenderedAdditives({
       firedBodyLedgerIds: detectedBodyAdditiveIds,
-      ingredientsText: product?.ingredients_text ?? null,
+      ingredientsText: prevailingIngredients,
       additivesTags: product?.additives_tags ?? null,
     });
-  }, [detectedBodyAdditiveIds, product?.ingredients_text, product?.additives_tags]);
+  }, [
+    detectedBodyAdditiveIds,
+    product?.ingredients_text,
+    product?.rveelGovernedIngredientsText,
+    product?.additives_tags,
+  ]);
 
   const openScoreHighlightsPillar = useCallback((pillar: ScoreHighlightPillar) => {
     setScoreHighlightsRequest({ mode: 'pillar', pillar });
@@ -3462,7 +3469,9 @@ function ResultScreenContent() {
         onBack={backFromAboutAdditives}
         caller={aboutAdditivesSession.caller}
         merged={s25Merged}
-        ingredientsText={product?.ingredients_text ?? null}
+        ingredientsText={
+          product?.rveelGovernedIngredientsText?.trim() || product?.ingredients_text || null
+        }
         focusAdditiveIds={aboutAdditivesSession.focusAdditiveIds}
         onShareOverview={handleShareAdditivesOverview}
         onShareAdditive={handleShareAdditiveDetail}
