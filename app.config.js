@@ -50,7 +50,7 @@ module.exports = {
         backgroundColor: '#0E8A74',
       },
       package: 'com.truescan.foodscanner',
-      versionCode: Number(process.env.RVEEL_ANDROID_VERSION_CODE || 38), // UAT profiles may override via EAS env
+      versionCode: Number(process.env.RVEEL_ANDROID_VERSION_CODE || 40), // UAT profiles may override via EAS env
       permissions: [
         'CAMERA',
         'ACCESS_FINE_LOCATION',
