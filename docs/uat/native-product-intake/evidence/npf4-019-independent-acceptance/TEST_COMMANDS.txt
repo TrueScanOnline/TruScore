@@ -1,0 +1,14 @@
+﻿# NPF4 Instruction 019 — exact independent-replay commands
+# Candidate SHA (Instruction 018 tip before this evidence commit): 54b5e521addf2f6b2b01c5ae027aeeec1ca07428
+# Preserve baseline SHA: 53e2419fa8dbbc2210bb46e6ac9c15897ffb0d66
+# Branch: feat/w5-npf4-governed-publication-20261210
+# Working directory: repository root
+
+## A. Doctrine §10.2 oracle
+npx jest --no-coverage src/__tests__/unit/wave5/governedOutcomeOracle.section10_2.test.ts
+
+## B. Instruction 017/018 equivalence + NPF4 EA admission
+npx jest --no-coverage src/__tests__/unit/productIntake/npf4/architecturalEquivalence.017.test.ts src/__tests__/unit/productIntake/npf4/architecturalCorrection.018.test.ts src/__tests__/unit/productIntake/npf4/eaAdmission.postgres.test.ts
+
+## C. §10.2 + R-1–R-12 anchors + full NPF4 suite (R-13 has no suite)
+npx jest --no-coverage src/__tests__/unit/wave5/governedOutcomeOracle.section10_2.test.ts src/__tests__/golden/scanOutputContract.golden.test.ts src/__tests__/unit/lib/rateability/wave3Rateability.fixtures.test.ts src/__tests__/unit/lib/rateability/sourceQuality.test.ts src/__tests__/unit/lib/rateability/wave3UatNarrowCorrection.test.ts src/__tests__/unit/utils/resultPublicationLoadGuard.test.ts src/__tests__/unit/contribution/consumerSurfaceJourneys.test.ts src/__tests__/unit/review1/pass3Corrective.na018.shareAuthority.test.ts src/__tests__/unit/identity/chainingArchitectureBoundary.test.ts src/__tests__/unit/identity/resolveSharedIdentityContext.test.ts src/__tests__/unit/dynamicSignals/resultIsolation.progressive.test.ts src/__tests__/unit/signals/signalRenderMapping.test.ts src/__tests__/unit/evidenceAuthority/wave4aSharedAuthority.test.ts src/__tests__/unit/certifications/packetInformationJourneys.test.ts src/__tests__/unit/productIntake/npf4

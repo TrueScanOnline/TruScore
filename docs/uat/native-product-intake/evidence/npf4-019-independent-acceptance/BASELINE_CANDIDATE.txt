@@ -1,0 +1,16 @@
+NPF4 Instruction 019 — baseline / candidate naming for independent oracle review
+
+Preserve / pre-Instruction-018 baseline (fast-forward ancestor on branch):
+  53e2419fa8dbbc2210bb46e6ac9c15897ffb0d66
+
+Instruction 018 implementation tip (candidate under review before evidence commit):
+  54b5e521addf2f6b2b01c5ae027aeeec1ca07428
+
+Wave 5 B0 (Doctrine header; not re-diffed as a two-SHA G oracle in-repo):
+  99102768b61bd6e518bb889e3ab6f01dfc3e1268
+  preserve/pre-wave5-9910276-20261008
+
+Note: Repository §10.2 oracle is a fixture compact-G suite run at the candidate SHA
+(see oracle-section10_2-candidate.txt). A separate cross-SHA G dump is not implemented
+in-tree; independent review should treat the named preserve SHA + candidate SHA +
+oracle transcript as the engineering evidence set.

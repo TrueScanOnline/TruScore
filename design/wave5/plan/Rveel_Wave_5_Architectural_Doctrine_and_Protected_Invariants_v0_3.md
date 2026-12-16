@@ -14,6 +14,7 @@
 | Change | Where |
 |---|---|
 | Process refinement only: approved correctives C-1 to C-4 may land as one bounded governed-corrective package, separate from presentation work; one package-level review is permitted, with findings attributable per corrective. C-1 to C-4 definitions and required outcomes unchanged | §6.1, §12.3, §12.4, new §12.4a |
+| Founder-directed process requirement (16 Dec 2026): independent acceptance is mandatory for all Rveel developments; Cursor-reported PASS is engineering evidence only | new §15 |
 | No other substantive change | — |
 
 ### v0.2 change log
@@ -741,3 +742,20 @@ These catch the most likely Wave 5 regressions without screenshots.
 - Deferred founder-owned copy (C-4): a processing-only Body Highlights sentence, where nutrition is resolved and processing is unassessed. Existing base and nutrition sentences name the wrong lane, so Highlights stays silent. No governed copy was written. `resultContributionActions` is unchanged.
 - Review correction inside the candidate: pillar share breakdown now requires `publication.settled === true`, and the Result checking latch gates Highlights scores, the image card, text share, and share analytics. A genuine published 0 still records as 0 when the latch is open and the snapshot is settled.
 - Founder-reported Android device evidence, 8 Oct 2026: founder testing of `6d6c72592fad6e65a9f28a778c54435660d86840` passed. This is device evidence only. It is not independent package acceptance and it does not record BC.
+
+---
+
+## 15. Independent acceptance protocol (mandatory development process)
+
+**[LOCKED]** Founder-directed development process requirement, recorded 16 Dec 2026 (NPF4 Instruction 019). Applies to **all** Rveel developments, not only Wave 5 presentation work.
+
+1. **Independent acceptance is mandatory.** No package, corrective, or feature is accepted solely on the strength of a Cursor (or other in-session agent) summary or reported PASS.
+2. **Engineering evidence ≠ acceptance.** Cursor-reported suite results, local device checks, and agent narratives are **engineering evidence** only. They may support a handover; they do not close independent acceptance.
+3. **Handover prerequisites.** Before independent review may begin, the delivering agent (or engineer) must:
+   1. push the complete candidate to the named origin branch;
+   2. record an independently accessible GitHub SHA;
+   3. commit exact test commands, suite transcripts, named preserve/baseline and candidate references, and any proposed external-write payloads under `docs/uat/` (or the workstream evidence tree);
+   4. leave production deploy, shared-UAT promote, OFF publish, and evidence re-admission **stopped** until independent review authorises them.
+4. **Independent reviewer.** Acceptance is determined by the founders or their commissioned independent reviewer (for example Claude / GitHub review), verifying the pushed SHA against doctrine and the committed evidence. The reviewer does not treat agent chat as authority.
+5. **Doctrine interaction.** This §15 does not weaken §10, §12, INV-*, or GREEN/AMBER/RED classification. It adds a process gate: engineering completion without independent acceptance is incomplete for founder acceptance and BC.
+6. **Provenance.** The GitHub SHA used for independent acceptance must be fast-forward pushed to origin and verified with `git` / GitHub before review (§12.7).
