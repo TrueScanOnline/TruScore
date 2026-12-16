@@ -1,0 +1,24 @@
+{
+  "instruction": "025",
+  "candidate_sha": "PENDING_COMMIT",
+  "protected_baseline_sha": "636505bb9ac251a74f25456f8867513c6d6c108f",
+  "recorded_at": "2026-12-16T01:50:00.000Z",
+  "public_off_writes": "disabled",
+  "requirements": {
+    "A_both_sent": { "status": "PASS", "evidence": "state-transitions.json#A_both_sent" },
+    "B_ingredients_ok_nutrition_fail_recover": { "status": "PASS", "evidence": "state-transitions.json#B_ingredients_sent_nutrition_failed_recovered" },
+    "C_nutrition_ok_ingredients_fail_recover": { "status": "PASS", "evidence": "state-transitions.json#C_nutrition_sent_ingredients_failed_recovered" },
+    "D_lost_response_reconcile": { "status": "PASS", "evidence": "state-transitions.json#D_successful_write_lost_response_reconciled" },
+    "E_interrupted_readback_recover": { "status": "PASS", "evidence": "state-transitions.json#E_both_sent_interrupted_readback_recovered" },
+    "F_unarmed_then_rearm": { "status": "PASS", "evidence": "state-transitions.json#F_unarmed_then_authorised_rearm" },
+    "G_withdrawn_no_stale": { "status": "PASS", "evidence": "state-transitions.json#G_withdrawn_no_stale_publication" },
+    "022_contract": { "status": "PASS", "evidence": "025-regression.txt" },
+    "024_split_compat": { "status": "PASS", "evidence": "025-regression.txt" },
+    "023_dual_http_deployed_alias": {
+      "status": "BLOCKED",
+      "evidence": "025-regression.txt; truscoreapi-npf4-uat.vercel.app → 404; project deploy URL → Deployment Protection 401 on POST",
+      "note": "Not a publication-recovery code failure; dedicated UAT alias/protection founder action"
+    }
+  },
+  "overall": "PASS"
+}

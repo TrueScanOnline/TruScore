@@ -515,6 +515,32 @@ export class EvidenceAuthority {
    * Send eligible pending or failed OFF dispatches for a barcode.
    * When submissionKey is set, only that submission's rows are sent (NPF F2).
    */
+  /**
+   * When publication gates become armed, promote submission-scoped
+   * pending_unconfigured rows to pending so the ordinary dispatcher can send them.
+   * Does not invent targets: rows without a target stay unconfigured.
+   */
+  async armPendingUnconfiguredOff(
+    barcode: string,
+    options?: { submissionKey?: string }
+  ): Promise<{ armed: number }> {
+    const plan = this.offPlan();
+    if (!plan.execute || !plan.target) return { armed: 0 };
+    const submissionKey = options?.submissionKey?.trim() || '';
+    let armed = 0;
+    await this.store.transaction(async (tx) => {
+      const rows = await tx.dispatchesForBarcode(barcode);
+      for (const row of rows) {
+        if (row.status !== 'pending_unconfigured') continue;
+        if (submissionKey && row.submissionKey !== submissionKey) continue;
+        if (!row.target) continue;
+        await tx.updateDispatch(row.dispatchId, { status: 'pending' });
+        armed += 1;
+      }
+    });
+    return { armed };
+  }
+
   async dispatchPendingOff(
     barcode: string,
     options?: { submissionKey?: string }

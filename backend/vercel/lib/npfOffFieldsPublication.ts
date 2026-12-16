@@ -2,6 +2,7 @@
  * NPF OFF ingredients/nutrition publication track.
  * Separated from EA admission. Reuses EvidenceAuthority.dispatchPendingOff.
  * Instruction 021: reconcile previously sent fields before retry; verify immutable approved payload.
+ * Instruction 025: do not skip outstanding pending/failed rows when some peers are already sent.
  */
 
 import type { Pool } from 'pg';
@@ -10,6 +11,7 @@ import {
   establishNutrition,
   projectOffWriteFields,
 } from '../truescan-src/ingredientsNutrition/nutritionSchema';
+import type { EvidenceAuthority } from '../truescan-src/evidenceAuthority/authority';
 import {
   assertIngredientsNutritionOffFieldsOnly,
   createEvidenceAuthorityForPool,
@@ -50,6 +52,14 @@ export type NpfOffFieldsPublicationResult =
       recoverable: boolean;
     };
 
+export type NpfOffDispatchListRow = {
+  submissionKey?: string;
+  status: string;
+  fields?: Record<string, string>;
+  versionId?: string;
+  lineage?: Array<{ versionId?: string; offField?: string; subjectKey?: string; basis?: string }>;
+};
+
 function liveFieldGatesOk(barcode: string, destination: string, env: NodeJS.ProcessEnv): boolean {
   if (destination !== 'public') return false;
   if (env.OFF_LIVE_WRITE_EXECUTE !== '1') return false;
@@ -68,7 +78,7 @@ export function isRecoverableOffFieldsDetail(detail: string | null | undefined):
     return true;
   }
   return (
-    /gates_unarmed|destination_blocked|pending_unconfigured|zero_dispatch|dispatch_incomplete|readback_required|retrieval_failed|product_unavailable|intent_incomplete|admission_key_missing/i.test(
+    /gates_unarmed|destination_blocked|pending_unconfigured|zero_dispatch|dispatch_incomplete|readback_required|retrieval_failed|product_unavailable|intent_incomplete|admission_key_missing|stale_or_withdrawn/i.test(
       text
     ) ||
     /npf_off_fields_(mismatch|nutrition_mismatch|ingredients_mismatch|basis_mismatch|unit_mismatch|required_field_missing)/i.test(
@@ -161,8 +171,24 @@ export function queuedOffFieldsMatchApproved(
   return queuedOffFieldsPermittedSubset(queued, approved).ok;
 }
 
+function dispatchRowTiedToPrevailing(
+  row: NpfOffDispatchListRow,
+  prevailingVersionIds: Set<string>
+): boolean {
+  const ids = new Set<string>();
+  if (row.versionId) ids.add(row.versionId);
+  for (const entry of row.lineage || []) {
+    if (entry.versionId) ids.add(entry.versionId);
+  }
+  if (ids.size === 0) return false;
+  for (const id of ids) {
+    if (!prevailingVersionIds.has(id)) return false;
+  }
+  return true;
+}
+
 /**
- * Dispatch only this submission's pending OFF field rows (or reconcile already-sent),
+ * Dispatch only this submission's pending/failed OFF field rows (never re-send sent),
  * then independently read World OFF back against the immutable approved payload.
  */
 export async function publishNpfOffFieldsWithReadback(input: {
@@ -173,11 +199,14 @@ export async function publishNpfOffFieldsWithReadback(input: {
   /** Immutable reviewer-approved OFF write map (not an aggregate of queued rows). */
   approvedFields: Record<string, string>;
   env?: NodeJS.ProcessEnv;
+  /**
+   * Optional EA instance (Postgres store + mocked OFF transport for tests).
+   * When omitted, uses createEvidenceAuthorityForPool unless dispatch/list seams are both set.
+   */
+  authority?: EvidenceAuthority;
   /** Test seams */
   dispatch?: (barcode: string, opts: { submissionKey: string }) => Promise<{ sent: number; failed: number }>;
-  listDispatchRows?: () => Promise<
-    Array<{ submissionKey?: string; status: string; fields?: Record<string, string> }>
-  >;
+  listDispatchRows?: () => Promise<NpfOffDispatchListRow[]>;
   readBack?: typeof readBackNpfOffProductFields;
 }): Promise<NpfOffFieldsPublicationResult> {
   const env = input.env || process.env;
@@ -194,7 +223,11 @@ export async function publishNpfOffFieldsWithReadback(input: {
     );
   }
 
-  const service = input.dispatch && input.listDispatchRows ? null : createEvidenceAuthorityForPool(input.pool, env);
+  const service: EvidenceAuthority | null =
+    input.authority ||
+    (input.dispatch && input.listDispatchRows
+      ? null
+      : createEvidenceAuthorityForPool(input.pool, env));
 
   const listRows =
     input.listDispatchRows ||
@@ -204,14 +237,44 @@ export async function publishNpfOffFieldsWithReadback(input: {
         submissionKey: row.submissionKey,
         status: row.status,
         fields: row.fields || {},
+        versionId: row.versionId,
+        lineage: row.lineage || [],
       }));
     });
 
-  const rows = await listRows();
+  let rows = await listRows();
   // Submission scope is mandatory: rows without submissionKey cannot be selected for NPF dispatch.
-  const scoped = rows.filter((row) => row.submissionKey === input.submissionKey);
+  let scoped = rows.filter((row) => row.submissionKey === input.submissionKey);
+
+  // Authorised rearming: promote pending_unconfigured → pending via EA, then continue.
   if (scoped.some((row) => row.status === 'pending_unconfigured')) {
-    return recoverable('manual_review', 'npf_off_fields_pending_unconfigured');
+    if (!service) {
+      return recoverable('manual_review', 'npf_off_fields_pending_unconfigured');
+    }
+    const armed = await service.armPendingUnconfiguredOff(input.barcode, {
+      submissionKey: input.submissionKey,
+    });
+    if (armed.armed === 0) {
+      return recoverable('manual_review', 'npf_off_fields_pending_unconfigured');
+    }
+    rows = await listRows();
+    scoped = rows.filter((row) => row.submissionKey === input.submissionKey);
+    if (scoped.some((row) => row.status === 'pending_unconfigured')) {
+      return recoverable('manual_review', 'npf_off_fields_pending_unconfigured');
+    }
+  }
+
+  // Refuse publication of superseded / withdrawn evidence (lineage must still prevail).
+  if (service) {
+    const snapshot = await service.snapshot(input.barcode);
+    const prevailingIds = new Set(
+      (snapshot.prevailing || []).map((row) => row.versionId).filter(Boolean)
+    );
+    for (const row of scoped) {
+      if (!dispatchRowTiedToPrevailing(row, prevailingIds)) {
+        return recoverable('mismatch', 'npf_off_fields_stale_or_withdrawn_evidence');
+      }
+    }
   }
 
   const alreadySent = scoped.filter((row) => row.status === 'sent');
@@ -236,10 +299,10 @@ export async function publishNpfOffFieldsWithReadback(input: {
   }
 
   let dispatched = { sent: 0, failed: 0 };
-  if (alreadySent.length === 0) {
-    if (pending.length === 0) {
-      return recoverable('manual_review', 'npf_off_fields_zero_dispatch');
-    }
+  // Instruction 025: outstanding pending/failed_retryable must still dispatch even when
+  // peer rows for the same submission are already sent. Never re-send `sent` rows
+  // (EA dispatcher selects only pending / failed_retryable).
+  if (pending.length > 0) {
     const dispatch =
       input.dispatch ||
       ((barcode: string, opts: { submissionKey: string }) =>
@@ -254,6 +317,22 @@ export async function publishNpfOffFieldsWithReadback(input: {
         `npf_off_fields_dispatch_incomplete:sent=${dispatched.sent}:failed=${dispatched.failed}`
       );
     }
+    // Re-list persisted EA state when using the real store (not listDispatchRows seams).
+    if (!input.listDispatchRows && service) {
+      const after = await listRows();
+      const afterScoped = after.filter((row) => row.submissionKey === input.submissionKey);
+      const stillOutstanding = afterScoped.filter(
+        (row) => row.status === 'pending' || row.status === 'failed_retryable'
+      );
+      if (stillOutstanding.length > 0) {
+        return recoverable(
+          'manual_review',
+          `npf_off_fields_dispatch_incomplete:outstanding=${stillOutstanding.length}`
+        );
+      }
+    }
+  } else if (alreadySent.length === 0) {
+    return recoverable('manual_review', 'npf_off_fields_zero_dispatch');
   }
 
   // Verification always uses the immutable approved payload — never queued-row aggregates.
@@ -278,8 +357,10 @@ export async function publishNpfOffFieldsWithReadback(input: {
     return recoverable('manual_review', `npf_off_fields_${match.reason}:${match.detail || ''}`);
   }
 
+  const reconciledOnly = pending.length === 0 && alreadySent.length > 0;
+  const totalSent = alreadySent.length + dispatched.sent;
   return {
     status: 'confirmed',
-    detail: `npf_off_fields_confirmed:sent=${alreadySent.length > 0 ? alreadySent.length : dispatched.sent}:reconciled=${alreadySent.length > 0 ? 1 : 0}`,
+    detail: `npf_off_fields_confirmed:sent=${totalSent}:reconciled=${reconciledOnly ? 1 : 0}`,
   };
 }
