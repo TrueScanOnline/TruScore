@@ -310,7 +310,7 @@
         "EXPO_PUBLIC_EVIDENCE_AUTHORITY_ENV": "uat",
         "EXPO_PUBLIC_BACKEND_URL": "https://truscoreapi-npf4-uat.vercel.app",
         "EXPO_PUBLIC_SHARE_WEB_ORIGIN": "https://truscoreapi-npf4-uat.vercel.app",
-        "RVEEL_IOS_BUILD_NUMBER": "66",
+        "RVEEL_IOS_BUILD_NUMBER": "65",
         "EXPO_PUBLIC_MVP_GUIDED_CONTRIBUTION": "1",
         "EXPO_PUBLIC_MVP_COMMUNITY_AGREEMENTS": "1",
         "EXPO_PUBLIC_NPF_PUBLIC_OFF_WRITES": "0",

@@ -107,7 +107,7 @@ module.exports = {
     ios: {
       supportsTablet: true,
       bundleIdentifier: 'com.truescan.foodscanner',
-      buildNumber: process.env.RVEEL_IOS_BUILD_NUMBER || '66',
+      buildNumber: process.env.RVEEL_IOS_BUILD_NUMBER || '65',
       associatedDomains: [
         'applinks:truscoreapi.vercel.app',
         'applinks:truscoreapi-uat.vercel.app',
