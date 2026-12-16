@@ -1,0 +1,13 @@
+instruction=026
+frozen_rc_sha=1057d3028f5e774ac8f1a6c8abfd87aa9d664959
+preserved_sha=a2123f7c4df2451170655aedb91424221b89f33b
+backend=https://truscoreapi-npf4-uat.vercel.app
+backend_deployment=dpl_Gfgc9k5tBpSGwrPog5ovaKMv6Qht
+android_profile=npf4-rc-founders-android
+android_build_id=cb74b9df-2c98-4374-a11e-723e0e698198
+android_version_code=40
+android_apk=https://expo.dev/artifacts/eas/uz1XlSly6uPdU-FigwMcQkFuiAns0BTAdPAjr8K3lTE.apk
+ios_profile=npf4-rc-founders-ios
+ios_build_number=65
+ios_status=blocked_expired_signing_credentials
+public_off_writes=disabled

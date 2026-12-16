@@ -4,7 +4,7 @@ Cursor / engineering PASS is **not** independent founder acceptance.
 
 ## Frozen release-candidate SHA
 
-`edbd8c0ad9453dbc8094b46bc266437a49218aa2`  
+`1057d3028f5e774ac8f1a6c8abfd87aa9d664959`  
 Preserves `a2123f7c4df2451170655aedb91424221b89f33b`.
 
 ## Dedicated backend
@@ -19,8 +19,10 @@ Preserves `a2123f7c4df2451170655aedb91424221b89f33b`.
 
 | Platform | EAS profile | Build number | Build ID | Install |
 |----------|-------------|--------------|----------|---------|
-| Android APK | `npf4-rc-founders-android` | versionCode 40 | `fc9e6475-0a1f-4758-a594-5e09c5f11739` | pending finish — https://expo.dev/accounts/crwmlw/projects/truescan-food-scanner/builds/fc9e6475-0a1f-4758-a594-5e09c5f11739 |
-| iOS founder | `npf4-rc-founders-ios` | buildNumber 65 | _(queuing)_ | TestFlight internal (no public store submit) |
+| Android APK | `npf4-rc-founders-android` | versionCode **40** | `cb74b9df-2c98-4374-a11e-723e0e698198` | https://expo.dev/artifacts/eas/uz1XlSly6uPdU-FigwMcQkFuiAns0BTAdPAjr8K3lTE.apk |
+| iOS founder | `npf4-rc-founders-ios` | buildNumber **65** | **blocked** | Apple Distribution Certificate / Provisioning Profile expired — renew with interactive `eas credentials -p ios`, then `npx eas-cli build -p ios --profile npf4-rc-founders-ios --non-interactive` on SHA `1057d3028f5e774ac8f1a6c8abfd87aa9d664959` (TestFlight only; no public App Store submit) |
+
+Page: https://expo.dev/accounts/crwmlw/projects/truescan-food-scanner/builds/cb74b9df-2c98-4374-a11e-723e0e698198
 
 Both profiles: dedicated NPF4 backend URL, `EXPO_PUBLIC_EVIDENCE_AUTHORITY_ENV=uat`, Dynamic Signals Asset on, public OFF writes off (`OFF_LIVE_WRITE_EXECUTE=0`). Shared `uat-founders-*` profiles unchanged.
 
@@ -30,7 +32,8 @@ See `FOUNDER_PHYSICAL_ACCEPTANCE_CHECKLIST.md`.
 
 ## Genuine unresolved / founder actions
 
-1. Approve wafer carbohydrates **72.1 g/100g** (exact pack wording) before any external OFF write.
-2. Authorise any shared UAT / production OFF write separately (none performed).
-3. Independent founder acceptance of the physical checklist on the RC builds.
-4. Do not submit publicly to App Store / Play for this RC.
+1. **Renew iOS signing credentials** (expired provisioning profile + missing distribution certificate serial `17D96A1F9F0F948DC5628E2871E0F038`) then build/install iOS RC on the frozen SHA above.
+2. Approve wafer carbohydrates **72.1 g/100g** (exact pack wording) before any external OFF write.
+3. Authorise any shared UAT / production OFF write separately (none performed).
+4. Independent founder acceptance of the physical checklist on the RC builds.
+5. Do not submit publicly to App Store / Play for this RC.
