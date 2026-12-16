@@ -1,20 +1,51 @@
 /**
- * NPF OFF ingredients/nutrition publication track (020 F1/F2).
+ * NPF OFF ingredients/nutrition publication track.
  * Separated from EA admission. Reuses EvidenceAuthority.dispatchPendingOff.
+ * Instruction 021: reconcile previously sent fields before retry; verify immutable approved payload.
  */
 
 import type { Pool } from 'pg';
+import { parseIntakeNutritionText } from '../truescan-src/productIntake/handoffParse';
+import {
+  establishNutrition,
+  projectOffWriteFields,
+} from '../truescan-src/ingredientsNutrition/nutritionSchema';
 import { createEvidenceAuthorityForPool } from './evidenceAuthorityLiveFactory';
 import { isNpfPublicOffWriteArmed } from './npfOffIdentityTransport';
 import {
-  intentFromOffDispatchFields,
+  approvedOffPayloadIsComplete,
+  intentFromApprovedOffFields,
   matchNpfOffFieldsReadback,
   readBackNpfOffProductFields,
+  type NpfOffFieldIntent,
 } from './npfOffFieldsReadback';
+
+/** Immutable approved OFF write map from the reviewed intake candidate (021 #2). */
+export function buildNpfApprovedOffFieldsFromCandidate(input: {
+  barcode: string;
+  ingredientsText: string | null | undefined;
+  nutritionText: string | null | undefined;
+}): Record<string, string> | null {
+  const ingredients = String(input.ingredientsText || '').trim();
+  const parsed = parseIntakeNutritionText(input.nutritionText);
+  if (!ingredients || !parsed) return null;
+  const nutrition = establishNutrition(parsed);
+  if (!nutrition) return null;
+  return projectOffWriteFields({
+    barcode: input.barcode,
+    ingredientsText: ingredients,
+    nutrition,
+  });
+}
 
 export type NpfOffFieldsPublicationResult =
   | { status: 'confirmed'; detail: string }
-  | { status: 'blocked' | 'manual_review' | 'mismatch' | 'readback_required'; detail: string };
+  | {
+      status: 'blocked' | 'manual_review' | 'mismatch' | 'readback_required';
+      detail: string;
+      /** When true, the publication job must remain reclaimable (021 #1). */
+      recoverable: boolean;
+    };
 
 function liveFieldGatesOk(barcode: string, destination: string, env: NodeJS.ProcessEnv): boolean {
   if (destination !== 'public') return false;
@@ -23,99 +54,135 @@ function liveFieldGatesOk(barcode: string, destination: string, env: NodeJS.Proc
   return true;
 }
 
+export function isRecoverableOffFieldsDetail(detail: string | null | undefined): boolean {
+  const text = String(detail || '');
+  if (!text.trim()) return false;
+  if (
+    text === 'readback_required' ||
+    text === 'mismatch' ||
+    text === 'manual_review'
+  ) {
+    return true;
+  }
+  return (
+    /gates_unarmed|destination_blocked|pending_unconfigured|zero_dispatch|dispatch_incomplete|readback_required|retrieval_failed|product_unavailable|intent_incomplete|admission_key_missing/i.test(
+      text
+    ) ||
+    /npf_off_fields_(mismatch|nutrition_mismatch|ingredients_mismatch|basis_mismatch|unit_mismatch|required_field_missing)/i.test(
+      text
+    )
+  );
+}
+
+function recoverable(
+  status: Exclude<NpfOffFieldsPublicationResult['status'], 'confirmed'>,
+  detail: string
+): NpfOffFieldsPublicationResult {
+  return { status, detail, recoverable: true };
+}
+
 /**
- * Dispatch only this submission's pending OFF field rows, then independently
- * read World OFF back. Zero/unconfigured/failed/mismatched → incomplete.
+ * Dispatch only this submission's pending OFF field rows (or reconcile already-sent),
+ * then independently read World OFF back against the immutable approved payload.
  */
 export async function publishNpfOffFieldsWithReadback(input: {
   pool: Pool;
   barcode: string;
   submissionKey: string;
   destination: string;
-  intentIngredientsText: string;
+  /** Immutable reviewer-approved OFF write map (not an aggregate of queued rows). */
+  approvedFields: Record<string, string>;
   env?: NodeJS.ProcessEnv;
   /** Test seams */
   dispatch?: (barcode: string, opts: { submissionKey: string }) => Promise<{ sent: number; failed: number }>;
-  listQueuedFields?: () => Promise<Array<Record<string, string>>>;
+  listDispatchRows?: () => Promise<
+    Array<{ submissionKey?: string; status: string; fields?: Record<string, string> }>
+  >;
   readBack?: typeof readBackNpfOffProductFields;
 }): Promise<NpfOffFieldsPublicationResult> {
   const env = input.env || process.env;
-  if (!liveFieldGatesOk(input.barcode, input.destination, env)) {
-    return {
-      status: 'manual_review',
-      detail: 'npf_off_fields_gates_unarmed_or_destination_blocked',
-    };
+  const approvedIntent = intentFromApprovedOffFields(input.approvedFields || {});
+  const completeness = approvedOffPayloadIsComplete(approvedIntent);
+  if (!completeness.ok) {
+    return recoverable('manual_review', `npf_off_fields_intent_incomplete:${completeness.detail}`);
   }
 
-  const service = input.dispatch ? null : createEvidenceAuthorityForPool(input.pool, env);
-  if (service) {
-    const snapshot = await service.snapshot(input.barcode);
-    const queuedUnconfigured = (snapshot.offDispatch || []).some(
-      (row) => row.status === 'pending_unconfigured'
+  if (!liveFieldGatesOk(input.barcode, input.destination, env)) {
+    return recoverable(
+      'manual_review',
+      'npf_off_fields_gates_unarmed_or_destination_blocked'
     );
-    if (queuedUnconfigured) {
-      return { status: 'manual_review', detail: 'npf_off_fields_pending_unconfigured' };
+  }
+
+  const service = input.dispatch && input.listDispatchRows ? null : createEvidenceAuthorityForPool(input.pool, env);
+
+  const listRows =
+    input.listDispatchRows ||
+    (async () => {
+      const snapshot = await service!.snapshot(input.barcode);
+      return (snapshot.offDispatch || []).map((row) => ({
+        submissionKey: row.submissionKey,
+        status: row.status,
+        fields: row.fields || {},
+      }));
+    });
+
+  const rows = await listRows();
+  const scoped = rows.filter((row) => !row.submissionKey || row.submissionKey === input.submissionKey);
+  if (scoped.some((row) => row.status === 'pending_unconfigured')) {
+    return recoverable('manual_review', 'npf_off_fields_pending_unconfigured');
+  }
+
+  const alreadySent = scoped.filter((row) => row.status === 'sent');
+  const pending = scoped.filter(
+    (row) => row.status === 'pending' || row.status === 'failed_retryable'
+  );
+
+  let dispatched = { sent: 0, failed: 0 };
+  if (alreadySent.length === 0) {
+    if (pending.length === 0) {
+      return recoverable('manual_review', 'npf_off_fields_zero_dispatch');
+    }
+    const dispatch =
+      input.dispatch ||
+      ((barcode: string, opts: { submissionKey: string }) =>
+        service!.dispatchPendingOff(barcode, { submissionKey: opts.submissionKey }));
+    dispatched = await dispatch(input.barcode, { submissionKey: input.submissionKey });
+    if (dispatched.sent === 0 && dispatched.failed === 0) {
+      return recoverable('manual_review', 'npf_off_fields_zero_dispatch');
+    }
+    if (dispatched.failed > 0 || dispatched.sent === 0) {
+      return recoverable(
+        'manual_review',
+        `npf_off_fields_dispatch_incomplete:sent=${dispatched.sent}:failed=${dispatched.failed}`
+      );
     }
   }
 
-  const dispatch =
-    input.dispatch ||
-    ((barcode: string, opts: { submissionKey: string }) =>
-      service!.dispatchPendingOff(barcode, { submissionKey: opts.submissionKey }));
-
-  const dispatched = await dispatch(input.barcode, { submissionKey: input.submissionKey });
-  if (dispatched.sent === 0 && dispatched.failed === 0) {
-    return { status: 'manual_review', detail: 'npf_off_fields_zero_dispatch' };
-  }
-  if (dispatched.failed > 0 || dispatched.sent === 0) {
-    return {
-      status: 'manual_review',
-      detail: `npf_off_fields_dispatch_incomplete:sent=${dispatched.sent}:failed=${dispatched.failed}`,
-    };
-  }
-
-  const fieldSets =
-    (input.listQueuedFields
-      ? await input.listQueuedFields()
-      : service
-        ? (
-            await service.snapshot(input.barcode)
-          ).offDispatch
-            .filter((row) => row.status === 'sent' || row.status === 'pending')
-            .map((row) => row.fields || {})
-        : []) || [];
-
-  const intent = intentFromOffDispatchFields(
-    fieldSets.length > 0
-      ? fieldSets
-      : [
-          {
-            ingredients_text: input.intentIngredientsText,
-          },
-        ]
-  );
-  if (!intent.ingredientsText.trim()) {
-    intent.ingredientsText = input.intentIngredientsText.trim();
-  }
+  // Verification always uses the immutable approved payload — never queued-row aggregates.
+  const intent: NpfOffFieldIntent = approvedIntent;
 
   const readBack = input.readBack || readBackNpfOffProductFields;
   const observed = await readBack({ barcode: input.barcode, env });
   const match = matchNpfOffFieldsReadback(intent, observed);
   if (!match.ok) {
     if (match.reason === 'retrieval_failed') {
-      return { status: 'readback_required', detail: `npf_off_fields_${match.reason}` };
+      return recoverable('readback_required', `npf_off_fields_${match.reason}`);
     }
-    if (match.reason === 'ingredients_mismatch' || match.reason === 'nutrition_mismatch') {
-      return {
-        status: 'mismatch',
-        detail: `npf_off_fields_${match.reason}:${match.detail || ''}`,
-      };
+    if (
+      match.reason === 'ingredients_mismatch' ||
+      match.reason === 'nutrition_mismatch' ||
+      match.reason === 'basis_mismatch' ||
+      match.reason === 'unit_mismatch' ||
+      match.reason === 'required_field_missing'
+    ) {
+      return recoverable('mismatch', `npf_off_fields_${match.reason}:${match.detail || ''}`);
     }
-    return { status: 'manual_review', detail: `npf_off_fields_${match.reason}` };
+    return recoverable('manual_review', `npf_off_fields_${match.reason}:${match.detail || ''}`);
   }
 
   return {
     status: 'confirmed',
-    detail: `npf_off_fields_confirmed:sent=${dispatched.sent}`,
+    detail: `npf_off_fields_confirmed:sent=${alreadySent.length > 0 ? alreadySent.length : dispatched.sent}:reconciled=${alreadySent.length > 0 ? 1 : 0}`,
   };
 }

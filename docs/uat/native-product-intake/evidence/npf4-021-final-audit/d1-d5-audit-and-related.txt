@@ -1,0 +1,136 @@
+﻿node.exe : PASS src/__tests__/unit/productIntake/npf4/orchestrator.mockedE2E.test.ts (7.338 s)
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS src/__test...st.ts (7.338 s):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  NPF publication orchestrator Instruction 005
+    √ F1: preflight existing product blocks writeIdentity; F2: images do not run (114 ms)
+    √ F1: authoritative not_found allows write then Class A confirmation; images require identity (32 ms)
+    √ F1: retrieval failure never writes (5 ms)
+
+(node:17420) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 
+'verify-full'.
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq 
+semantics, which have weaker security guarantees.
+
+To prepare for this change:
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/__tests__/unit/productIntake/npf4/architecturalCorrection.018.test.ts (8.557 s)
+  NPF4 Instruction 018 architectural correction
+    √ reuses EA OFF projection keys only for ingredients/nutrition (117 ms)
+    √ rejects exclusive-looking keys in OFF payload guard (2 ms)
+    √ admits structured exclusive domains and fails closed on unsupported cert text (8 ms)
+    √ NPF authorization and intake issue the full permitted domain set (4 ms)
+    √ preserves bare-numeric additive safeguards on prevailing text (332 ms)
+    √ NPF admission calls shared factory + dispatchPendingOff (no second writer) (4 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/architecturalEquivalence.017.test.ts (10.618 s)
+  NPF4 architectural equivalence (Instruction 017)
+    √ documents NPF identity OFF writer as identity-only; field writes reuse EA dispatch (131 ms)
+    √ shows ordinary EA path would project OFF ingredients/nutrition fields (5 ms)
+    √ NPF EA allowlist includes exclusive domains that never enter OFF payloads (2 ms)
+    √ equates display and S25 when prevailing governed ingredients are used (416 ms)
+    √ Body MVP concern scoring remains empty for these four additives on both pathways (45 ms)
+    √ scores NPF shell with EA snapshot without requiring OFF ingredients_text (189 ms)
+    √ contribution actions after settled publication follow lanes, not OFF emptiness alone (19 ms)
+    √ Result S25 wiring consumes prevailing governed ingredients (5 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/eaAdmission.postgres.test.ts (11.531 s)
+  NPF governed EA admission (real Postgres)
+    √ admits reviewed ingredients/nutrition and verifies independent snapshot (2905 ms)
+    √ does not treat failed admission as success (174 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/instruction020.auditCorrectives.test.ts (12.612 s)
+  020 F1 — OFF field read-back completion
+    √ matches intent to read-back and fails on mismatch / empty / retrieval failure (43 ms)
+    √ maps write keys to OFF read keys (1 ms)
+  020 F2 — admission separated from gated dispatch
+    √ zero dispatch / unarmed gates leave publication incomplete (7 ms)
+    √ failed dispatch and mismatched read-back stay incomplete (4 ms)
+    √ parses admissionKey from EA track detail for submission-scoped dispatch (2 ms)
+  020 F3 — additive/allergen consumption parity
+    √ equates additive detection when prevailing ingredients match; empty allergens ≠ absence (339 ms)
+    √ never treats missing allergen tags as confirmed absence (23 ms)
+  020 F4 — exclusive domain EA admission behavioural proofs
+    √ admits origins and packet claims to EA snapshot and never into OFF fields (355 ms)
+    √ fails closed on unsupported certification wording (no silent drop) (5 ms)
+  020 F5 — §10.2 compact-G baseline vs candidate
+    √ candidate compact-G matches frozen baseline golden from protected tip (169 ms)
+  020 F6 — consumer independence from isolated receipt/cache
+    √ scores from ordinary OFF shell + EA snapshot without receipt or intake cache (54 ms)
+  020 F7 — wafer correction preserves pack wording
+    √ proposal keeps exact ingredient order and only corrects carbohydrates to 72.1 (2 ms)
+
+PASS src/__tests__/unit/wave5/governedOutcomeOracle.section10_2.test.ts
+  doctrine §10.2 governed-outcome oracle
+    B0-invariant publication shapes (not C-1–C-4 presentation)
+      √ G-01 checking: no published numbers and no contribution invitations (82 ms)
+      √ Body NR without nutrition or processing keeps Body unpublished (14 ms)
+      √ Body rates when Nutri-Score and NOVA lanes are present (8 ms)
+      √ any pillar NR keeps Overall unpublished (9 ms)
+    approved C-1–C-4 consumer outcomes (intentional deltas from pre-corrective leaks)
+      √ C-1 / C-3: Checking never paints or shares an overall number (42 ms)
+      √ C-1 / C-3: Overall NR never paints or shares an internal sum (11 ms)
+      √ C-2: Highlights receive published pillar scores only, including genuine zero when Rated (55 ms)
+      √ C-4: contribution invitations stay false until publication is settled (26 ms)
+
+PASS src/__tests__/unit/evidenceAuthority/wave4aSharedAuthority.test.ts (12.591 s)
+  Wave 4A shared evidence authority
+    √ keeps the migration identical to the Postgres schema and locks subject rows (447 ms)
+    √ fails a runtime evidence request when the authority schema is absent (42 ms)
+    √ allocates distinct versions for concurrent same-subject submissions (55 ms)
+    √ returns the existing outcome for an idempotent retry (193 ms)
+    √ lets the latest admitted version prevail and keeps earlier content immutable (123 ms)
+    √ does not reinstate the previous admitted version after founder withdrawal (22 ms)
+    √ ignores forged client authority fields and admits without a confirmation (30 ms)
+    √ rejects self-confirmation and marks review_required after two disputes without withdrawing (21 ms)
+    √ gives both devices the same prevailing snapshot (21 ms)
+    √ does not let UAT evidence into a production authority or projection (5 ms)
+    √ scores from the cache when the snapshot is unavailable and never from local pending evidence (150 ms)
+    √ creates OFF dispatch from admitted nutrition and does not call a live OFF host (29 ms)
+    √ caps Confidence at Limited when a published pillar uses primary contribution evidence (26 ms)
+    √ uses the frozen origin subject for each claim type and versions a later country (75 ms)
+    √ rejects a mismatched source hash before admission (3 ms)
+    √ restores whole-packet absence precedence in both directions and publishes assessed-neutral 15/25 (45 ms)
+    √ keeps a non-scoring certification admitted (18 ms)
+    √ registers one private image asset for a repeated prepared hash and stores no image bytes (14 ms)
+    √ dispatches each nutrition basis separately and never falls through to the live OFF host (14 ms)
+    √ drops a snapshot older than the cache bound and aborts a slow authority (56 ms)
+    √ retries an unsent unit batch without treating an earlier acknowledgement as the later unit (310 ms)
+    √ lets only the uploading contributor cite a finalized asset for its product (20 ms)
+    √ accepts only the live OFF write hostname and stays off by default (48 ms)
+    √ refuses the retired chunk transport and still rejects an unknown asset (4 ms)
+    √ does not transmit when the server authority environment does not match the build (11 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/instruction021.finalAuditDeficiencies.test.ts (13.462 s)
+  021 #1 — OFF field publication recovery
+    √ after successful dispatch + interrupted read-back, reconciles sent rows without re-dispatch (130 ms)
+    √ pending_unconfigured and unarmed gates stay recoverable (not terminal seal markers) (5 ms)
+  021 #2 — immutable approved payload read-back
+    √ rejects verification built from aggregated unrelated queued rows (4 ms)
+    √ fails when a required nutrient is missing from read-back or approved payload (3 ms)
+    √ publish path verifies approved payload, not queued aggregate (19 ms)
+  021 #3 — exclusive EA domains successful admission
+    √ admits Origins, Claims and Certifications with exact values and never OFF (318 ms)
+  021 #4 — full Doctrine §10.2 G vs compact-G
+    √ full G includes ledger, confidence, prevailing, chaining, signals and certs (318 ms)
+    √ candidate full G matches frozen pre-NPF4 baseline golden (114 ms)
+  021 #5 — normal OFF + shared EA consumer equivalence
+    √ retrieves via shared EA snapshot + OFF shell without hand-built isolated evidence (298 ms)
+
+Test Suites: 8 passed, 8 total
+Tests:       73 passed, 73 total
+Snapshots:   0 total
+Time:        15.567 s
+Ran all test suites matching /src\\__tests__\\unit\\productIntake\\npf4\\instruction021.finalAuditDeficiencies.test.ts|
+src\\__tests__\\unit\\productIntake\\npf4\\instruction020.auditCorrectives.test.ts|src\\__tests__\\unit\\productIntake\
+\npf4\\orchestrator.mockedE2E.test.ts|src\\__tests__\\unit\\productIntake\\npf4\\architecturalEquivalence.017.test.ts|s
+rc\\__tests__\\unit\\productIntake\\npf4\\architecturalCorrection.018.test.ts|src\\__tests__\\unit\\productIntake\\npf4
+\\eaAdmission.postgres.test.ts|src\\__tests__\\unit\\wave5\\governedOutcomeOracle.section10_2.test.ts|src\\__tests__\\u
+nit\\evidenceAuthority\\wave4aSharedAuthority.test.ts/i.

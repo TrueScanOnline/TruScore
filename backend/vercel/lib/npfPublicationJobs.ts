@@ -53,7 +53,9 @@ export type NpfPublicationJob = {
     | 'completed'
     | 'blocked'
     | 'manual_review'
-    | 'awaiting_auth';
+    | 'awaiting_auth'
+    /** OFF fields sent or interrupted; job remains reclaimable (021 #1). */
+    | 'awaiting_off_fields';
   /** Execution lease fence — stale workers must not mutate after reclaim. */
   executionOwnerId: string | null;
   executionLeaseExpiresAt: Date | null;
@@ -218,7 +220,7 @@ export async function claimNextNpfPublicationJob(
           AND reservation.fencing_version = job.reservation_fencing_version
           AND reservation.lease_expires_at > NOW()
         WHERE (
-             job.status IN ('queued', 'awaiting_auth')
+             job.status IN ('queued', 'awaiting_auth', 'awaiting_off_fields')
              AND (job.next_attempt_at IS NULL OR job.next_attempt_at <= NOW())
            )
            OR (
@@ -233,7 +235,8 @@ export async function claimNextNpfPublicationJob(
                  FROM rveel_npf_publication_job_outcomes AS outcome
                 WHERE outcome.job_id = job.job_id
                   AND outcome.status IN (
-                    'intent_persisted', 'dispatching', 'uncertain', 'readback_required'
+                    'intent_persisted', 'dispatching', 'uncertain', 'readback_required',
+                    'mismatch', 'manual_review'
                   )
              )
            )
@@ -297,7 +300,7 @@ export async function recoverExpiredNpfPublicationJobs(
          LEFT JOIN rveel_npf_gtin_reservations AS reservation
            ON reservation.canonical_gtin = job.canonical_gtin
           AND reservation.destination = job.destination
-        WHERE job.status IN ('running', 'awaiting_auth', 'queued')
+        WHERE job.status IN ('running', 'awaiting_auth', 'awaiting_off_fields', 'queued')
           AND (
             reservation.canonical_gtin IS NULL
             OR reservation.lease_expires_at <= $1
@@ -337,6 +340,7 @@ export async function recoverExpiredNpfPublicationJobs(
         `UPDATE rveel_npf_publication_jobs
             SET status = CASE
                   WHEN status = 'awaiting_auth' THEN 'awaiting_auth'
+                  WHEN status = 'awaiting_off_fields' THEN 'awaiting_off_fields'
                   ELSE 'queued'
                 END,
                 next_attempt_at = $2,
@@ -369,7 +373,8 @@ export async function findActiveNpfPublicationJob(
       WHERE receipt_id = $1
         AND intent_sha256 = $2
         AND status IN (
-          'queued', 'running', 'completed', 'blocked', 'manual_review', 'awaiting_auth'
+          'queued', 'running', 'completed', 'blocked', 'manual_review',
+          'awaiting_auth', 'awaiting_off_fields'
         )
       ORDER BY created_at DESC, job_id DESC
       LIMIT 1`,
@@ -482,7 +487,10 @@ export async function recordNpfPublicationTrackResult(
         AND reservation.destination = job.destination
       WHERE outcome.job_id = $1
         AND outcome.track = $2
-        AND outcome.status IN ('intent_persisted', 'dispatching', 'uncertain', 'readback_required')
+        AND outcome.status IN (
+          'intent_persisted', 'dispatching', 'uncertain', 'readback_required',
+          'mismatch', 'manual_review'
+        )
         AND job.job_id = outcome.job_id
         AND job.reservation_owner_id = $3
         AND job.reservation_fencing_version = $4
@@ -507,12 +515,13 @@ export async function finishNpfPublicationJob(
   input: {
     jobId: string;
     fence: NpfPublicationFence;
-    status: 'completed' | 'blocked' | 'manual_review' | 'awaiting_auth';
+    status: 'completed' | 'blocked' | 'manual_review' | 'awaiting_auth' | 'awaiting_off_fields';
     summary: string;
     executionOwnerId?: string | null;
   }
 ): Promise<boolean> {
-  const terminal = input.status !== 'awaiting_auth';
+  const terminal =
+    input.status !== 'awaiting_auth' && input.status !== 'awaiting_off_fields';
   const result = await db.query(
     `UPDATE rveel_npf_publication_jobs AS job
         SET status = $4,
@@ -522,7 +531,7 @@ export async function finishNpfPublicationJob(
             execution_owner_id = CASE WHEN $6::boolean THEN NULL ELSE execution_owner_id END,
             execution_lease_expires_at = CASE WHEN $6::boolean THEN NULL ELSE execution_lease_expires_at END,
             next_attempt_at = CASE
-              WHEN $4 = 'awaiting_auth' THEN NOW() + INTERVAL '1 minute'
+              WHEN $4 IN ('awaiting_auth', 'awaiting_off_fields') THEN NOW() + INTERVAL '1 minute'
               ELSE next_attempt_at
             END
        FROM rveel_npf_gtin_reservations AS reservation
@@ -578,7 +587,9 @@ export async function recordNpfPublicationReconciliation(
         AND reservation.destination = job.destination
       WHERE outcome.job_id = $1
         AND outcome.track = $2
-        AND outcome.status IN ('uncertain', 'readback_required', 'dispatching')
+        AND outcome.status IN (
+          'uncertain', 'readback_required', 'dispatching', 'mismatch', 'manual_review'
+        )
         AND job.job_id = outcome.job_id
         AND job.reservation_owner_id = $3
         AND job.reservation_fencing_version = $4

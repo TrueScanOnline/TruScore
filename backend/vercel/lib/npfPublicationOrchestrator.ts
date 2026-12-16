@@ -42,7 +42,11 @@ import {
   admissionKeyFromEaTrackDetail,
   redeemNpfEaAdmissionIfAuthorized,
 } from './npfEaAdmissionRedeem';
-import { publishNpfOffFieldsWithReadback } from './npfOffFieldsPublication';
+import {
+  buildNpfApprovedOffFieldsFromCandidate,
+  isRecoverableOffFieldsDetail,
+  publishNpfOffFieldsWithReadback,
+} from './npfOffFieldsPublication';
 
 export const NPF_EA_TRACK_BLOCK = 'NPF_EA_DURABLE_AUTHORIZATION_REQUIRED' as const;
 
@@ -56,7 +60,7 @@ type TrackTerminal =
 
 export type NpfPublicationSequenceResult = {
   jobId: string;
-  status: 'completed' | 'blocked' | 'manual_review' | 'awaiting_auth';
+  status: 'completed' | 'blocked' | 'manual_review' | 'awaiting_auth' | 'awaiting_off_fields';
   tracks: Record<NpfPublicationTrack, TrackTerminal>;
   /** Catalogue may be available while processing incomplete. */
   productAvailable: boolean;
@@ -399,11 +403,19 @@ export async function runNpfPublicationOrchestrator(input: {
     terminal.images = imageOutcome.status;
   }
 
-  // --- OFF ingredients/nutrition fields: only after identity + EA (F1/F2) ---
+  // --- OFF ingredients/nutrition fields: only after identity + EA (F1/F2/021) ---
   const refreshedOutcomes = await ops.loadOutcomes(pool, job.jobId);
   const offFieldsOutcome = outcomeFor(refreshedOutcomes, 'off_fields');
   const eaConfirmed = terminal.ea_admission === 'confirmed';
   const identityConfirmed = terminal.identity_fields === 'confirmed';
+  const offFieldsRetryable =
+    !!offFieldsOutcome &&
+    ['intent_persisted', 'readback_required', 'mismatch', 'manual_review'].includes(
+      offFieldsOutcome.status
+    ) &&
+    (offFieldsOutcome.status === 'intent_persisted' ||
+      isRecoverableOffFieldsDetail(offFieldsOutcome.detail));
+
   if (!identityConfirmed || !eaConfirmed) {
     terminal.off_fields = 'manual_review';
     if (offFieldsOutcome?.status === 'intent_persisted') {
@@ -415,14 +427,23 @@ export async function runNpfPublicationOrchestrator(input: {
         detail: `npf_off_fields_blocked_until_identity_and_ea;identity=${terminal.identity_fields};ea=${terminal.ea_admission}`,
       });
     }
-  } else if (offFieldsOutcome?.status === 'intent_persisted') {
-    const claimed = await ops.claimTrack(pool as never, job.jobId, 'off_fields', fence);
-    if (claimed) {
-      const eaDetail =
-        outcomeFor(refreshedOutcomes, 'ea_admission')?.detail ||
-        outcomeFor(outcomes, 'ea_admission')?.detail ||
-        '';
-      const submissionKey = admissionKeyFromEaTrackDetail(eaDetail);
+  } else if (offFieldsOutcome?.status === 'confirmed') {
+    terminal.off_fields = 'confirmed';
+  } else if (offFieldsOutcome?.status === 'blocked') {
+    terminal.off_fields = 'blocked';
+  } else if (offFieldsRetryable) {
+    const eaDetail =
+      outcomeFor(refreshedOutcomes, 'ea_admission')?.detail ||
+      outcomeFor(outcomes, 'ea_admission')?.detail ||
+      '';
+    const submissionKey = admissionKeyFromEaTrackDetail(eaDetail);
+    const approvedFields = buildNpfApprovedOffFieldsFromCandidate({
+      barcode: job.canonicalGtin,
+      ingredientsText: candidate.ingredientsText,
+      nutritionText: candidate.nutritionText,
+    });
+
+    const runPublish = async () => {
       if (!submissionKey) {
         terminal.off_fields = 'manual_review';
         await ops.recordTrack(pool, {
@@ -432,47 +453,55 @@ export async function runNpfPublicationOrchestrator(input: {
           status: 'manual_review',
           detail: 'npf_off_fields_admission_key_missing',
         });
-      } else {
-        const published = await ops.publishOffFields({
-          pool,
-          barcode: job.canonicalGtin,
-          submissionKey,
-          destination: job.destination,
-          intentIngredientsText: String(candidate.ingredientsText || ''),
-        });
-        terminal.off_fields =
-          published.status === 'confirmed'
-            ? 'confirmed'
-            : published.status === 'mismatch'
-              ? 'mismatch'
-              : published.status === 'readback_required'
-                ? 'readback_required'
-                : published.status === 'blocked'
-                  ? 'blocked'
-                  : 'manual_review';
+        return;
+      }
+      if (!approvedFields) {
+        terminal.off_fields = 'manual_review';
         await ops.recordTrack(pool, {
           jobId: job.jobId,
           track: 'off_fields',
           fence,
-          status:
-            terminal.off_fields === 'readback_required'
-              ? 'readback_required'
-              : terminal.off_fields,
-          detail: published.detail,
+          status: 'manual_review',
+          detail: 'npf_off_fields_intent_incomplete:approved_payload_unbuildable',
         });
+        return;
       }
+      const published = await ops.publishOffFields({
+        pool,
+        barcode: job.canonicalGtin,
+        submissionKey,
+        destination: job.destination,
+        approvedFields,
+      });
+      terminal.off_fields =
+        published.status === 'confirmed'
+          ? 'confirmed'
+          : published.status === 'mismatch'
+            ? 'mismatch'
+            : published.status === 'readback_required'
+              ? 'readback_required'
+              : published.status === 'blocked'
+                ? 'blocked'
+                : 'manual_review';
+      await ops.recordTrack(pool, {
+        jobId: job.jobId,
+        track: 'off_fields',
+        fence,
+        status:
+          terminal.off_fields === 'readback_required'
+            ? 'readback_required'
+            : terminal.off_fields,
+        detail: published.detail,
+      });
+    };
+
+    if (offFieldsOutcome.status === 'intent_persisted') {
+      const claimed = await ops.claimTrack(pool as never, job.jobId, 'off_fields', fence);
+      if (claimed) await runPublish();
+    } else {
+      // Already dispatched / interrupted read-back / recoverable mismatch — reconcile without resealing.
+      await runPublish();
     }
-  } else if (
-    offFieldsOutcome?.status === 'confirmed' ||
-    offFieldsOutcome?.status === 'blocked' ||
-    offFieldsOutcome?.status === 'mismatch' ||
-    offFieldsOutcome?.status === 'manual_review' ||
-    offFieldsOutcome?.status === 'readback_required'
-  ) {
-    terminal.off_fields =
-      offFieldsOutcome.status === 'readback_required'
-        ? 'readback_required'
-        : (offFieldsOutcome.status as TrackTerminal);
   }
 
   const productAvailable = terminal.identity_fields === 'confirmed';
@@ -482,24 +511,41 @@ export async function runNpfPublicationOrchestrator(input: {
     terminal.ea_admission === 'confirmed' &&
     terminal.off_fields === 'confirmed';
 
-  // Do not permanently seal awaiting_auth as a terminal blocked completion that
-  // prevents later authorised EA continuation — keep job recoverable.
+  const offFieldsRecoverableIncomplete =
+    !processingComplete &&
+    eaConfirmed &&
+    identityConfirmed &&
+    terminal.off_fields !== 'blocked' &&
+    terminal.off_fields !== 'confirmed' &&
+    isRecoverableOffFieldsDetail(
+      outcomeFor(await ops.loadOutcomes(pool, job.jobId), 'off_fields')?.detail ||
+        terminal.off_fields
+    );
+
+  // Do not permanently seal awaiting_auth / recoverable OFF-field states.
   const status: NpfPublicationSequenceResult['status'] = processingComplete
     ? 'completed'
     : terminal.ea_admission === 'awaiting_auth' &&
         terminal.identity_fields === 'confirmed' &&
         (terminal.images === 'confirmed' || terminal.images === 'manual_review')
       ? 'awaiting_auth'
-      : terminal.identity_fields === 'blocked' ||
-          terminal.images === 'blocked' ||
-          terminal.off_fields === 'blocked'
-        ? 'blocked'
-        : 'manual_review';
+      : offFieldsRecoverableIncomplete
+        ? 'awaiting_off_fields'
+        : terminal.identity_fields === 'blocked' ||
+            terminal.images === 'blocked' ||
+            terminal.off_fields === 'blocked'
+          ? 'blocked'
+          : 'manual_review';
 
   const finished = await ops.finishJob(pool, {
     jobId: job.jobId,
     fence,
-    status: status === 'awaiting_auth' ? 'awaiting_auth' : status,
+    status:
+      status === 'awaiting_auth'
+        ? 'awaiting_auth'
+        : status === 'awaiting_off_fields'
+          ? 'awaiting_off_fields'
+          : status,
     summary: JSON.stringify({ ...terminal, productAvailable, processingComplete }),
     executionOwnerId: job.executionOwnerId,
   });
@@ -508,7 +554,11 @@ export async function runNpfPublicationOrchestrator(input: {
   await ops.updateLifecycle(
     pool,
     candidate.receiptId,
-    productAvailable ? 'available' : status === 'awaiting_auth' ? 'processing' : 'delayed',
+    productAvailable
+      ? 'available'
+      : status === 'awaiting_auth' || status === 'awaiting_off_fields'
+        ? 'processing'
+        : 'delayed',
     productAvailable && processingComplete
       ? 'published'
       : productAvailable

@@ -30,16 +30,29 @@ const GTIN = '9414125000103';
 const PACK_INGREDIENTS = 'Wheat flour, wheat Cornflour 322, salt, sugar, 120, 160c, 500';
 const ROOT = path.join(__dirname, '../../../../../');
 
+function complete020ApprovedFields(): Record<string, string> {
+  return projectOffWriteFields({
+    barcode: GTIN,
+    ingredientsText: PACK_INGREDIENTS,
+    nutrition: {
+      basis: 'per_100g',
+      nutritionComplete: true,
+      amounts: [
+        { attribute: 'energy-kj', value: 1500, unit: 'kJ' },
+        { attribute: 'fat', value: 3.2, unit: 'g' },
+        { attribute: 'saturated-fat', value: 1.1, unit: 'g' },
+        { attribute: 'carbohydrates', value: 72.1, unit: 'g' },
+        { attribute: 'sugars', value: 1.1, unit: 'g' },
+        { attribute: 'proteins', value: 7.5, unit: 'g' },
+        { attribute: 'sodium', value: 225, unit: 'mg' },
+      ],
+    },
+  })!;
+}
+
 describe('020 F1 — OFF field read-back completion', () => {
   it('matches intent to read-back and fails on mismatch / empty / retrieval failure', () => {
-    const fields = projectOffWriteFields({
-      barcode: GTIN,
-      ingredientsText: PACK_INGREDIENTS,
-      nutrition: {
-        basis: 'per_100g',
-        amounts: [{ attribute: 'carbohydrates', value: 72.1, unit: 'g' }],
-      },
-    })!;
+    const fields = complete020ApprovedFields();
     const intent = intentFromOffDispatchFields([fields]);
     expect(intent.ingredientsText).toBe(PACK_INGREDIENTS);
     expect(intent.nutriments['carbohydrates_100g']).toBe(72.1);
@@ -49,8 +62,9 @@ describe('020 F1 — OFF field read-back completion', () => {
         available: true,
         retrievalFailed: false,
         ingredientsText: PACK_INGREDIENTS,
-        nutriments: { carbohydrates_100g: 72.1 },
+        nutriments: { ...intent.nutriments },
         nutritionDataPer: '100g',
+        nutrientUnits: { ...intent.units },
       }).ok
     ).toBe(true);
 
@@ -59,8 +73,9 @@ describe('020 F1 — OFF field read-back completion', () => {
         available: true,
         retrievalFailed: false,
         ingredientsText: 'different',
-        nutriments: { carbohydrates_100g: 72.1 },
+        nutriments: { ...intent.nutriments },
         nutritionDataPer: '100g',
+        nutrientUnits: { ...intent.units },
       })
     ).toMatchObject({ ok: false, reason: 'ingredients_mismatch' });
 
@@ -71,18 +86,20 @@ describe('020 F1 — OFF field read-back completion', () => {
         ingredientsText: null,
         nutriments: {},
         nutritionDataPer: null,
+        nutrientUnits: {},
       })
     ).toMatchObject({ ok: false, reason: 'retrieval_failed' });
 
     expect(
       matchNpfOffFieldsReadback(
-        { ingredientsText: '', nutriments: {} },
+        { ingredientsText: '', nutriments: {}, units: {}, requiredNutrientKeys: [] },
         {
           available: true,
           retrievalFailed: false,
           ingredientsText: '',
           nutriments: {},
           nutritionDataPer: null,
+          nutrientUnits: {},
         }
       )
     ).toMatchObject({ ok: false, reason: 'intent_empty' });
@@ -96,12 +113,13 @@ describe('020 F1 — OFF field read-back completion', () => {
 
 describe('020 F2 — admission separated from gated dispatch', () => {
   it('zero dispatch / unarmed gates leave publication incomplete', async () => {
+    const approved = complete020ApprovedFields();
     const unarmed = await publishNpfOffFieldsWithReadback({
       pool: {} as Pool,
       barcode: GTIN,
       submissionKey: 'npf-ea:test',
       destination: 'public',
-      intentIngredientsText: PACK_INGREDIENTS,
+      approvedFields: approved,
       env: {
         OFF_LIVE_WRITE_EXECUTE: '0',
         NPF_PUBLIC_OFF_WRITES: '0',
@@ -116,7 +134,7 @@ describe('020 F2 — admission separated from gated dispatch', () => {
       barcode: GTIN,
       submissionKey: 'npf-ea:test',
       destination: 'public',
-      intentIngredientsText: PACK_INGREDIENTS,
+      approvedFields: approved,
       env: {
         OFF_LIVE_WRITE_EXECUTE: '1',
         NPF_PUBLIC_OFF_WRITES: '1',
@@ -124,24 +142,29 @@ describe('020 F2 — admission separated from gated dispatch', () => {
         NPF_PUBLIC_OFF_ALLOW_BARCODE: GTIN,
         RVEEL_EVIDENCE_AUTHORITY_ENV: 'uat',
       } as NodeJS.ProcessEnv,
+      listDispatchRows: async () => [],
       dispatch: async () => ({ sent: 0, failed: 0 }),
     });
     expect(zero).toMatchObject({ status: 'manual_review', detail: 'npf_off_fields_zero_dispatch' });
   });
 
   it('failed dispatch and mismatched read-back stay incomplete', async () => {
+    const approved = complete020ApprovedFields();
     const failed = await publishNpfOffFieldsWithReadback({
       pool: {} as Pool,
       barcode: GTIN,
       submissionKey: 'npf-ea:test',
       destination: 'public',
-      intentIngredientsText: PACK_INGREDIENTS,
+      approvedFields: approved,
       env: {
         OFF_LIVE_WRITE_EXECUTE: '1',
         NPF_PUBLIC_OFF_WRITES: '1',
         NPF_PUBLIC_OFF_CONSENT: '1',
         NPF_PUBLIC_OFF_ALLOW_BARCODE: GTIN,
       } as NodeJS.ProcessEnv,
+      listDispatchRows: async () => [
+        { submissionKey: 'npf-ea:test', status: 'pending', fields: approved },
+      ],
       dispatch: async () => ({ sent: 0, failed: 1 }),
     });
     expect(failed.status).not.toBe('confirmed');
@@ -151,21 +174,24 @@ describe('020 F2 — admission separated from gated dispatch', () => {
       barcode: GTIN,
       submissionKey: 'npf-ea:test',
       destination: 'public',
-      intentIngredientsText: PACK_INGREDIENTS,
+      approvedFields: approved,
       env: {
         OFF_LIVE_WRITE_EXECUTE: '1',
         NPF_PUBLIC_OFF_WRITES: '1',
         NPF_PUBLIC_OFF_CONSENT: '1',
         NPF_PUBLIC_OFF_ALLOW_BARCODE: GTIN,
       } as NodeJS.ProcessEnv,
+      listDispatchRows: async () => [
+        { submissionKey: 'npf-ea:test', status: 'pending', fields: approved },
+      ],
       dispatch: async () => ({ sent: 1, failed: 0 }),
-      listQueuedFields: async () => [{ ingredients_text: PACK_INGREDIENTS }],
       readBack: async () => ({
         available: true,
         retrievalFailed: false,
         ingredientsText: 'OTHER',
         nutriments: {},
         nutritionDataPer: null,
+        nutrientUnits: {},
       }),
     });
     expect(mismatch.status).toBe('mismatch');

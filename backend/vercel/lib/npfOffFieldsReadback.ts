@@ -1,6 +1,6 @@
 /**
- * Independent OFF ingredients/nutrition read-back for NPF publication completion (020 F1).
- * Does not write. Compares dispatched field intent to live World OFF product JSON.
+ * Independent OFF ingredients/nutrition read-back for NPF publication completion.
+ * Does not write. Compares the immutable approved payload to live World OFF product JSON.
  */
 
 import { officialOffWriteTarget } from '../truescan-src/evidenceAuthority/authority';
@@ -10,6 +10,10 @@ export type NpfOffFieldIntent = {
   ingredientsText: string;
   nutriments: Record<string, number>;
   nutritionDataPer?: string;
+  /** Write-form unit keys from the approved payload (nutriment_*_unit). */
+  units: Record<string, string>;
+  /** Every nutrient read-key that must be present on OFF for confirmation. */
+  requiredNutrientKeys: string[];
 };
 
 export type NpfOffFieldReadback = {
@@ -18,6 +22,7 @@ export type NpfOffFieldReadback = {
   ingredientsText: string | null;
   nutriments: Record<string, number>;
   nutritionDataPer: string | null;
+  nutrientUnits: Record<string, string>;
 };
 
 export type NpfOffFieldMatchResult =
@@ -29,7 +34,11 @@ export type NpfOffFieldMatchResult =
         | 'product_unavailable'
         | 'ingredients_mismatch'
         | 'nutrition_mismatch'
-        | 'intent_empty';
+        | 'basis_mismatch'
+        | 'unit_mismatch'
+        | 'required_field_missing'
+        | 'intent_empty'
+        | 'intent_incomplete';
       detail?: string;
     };
 
@@ -44,28 +53,105 @@ export function offReadKeyForWriteField(writeKey: string, nutritionDataPer?: str
   return `${rest}_${suffix}`;
 }
 
+/**
+ * Build read-back intent from a single immutable approved OFF field map.
+ * Does not aggregate queued dispatch rows (021 #2).
+ */
+export function intentFromApprovedOffFields(
+  approvedFields: Record<string, string>
+): NpfOffFieldIntent {
+  const ingredientsText =
+    typeof approvedFields.ingredients_text === 'string'
+      ? approvedFields.ingredients_text.trim()
+      : '';
+  const nutritionDataPer =
+    typeof approvedFields.nutrition_data_per === 'string' &&
+    approvedFields.nutrition_data_per.trim()
+      ? approvedFields.nutrition_data_per.trim()
+      : undefined;
+  const nutriments: Record<string, number> = {};
+  const units: Record<string, string> = {};
+  const requiredNutrientKeys: string[] = [];
+
+  for (const [key, raw] of Object.entries(approvedFields)) {
+    if (key.endsWith('_unit') && key.startsWith('nutriment_')) {
+      const nutrient = key.slice('nutriment_'.length, -'_unit'.length);
+      if (typeof raw === 'string' && raw.trim()) units[nutrient] = raw.trim();
+      continue;
+    }
+    const readKey = offReadKeyForWriteField(key, nutritionDataPer);
+    if (!readKey) continue;
+    const value = Number(raw);
+    if (!Number.isFinite(value)) continue;
+    nutriments[readKey] = value;
+    if (!requiredNutrientKeys.includes(readKey)) requiredNutrientKeys.push(readKey);
+  }
+
+  return {
+    ingredientsText,
+    nutriments,
+    nutritionDataPer,
+    units,
+    requiredNutrientKeys: requiredNutrientKeys.sort(),
+  };
+}
+
+/**
+ * @deprecated Prefer intentFromApprovedOffFields. Aggregating queued rows is the
+ * failure mode Instruction 021 #2 forbids for verification.
+ */
 export function intentFromOffDispatchFields(
   fieldSets: Array<Record<string, string>>
 ): NpfOffFieldIntent {
-  let ingredientsText = '';
-  let nutritionDataPer: string | undefined;
-  const nutriments: Record<string, number> = {};
+  const merged: Record<string, string> = {};
   for (const fields of fieldSets) {
-    if (typeof fields.ingredients_text === 'string' && fields.ingredients_text.trim()) {
-      ingredientsText = fields.ingredients_text.trim();
-    }
-    if (typeof fields.nutrition_data_per === 'string' && fields.nutrition_data_per.trim()) {
-      nutritionDataPer = fields.nutrition_data_per.trim();
-    }
-    for (const [key, raw] of Object.entries(fields)) {
-      const readKey = offReadKeyForWriteField(key, nutritionDataPer);
-      if (!readKey) continue;
-      const value = Number(raw);
-      if (!Number.isFinite(value)) continue;
-      nutriments[readKey] = value;
+    Object.assign(merged, fields);
+  }
+  return intentFromApprovedOffFields(merged);
+}
+
+/** Required panel attributes (aside from energy) that an approved NPF payload must carry. */
+export const NPF_OFF_REQUIRED_NUTRIENT_STEMS = [
+  'fat',
+  'saturated-fat',
+  'carbohydrates',
+  'sugars',
+  'proteins',
+  'sodium',
+] as const;
+
+export function approvedOffPayloadIsComplete(intent: NpfOffFieldIntent): {
+  ok: boolean;
+  detail?: string;
+} {
+  if (!intent.ingredientsText.trim()) {
+    return { ok: false, detail: 'ingredients_text_missing' };
+  }
+  if (!intent.nutritionDataPer) {
+    return { ok: false, detail: 'nutrition_data_per_missing' };
+  }
+  const stems = new Set(
+    intent.requiredNutrientKeys.map((key) => key.replace(/_(100g|100ml|serving)$/, ''))
+  );
+  const hasEnergy = stems.has('energy-kj') || stems.has('energy-kcal');
+  if (!hasEnergy) return { ok: false, detail: 'energy_missing' };
+  for (const stem of NPF_OFF_REQUIRED_NUTRIENT_STEMS) {
+    if (!stems.has(stem)) return { ok: false, detail: `required_nutrient_missing:${stem}` };
+  }
+  for (const stem of NPF_OFF_REQUIRED_NUTRIENT_STEMS) {
+    if (intent.nutritionDataPer === '100g' && !intent.units[stem]) {
+      // Unit keys are part of the approved write payload for per_100g.
+      return { ok: false, detail: `unit_missing:${stem}` };
     }
   }
-  return { ingredientsText, nutriments, nutritionDataPer };
+  return { ok: true };
+}
+
+/** Numeric compare with OFF float noise tolerance. */
+export function nutrientsMatchWithinPrecision(expected: number, got: number): boolean {
+  const scale = Math.max(1, Math.abs(expected));
+  const tol = Math.max(0.051, scale * 1e-6);
+  return Math.abs(got - expected) <= tol;
 }
 
 export function matchNpfOffFieldsReadback(
@@ -75,20 +161,41 @@ export function matchNpfOffFieldsReadback(
   if (!intent.ingredientsText.trim() && Object.keys(intent.nutriments).length === 0) {
     return { ok: false, reason: 'intent_empty' };
   }
+  const completeness = approvedOffPayloadIsComplete(intent);
+  if (!completeness.ok) {
+    return { ok: false, reason: 'intent_incomplete', detail: completeness.detail };
+  }
   if (readback.retrievalFailed) return { ok: false, reason: 'retrieval_failed' };
   if (!readback.available) return { ok: false, reason: 'product_unavailable' };
-  if (intent.ingredientsText.trim()) {
-    const got = (readback.ingredientsText || '').trim();
-    if (got !== intent.ingredientsText.trim()) {
-      return { ok: false, reason: 'ingredients_mismatch', detail: `off=${got.slice(0, 80)}` };
+
+  const gotIngredients = (readback.ingredientsText || '').trim();
+  if (gotIngredients !== intent.ingredientsText.trim()) {
+    return { ok: false, reason: 'ingredients_mismatch', detail: `off=${gotIngredients.slice(0, 80)}` };
+  }
+
+  if (
+    intent.nutritionDataPer &&
+    (readback.nutritionDataPer || '').trim() !== intent.nutritionDataPer
+  ) {
+    return {
+      ok: false,
+      reason: 'basis_mismatch',
+      detail: `expected ${intent.nutritionDataPer} got ${readback.nutritionDataPer}`,
+    };
+  }
+
+  for (const key of intent.requiredNutrientKeys) {
+    if (!(key in readback.nutriments)) {
+      return { ok: false, reason: 'required_field_missing', detail: `missing:${key}` };
     }
   }
+
   for (const [key, expected] of Object.entries(intent.nutriments)) {
     const got = readback.nutriments[key];
     if (typeof got !== 'number' || !Number.isFinite(got)) {
       return { ok: false, reason: 'nutrition_mismatch', detail: `missing:${key}` };
     }
-    if (Math.abs(got - expected) > 0.051) {
+    if (!nutrientsMatchWithinPrecision(expected, got)) {
       return {
         ok: false,
         reason: 'nutrition_mismatch',
@@ -96,6 +203,18 @@ export function matchNpfOffFieldsReadback(
       };
     }
   }
+
+  for (const [stem, expectedUnit] of Object.entries(intent.units)) {
+    const gotUnit = readback.nutrientUnits[stem];
+    if (gotUnit && gotUnit !== expectedUnit) {
+      return {
+        ok: false,
+        reason: 'unit_mismatch',
+        detail: `${stem}: expected ${expectedUnit} got ${gotUnit}`,
+      };
+    }
+  }
+
   return { ok: true };
 }
 
@@ -107,11 +226,24 @@ export async function readBackNpfOffProductFields(input: {
   const env = input.env || process.env;
   const origin = publicOrigin(env);
   if (!origin) {
-    return { available: false, retrievalFailed: true, ingredientsText: null, nutriments: {}, nutritionDataPer: null };
+    return {
+      available: false,
+      retrievalFailed: true,
+      ingredientsText: null,
+      nutriments: {},
+      nutritionDataPer: null,
+      nutrientUnits: {},
+    };
   }
-  // Containment: only the official World OFF host.
   if (!officialOffWriteTarget(`${origin}/cgi/product_jqm2.pl`)) {
-    return { available: false, retrievalFailed: true, ingredientsText: null, nutriments: {}, nutritionDataPer: null };
+    return {
+      available: false,
+      retrievalFailed: true,
+      ingredientsText: null,
+      nutriments: {},
+      nutritionDataPer: null,
+      nutrientUnits: {},
+    };
   }
   const fetchImpl = input.fetchImpl || fetch;
   const url = `${origin}/api/v2/product/${encodeURIComponent(input.barcode)}.json?fields=ingredients_text,nutriments,nutrition_data_per,product_name`;
@@ -126,6 +258,7 @@ export async function readBackNpfOffProductFields(input: {
         ingredientsText: null,
         nutriments: {},
         nutritionDataPer: null,
+        nutrientUnits: {},
       };
     }
     const body = (await response.json()) as {
@@ -143,11 +276,16 @@ export async function readBackNpfOffProductFields(input: {
         ingredientsText: null,
         nutriments: {},
         nutritionDataPer: null,
+        nutrientUnits: {},
       };
     }
     const nutriments: Record<string, number> = {};
+    const nutrientUnits: Record<string, string> = {};
     for (const [key, value] of Object.entries(body.product.nutriments || {})) {
       if (typeof value === 'number' && Number.isFinite(value)) nutriments[key] = value;
+      if (typeof value === 'string' && key.endsWith('_unit')) {
+        nutrientUnits[key.slice(0, -'_unit'.length)] = value;
+      }
     }
     return {
       available: true,
@@ -157,6 +295,7 @@ export async function readBackNpfOffProductFields(input: {
       nutriments,
       nutritionDataPer:
         typeof body.product.nutrition_data_per === 'string' ? body.product.nutrition_data_per : null,
+      nutrientUnits,
     };
   } catch {
     return {
@@ -165,6 +304,7 @@ export async function readBackNpfOffProductFields(input: {
       ingredientsText: null,
       nutriments: {},
       nutritionDataPer: null,
+      nutrientUnits: {},
     };
   }
 }

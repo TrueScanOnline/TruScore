@@ -1,0 +1,231 @@
+﻿node.exe : PASS src/__tests__/unit/identity/resolveSharedIdentityContext.test.ts (7.156 s)
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS src/__test...st.ts (7.156 s):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  resolveSharedIdentityContext (Slice 1)
+    √ does_not_expose_AU_NZ_as_public_market (94 ms)
+    √ emits ambiguity flags for multiple brand candidates (2 ms)
+
+PASS src/__tests__/unit/dynamicSignals/resultIsolation.progressive.test.ts (9.067 s)
+  Dynamic Signals result isolation (pre-UAT)
+    √ product/TruScore result builds even if Signals evaluation fails (91 ms)
+    √ evaluateDynamicSignalsAssetSafe contains thrown matcher failures (10 ms)
+    √ Signals can arrive after primary result without recomputing/changing TruScore (12 ms)
+    √ no Node filesystem dependency is required on-device for Asset runtime entrypoints (38 ms)
+    √ repeated load calls do not reparse the Asset / A-data embed (5 ms)
+    √ evaluation key is stable across ordinary loading transitions (markings unchanged) (1 ms)
+    √ positive and no-Signal cases still behave as approved via progressive path (536 ms)
+
+PASS src/__tests__/unit/lib/rateability/wave3UatNarrowCorrection.test.ts (9.443 s)
+  Wave 3 UAT narrow correction
+    A — W3-S27 founder-edit prefix
+      √ uses the exact consumer prefix token (43 ms)
+    B — Transparency Origins contribution
+      √ exposes live Origins when Origins lane is unassessed even if ingredient clarity is also unassessed (90 ms)
+      √ keeps Origins live when ingredient clarity is resolved and Origins is not (29 ms)
+      √ deduping ingredients_nutrition must not remove a separate Origins route key (3 ms)
+    C — Coles frozen raspberries 9310645318080 NOVA 1 production path
+      √ fails the existing NOVA 1 rescue gate: No ingredients text — no methodology expansion (7 ms)
+      √ Body is Nutri-Score A only (22) — Whole Produce excluded; NOVA +3 absent (4 ms)
+
+PASS src/__tests__/unit/wave5/governedOutcomeOracle.section10_2.test.ts (10.009 s)
+  doctrine §10.2 governed-outcome oracle
+    B0-invariant publication shapes (not C-1–C-4 presentation)
+      √ G-01 checking: no published numbers and no contribution invitations (318 ms)
+      √ Body NR without nutrition or processing keeps Body unpublished (19 ms)
+      √ Body rates when Nutri-Score and NOVA lanes are present (8 ms)
+      √ any pillar NR keeps Overall unpublished (10 ms)
+    approved C-1–C-4 consumer outcomes (intentional deltas from pre-corrective leaks)
+      √ C-1 / C-3: Checking never paints or shares an overall number (6 ms)
+      √ C-1 / C-3: Overall NR never paints or shares an internal sum (25 ms)
+      √ C-2: Highlights receive published pillar scores only, including genuine zero when Rated (42 ms)
+      √ C-4: contribution invitations stay false until publication is settled (9 ms)
+
+PASS src/__tests__/unit/certifications/packetInformationJourneys.test.ts (12.094 s)
+  governed certification assets
+    √ loads the same rows as the CSV seed files (91 ms)
+  Packet information journeys J1-J12
+    √ J1 admits Gluten Free as packet wording and does not shortlist a certifier (476 ms)
+    √ J2 admits a governed mark and Gluten Free as separate propositions (57 ms)
+    √ J3 asks for a closer photo and does not list subject-matter certifiers (2 ms)
+    √ J4 shows ACO Certified Organic at +2 and hides generic Organic +1 (63 ms)
+    √ J5 removes ACO and restores generic Organic without resurrecting ACO (43 ms)
+    √ J6 keeps UTZ distinct from Rainforest Alliance and applies the existing +6 mapping (20 ms)
+    √ J7 shows Fairtrade when scope is unresolved and withholds a scope-dependent assessment (24 ms)
+    √ J8 shows Fairtrade / Cocoa and does not infer whole-product scope (27 ms)
+    √ J9 admits unmatched wording as packet information and does not promote it when later recognised (38 ms)
+    √ J10 does not solicit an identical current certification (10 ms)
+    √ J11 keeps a current certification when a new photo does not detect it (20 ms)
+    √ J12 changes or removes the current proposition and does not restore the old one (87 ms)
+    √ shortlists only variants of one family, and a Not-a-certification disposition does not escalate (3 ms)
+  founder adjudication
+    √ keeps OFF Fairtrade scoring and does not treat generic contribution wording as Fairtrade (2 ms)
+    √ scores governed Fairtrade +6 for whole-product, ingredient, and unresolved scope (53 ms)
+    √ scores a contributed MSC certification +4 without the validation flag (28 ms)
+    √ does not resurrect an older version after consumer or founder withdrawal, including reload (47 ms)
+
+PASS src/__tests__/unit/contribution/consumerSurfaceJourneys.test.ts (12.351 s)
+  consumer surface journeys
+    √ shows ACO Certified Organic once, including after a second score from the same snapshot (540 ms)
+    √ restores a single generic Organic presentation when ACO is no longer current (143 ms)
+    √ uses Change and Add on the reachable contribution surfaces and keeps assessment Add direct (38 ms)
+    √ opens a recognised card mark in Change packet information (18 ms)
+    √ shows current packet propositions for Change and a clean Add without an empty Remove row (16 ms)
+    √ keeps Product of Chile on Change and starts Add without that proposition or manufactured wording (22 ms)
+
+PASS src/__tests__/golden/scanOutputContract.golden.test.ts
+  scan output contract (golden)
+    √ default / omitted mode is governed-only — legacy product.recalls do not become Signal cards (28 ms)
+    √ matches frozen baseline — no recall, high completeness (3 ms)
+    √ matches frozen baseline — NZ market metadata (2 ms)
+    √ governed default — web_search does not add public transparency Signal (coverage flag only) (2 ms)
+    √ production builder has no transitional escape hatch — unknown mode props cannot restore legacy cards (2 ms)
+    √ governed default — low completeness does not add Limited Product Data Signal (28 ms)
+    √ matches frozen baseline — partial terminal adds analysis_incomplete flag (2 ms)
+    √ governed default — preference hits do not become public Signal cards (2 ms)
+
+PASS src/__tests__/unit/evidenceAuthority/wave4aSharedAuthority.test.ts (12.974 s)
+  Wave 4A shared evidence authority
+    √ keeps the migration identical to the Postgres schema and locks subject rows (461 ms)
+    √ fails a runtime evidence request when the authority schema is absent (48 ms)
+    √ allocates distinct versions for concurrent same-subject submissions (90 ms)
+    √ returns the existing outcome for an idempotent retry (253 ms)
+    √ lets the latest admitted version prevail and keeps earlier content immutable (123 ms)
+    √ does not reinstate the previous admitted version after founder withdrawal (25 ms)
+    √ ignores forged client authority fields and admits without a confirmation (21 ms)
+    √ rejects self-confirmation and marks review_required after two disputes without withdrawing (27 ms)
+    √ gives both devices the same prevailing snapshot (33 ms)
+    √ does not let UAT evidence into a production authority or projection (6 ms)
+    √ scores from the cache when the snapshot is unavailable and never from local pending evidence (193 ms)
+    √ creates OFF dispatch from admitted nutrition and does not call a live OFF host (47 ms)
+    √ caps Confidence at Limited when a published pillar uses primary contribution evidence (53 ms)
+    √ uses the frozen origin subject for each claim type and versions a later country (39 ms)
+    √ rejects a mismatched source hash before admission (3 ms)
+    √ restores whole-packet absence precedence in both directions and publishes assessed-neutral 15/25 (21 ms)
+    √ keeps a non-scoring certification admitted (11 ms)
+    √ registers one private image asset for a repeated prepared hash and stores no image bytes (18 ms)
+    √ dispatches each nutrition basis separately and never falls through to the live OFF host (25 ms)
+    √ drops a snapshot older than the cache bound and aborts a slow authority (38 ms)
+    √ retries an unsent unit batch without treating an earlier acknowledgement as the later unit (290 ms)
+    √ lets only the uploading contributor cite a finalized asset for its product (10 ms)
+    √ accepts only the live OFF write hostname and stays off by default (53 ms)
+    √ refuses the retired chunk transport and still rejects an unknown asset (5 ms)
+    √ does not transmit when the server authority environment does not match the build (16 ms)
+
+PASS src/__tests__/unit/identity/chainingArchitectureBoundary.test.ts
+  Shared Identity chaining architecture boundary
+    √ active chaining-extensions/v0.3 has no product_* CSVs (5 ms)
+    √ wave1-v0.16/input has no gtin_brand_links.csv (1 ms)
+    √ chaining-extensions/v0.3 has no gtin_brand_links_extension.csv (2 ms)
+    √ src/identity/chaining has no productFamilyMaps.ts or productIdentityMaps.ts (3 ms)
+    √ README of chaining v0.3 states parents+brands+aliases+hierarchy only (4 ms)
+    √ every reviewed phrase criterion is Chaining-anchored; gtin rows are allowed (46 ms)
+    √ criteria carry no scope_group_id and no pack_quantity rows (MVP product-line scope) (52 ms)
+    √ product Signals cannot match when brand_id and parent_id are both null (6 ms)
+
+PASS src/__tests__/unit/lib/rateability/sourceQuality.test.ts
+  sourceQuality
+    √ maps known community sources explicitly (2 ms)
+    √ does not guess from substrings; unmapped → other_or_unknown (2 ms)
+
+PASS src/__tests__/unit/signals/signalRenderMapping.test.ts
+  signalRenderMapping (Slice 0 foundation)
+    √ maps presentation signal classes to canonical buckets (3 ms)
+    √ keeps canonical class order A->B->C->D (2 ms)
+    √ declares normative MVP mapping defaults in one owner module (2 ms)
+    √ creates empty signal buckets with all public keys (1 ms)
+    √ maps publish records via owner defaults and enforces publishable-only gate (4 ms)
+    √ sorts publication records deterministically by owner precedence (1 ms)
+
+PASS src/__tests__/unit/utils/resultPublicationLoadGuard.test.ts
+  shouldPreserveSettledResultOnLoadMiss
+    √ preserves settled success when late offline/unreachable miss is for the same barcode (4 ms)
+    √ does not preserve when publication has not settled yet (4 ms)
+    √ does not preserve across barcode change (1 ms)
+    √ sequence: settled → offline retrieval_error miss keeps published consumer state (3 ms)
+    √ contrast: without preserve latch, late miss would flip Checking and hide Confidence (5 ms)
+
+PASS src/__tests__/unit/lib/rateability/wave3Rateability.fixtures.test.ts (5.278 s)
+  Wave 3 Rateability / Confidence / NR — §16 fixtures
+    G — first paint
+      √ G-01: checking — all scores unrevealed, no Confidence, no S26 (84 ms)
+      √ G-02: internal base 15 never published while checking (9 ms)
+    B — Body
+      √ B-01: no nutrition/processing lanes → NR (additives ignored) (13 ms)
+      √ B-02: nutrition only → Rated Limited (6 ms)
+      √ B-03: processing only → Rated Limited (5 ms)
+      √ B-04: both lanes OFF/community → Moderate (16 ms)
+      √ B-05: both lanes explicitly authoritative → High (4 ms)
+      √ B-06: Whole Produce rescue only → Limited (21 ms)
+      √ B-07: Whole Produce + inferred/NOVA → Moderate unless both authoritative (27 ms)
+    P — Planet
+      √ P-01: no Green-Score and no packaging fallback → NR (5 ms)
+      √ P-02: packaging fallback +1/+2 → Limited (6 ms)
+      √ P-03: OFF Green-Score A-E → Moderate (9 ms)
+    C — Claims
+      √ C-01: neither packet nor benchmark → NR (bare not_applicable does not count) (5 ms)
+      √ benchmark: positive / adverse / no_finding count as completed assessment (13 ms)
+      √ benchmark: failed does not count as completed (6 ms)
+      √ benchmark: not_applicable + completed_no_applicable_result counts as assessed (10 ms)
+      √ benchmark: not_applicable + skipped_or_unavailable does not count (4 ms)
+      √ ethics production path: frozen ineligible (needs_review) stamps skipped — not completed assessed (5 ms)
+      √ C-02: packet assessed, no fired adjustment, benchmark incomplete → Limited; no synthetic +0 (8 ms)
+      √ C-03: benchmark success no hit; packet unassessed → Claims NR (42 ms)
+      √ C-04: packet + both benchmarks success → Moderate (8 ms)
+      √ C-05: both lanes; user contribution source does not create High (4 ms)
+      √ C-06: one benchmark failed → benchmark lane not assessed (3 ms)
+    T — Transparency
+      √ T-01: ingredient clarity only (incl. zero flags) → Limited (4 ms)
+      √ T-02 / T-03 / T-06 covered via lane matrix (26 ms)
+      √ T-04: ingredient resolved + contradictory free-text Origins → Rated Limited (insufficient) (12 ms)
+      √ T-05: contradictory Origins + unavailable Ingredient Clarity → NR (4 ms)
+      √ Origins +8: single ingredient + structured country + no free-text remains eligible (6 ms)
+      √ Origins +8: consistent free-text remains eligible (5 ms)
+      √ Origins contradiction: +8 denied, insufficient, no synthetic zero conflict event (4 ms)
+    O — Overall
+      √ O-01: any pillar NR → Overall NR, no Confidence (4 ms)
+      √ O-02 / O-03 / O-04: min Confidence rule (21 ms)
+    S — surfaces / contribution
+      √ S-01: unresolved Claims packet opportunity binds to the live packet claims route (4 ms)
+      √ S-02 / S-03: Rated has Confidence+S26; NR has S26 without Confidence (5 ms)
+    R — reassessment
+      √ R-01: later evidence can change NR → Rated (14 ms)
+    engine wiring
+      √ calculateTruScore attaches publication snapshot (10 ms)
+      √ publicationSettled=false keeps checking (5 ms)
+    corrective production paths (founder QA disposition)
+      √ no brand — governed checks skipped (not no_finding) (8 ms)
+      √ placeholder brand — skipped (not converted to no_finding) (2 ms)
+      √ real brand subject + no finite-asset match → no_finding (assessed) (7 ms)
+      √ OFF-label packet admission with zero packet adjustment still assesses Packet lane (148 ms)
+      √ unclassified OFF labels + incomplete coverage do not assess Packet lane (41 ms)
+      √ complete packet coverage with no governed claims does not establish packet absence (8 ms)
+      √ consistent free-text Origins must not populate conflictingFreeTextOrigins (4 ms)
+      √ contradictory free-text Origins populates conflictingFreeTextOrigins only (6 ms)
+
+PASS src/__tests__/unit/review1/pass3Corrective.na018.shareAuthority.test.ts (8.571 s)
+  Pass 3 NA-018 — Share assessment authority (P1)
+    √ unstamped/manual + persisted raw score + truScore=null → no score/pillars in live ShareContentBuilder (truScore 
++ productInfo + negative) (32 ms)
+    √ unstamped/manual + truScore=null → no score/pillars in shareCardGenerator representations (4 ms)
+    √ story/image resolver follows the same rule (no product.trust_score fallback) (13 ms)
+    √ raw product breakdown alone cannot reintroduce pillar assessment (1 ms)
+    √ authorised current truScore → Overall and pillars continue to share (4 ms)
+    √ productInfo with authorised truScore still includes Overall; without truScore omits assessment (3 ms)
+
+Test Suites: 14 passed, 14 total
+Tests:       152 passed, 152 total
+Snapshots:   7 passed, 7 total
+Time:        17.608 s
+Ran all test suites matching /src\\__tests__\\unit\\wave5\\governedOutcomeOracle.section10_2.test.ts|src\\__tests__\\go
+lden\\scanOutputContract.golden.test.ts|src\\__tests__\\unit\\lib\\rateability\\wave3Rateability.fixtures.test.ts|src\\
+__tests__\\unit\\lib\\rateability\\sourceQuality.test.ts|src\\__tests__\\unit\\lib\\rateability\\wave3UatNarrowCorrecti
+on.test.ts|src\\__tests__\\unit\\utils\\resultPublicationLoadGuard.test.ts|src\\__tests__\\unit\\contribution\\consumer
+SurfaceJourneys.test.ts|src\\__tests__\\unit\\review1\\pass3Corrective.na018.shareAuthority.test.ts|src\\__tests__\\uni
+t\\identity\\chainingArchitectureBoundary.test.ts|src\\__tests__\\unit\\identity\\resolveSharedIdentityContext.test.ts|
+src\\__tests__\\unit\\dynamicSignals\\resultIsolation.progressive.test.ts|src\\__tests__\\unit\\signals\\signalRenderMa
+pping.test.ts|src\\__tests__\\unit\\evidenceAuthority\\wave4aSharedAuthority.test.ts|src\\__tests__\\unit\\certificatio
+ns\\packetInformationJourneys.test.ts/i.

@@ -1,0 +1,14 @@
+# NPF4 Instruction 021 — exact independent-replay commands
+# Protected baseline SHA: cf13598f2bc751de323c8cee9d34ce88fe413d30
+# Pre-NPF4 G golden SHA: 856e668dfc5d92d37884d427a9a9ed8da2a5942b
+# Branch: feat/w5-npf4-governed-publication-20261210
+# Working directory: repository root
+
+## A. Instruction 021 deficiencies 1–5 + related gates
+npx jest --no-coverage src/__tests__/unit/productIntake/npf4/instruction021.finalAuditDeficiencies.test.ts src/__tests__/unit/productIntake/npf4/instruction020.auditCorrectives.test.ts src/__tests__/unit/productIntake/npf4/orchestrator.mockedE2E.test.ts src/__tests__/unit/productIntake/npf4/architecturalEquivalence.017.test.ts src/__tests__/unit/productIntake/npf4/architecturalCorrection.018.test.ts src/__tests__/unit/productIntake/npf4/eaAdmission.postgres.test.ts src/__tests__/unit/wave5/governedOutcomeOracle.section10_2.test.ts src/__tests__/unit/evidenceAuthority/wave4aSharedAuthority.test.ts
+
+## B. Full NPF4 unit suite
+npx jest --no-coverage src/__tests__/unit/productIntake/npf4
+
+## C. Doctrine §10.3 R-suite anchors
+npx jest --no-coverage src/__tests__/unit/wave5/governedOutcomeOracle.section10_2.test.ts src/__tests__/golden/scanOutputContract.golden.test.ts src/__tests__/unit/lib/rateability/wave3Rateability.fixtures.test.ts src/__tests__/unit/lib/rateability/sourceQuality.test.ts src/__tests__/unit/lib/rateability/wave3UatNarrowCorrection.test.ts src/__tests__/unit/utils/resultPublicationLoadGuard.test.ts src/__tests__/unit/contribution/consumerSurfaceJourneys.test.ts src/__tests__/unit/review1/pass3Corrective.na018.shareAuthority.test.ts src/__tests__/unit/identity/chainingArchitectureBoundary.test.ts src/__tests__/unit/identity/resolveSharedIdentityContext.test.ts src/__tests__/unit/dynamicSignals/resultIsolation.progressive.test.ts src/__tests__/unit/signals/signalRenderMapping.test.ts src/__tests__/unit/evidenceAuthority/wave4aSharedAuthority.test.ts src/__tests__/unit/certifications/packetInformationJourneys.test.ts
