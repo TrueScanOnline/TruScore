@@ -1,9 +1,9 @@
 ﻿{
     "instruction":  "023",
-    "candidate_sha":  "75dfeb9852405a4b9eff2f946ac3064523235e6a",
+    "candidate_sha":  "45894b879bb06ee7d8de437766bc4adf4357bd58",
     "protected_baseline_sha":  "75dfeb9852405a4b9eff2f946ac3064523235e6a",
     "pre_npf4_baseline_sha":  "856e668dfc5d92d37884d427a9a9ed8da2a5942b",
-    "recorded_at":  "2026-12-16T01:05:31.3864555Z",
+    "recorded_at":  "2026-12-16T01:06:19.1112165Z",
     "acceptance_command":  "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/npf4-023-acceptance.ps1",
     "backend_origin":  "https://truscoreapi-npf4-uat.vercel.app",
     "deployment_probe":  "deployed-api-snapshot-probe.json",
