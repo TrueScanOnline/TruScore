@@ -1,65 +1,65 @@
 {
-  "instruction": "024",
-  "candidate_sha": "PENDING_COMMIT",
-  "protected_baseline_sha": "33dd9c0318a9b530db05e0be14a871d659a468c2",
-  "pre_npf4_baseline_sha": "856e668dfc5d92d37884d427a9a9ed8da2a5942b",
-  "recorded_at": "2026-12-16T01:31:00.000Z",
-  "acceptance_command": "npx jest --no-coverage src/__tests__/unit/productIntake/npf4/instruction024.dispatchCompatibility.test.ts src/__tests__/unit/productIntake/npf4/instruction022.acceptanceContract.test.ts",
-  "public_off_writes": "disabled",
-  "baseline_fail_proof": "baseline-fail-on-33dd9c0.json; baseline-fail-console.txt",
-  "requirements": {
-    "B1": {
-      "status": "PASS",
-      "evidence": "instruction022.acceptanceContract.test.ts (preserved; suite PASS after 024 correction)"
-    },
-    "B2": {
-      "status": "PASS",
-      "evidence": "B2_split_dispatch_compat=PASS; persisted-off-dispatch-rows.json; actual row.fields subset+coverage; stale rejected"
-    },
-    "B3": {
-      "status": "PASS",
-      "evidence": "B3_worker_dispatch_recovery_completion=PASS; worker-dispatch-recovery-completion.json"
-    },
-    "B4": {
-      "status": "PASS",
-      "evidence": "B4_unit_refusals=PASS; instruction022 B4 suite PASS"
-    },
-    "B5": {
-      "status": "PASS",
-      "evidence": "A_exclusive_no_off_leak=PASS; instruction022 B5 suite PASS"
-    },
-    "B6": {
-      "status": "PASS",
-      "evidence": "instruction022.acceptanceContract.test.ts B6 PASS"
-    },
-    "B7": {
-      "status": "PASS",
-      "evidence": "instruction022.acceptanceContract.test.ts B7 PASS"
-    },
-    "B8": {
-      "status": "PASS",
-      "evidence": "instruction022.acceptanceContract.test.ts B8 PASS"
-    }
-  },
-  "suite_results": [
-    {
-      "name": "024-dispatch-compatibility",
-      "status": "PASS",
-      "log": "024-pass-after-correction.txt",
-      "exit_code": 0
-    },
-    {
-      "name": "022-acceptance-contract-preserved",
-      "status": "PASS",
-      "log": "024-pass-after-correction.txt / jest 022 run",
-      "exit_code": 0
-    },
-    {
-      "name": "baseline-fail-on-33dd9c0",
-      "status": "FAIL_AS_EXPECTED",
-      "log": "baseline-fail-console.txt",
-      "note": "publish with actual split row.fields returned mismatch before correction"
-    }
-  ],
-  "overall": "PASS"
+    "instruction":  "024",
+    "candidate_sha":  "2316d647675933d506b3900230bd8dead534c66e",
+    "protected_baseline_sha":  "33dd9c0318a9b530db05e0be14a871d659a468c2",
+    "pre_npf4_baseline_sha":  "856e668dfc5d92d37884d427a9a9ed8da2a5942b",
+    "recorded_at":  "2026-12-16T01:32:15.1903425Z",
+    "acceptance_command":  "npx jest --no-coverage src/__tests__/unit/productIntake/npf4/instruction024.dispatchCompatibility.test.ts src/__tests__/unit/productIntake/npf4/instruction022.acceptanceContract.test.ts",
+    "public_off_writes":  "disabled",
+    "baseline_fail_proof":  "baseline-fail-on-33dd9c0.json; baseline-fail-console.txt",
+    "requirements":  {
+                         "B1":  {
+                                    "status":  "PASS",
+                                    "evidence":  "instruction022.acceptanceContract.test.ts (preserved; suite PASS after 024 correction)"
+                                },
+                         "B2":  {
+                                    "status":  "PASS",
+                                    "evidence":  "B2_split_dispatch_compat=PASS; persisted-off-dispatch-rows.json; actual row.fields subset+coverage; stale rejected"
+                                },
+                         "B3":  {
+                                    "status":  "PASS",
+                                    "evidence":  "B3_worker_dispatch_recovery_completion=PASS; worker-dispatch-recovery-completion.json"
+                                },
+                         "B4":  {
+                                    "status":  "PASS",
+                                    "evidence":  "B4_unit_refusals=PASS; instruction022 B4 suite PASS"
+                                },
+                         "B5":  {
+                                    "status":  "PASS",
+                                    "evidence":  "A_exclusive_no_off_leak=PASS; instruction022 B5 suite PASS"
+                                },
+                         "B6":  {
+                                    "status":  "PASS",
+                                    "evidence":  "instruction022.acceptanceContract.test.ts B6 PASS"
+                                },
+                         "B7":  {
+                                    "status":  "PASS",
+                                    "evidence":  "instruction022.acceptanceContract.test.ts B7 PASS"
+                                },
+                         "B8":  {
+                                    "status":  "PASS",
+                                    "evidence":  "instruction022.acceptanceContract.test.ts B8 PASS"
+                                }
+                     },
+    "suite_results":  [
+                          {
+                              "name":  "024-dispatch-compatibility",
+                              "status":  "PASS",
+                              "log":  "024-pass-after-correction.txt",
+                              "exit_code":  0
+                          },
+                          {
+                              "name":  "022-acceptance-contract-preserved",
+                              "status":  "PASS",
+                              "log":  "024-pass-after-correction.txt / jest 022 run",
+                              "exit_code":  0
+                          },
+                          {
+                              "name":  "baseline-fail-on-33dd9c0",
+                              "status":  "FAIL_AS_EXPECTED",
+                              "log":  "baseline-fail-console.txt",
+                              "note":  "publish with actual split row.fields returned mismatch before correction"
+                          }
+                      ],
+    "overall":  "PASS"
 }

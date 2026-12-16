@@ -1,6 +1,5 @@
-NPF4 Instruction 024
+﻿NPF4 Instruction 024
 protected_baseline=33dd9c0318a9b530db05e0be14a871d659a468c2
-baseline_fail=npx jest --no-coverage src/__tests__/unit/productIntake/npf4/instruction024.baselineFail.probe.test.ts
-# (probe removed after capturing baseline-fail-on-33dd9c0.json; console retained)
+candidate_sha=2316d647675933d506b3900230bd8dead534c66e
 pass_after=npx jest --no-coverage src/__tests__/unit/productIntake/npf4/instruction024.dispatchCompatibility.test.ts
 preserve_022=npx jest --no-coverage src/__tests__/unit/productIntake/npf4/instruction022.acceptanceContract.test.ts
