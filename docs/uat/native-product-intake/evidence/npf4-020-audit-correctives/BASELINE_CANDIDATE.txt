@@ -1,7 +1,7 @@
-# NPF4 Instruction 020 — named preserve vs candidate
+﻿# NPF4 Instruction 020 — named preserve vs candidate
 
 preserve_baseline_sha=8805cf2c59ca6a5e4ce1aea63ee41755348e1fb8
-candidate_sha=PENDING_COMMIT
+candidate_sha=14e4e97f9f222ded9be8077c0e68ca8607058092
 branch=feat/w5-npf4-governed-publication-20261210
 
 notes=
