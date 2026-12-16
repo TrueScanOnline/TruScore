@@ -1,0 +1,10 @@
+NPF4 Instruction 024 — runtime endpoints (dedicated NPF4 UAT only)
+
+backend_origin=https://truscoreapi-npf4-uat.vercel.app
+deployment_id=dpl_8yGVv2UNBsC7ZJpmx9o7AJTdg7yt
+deployment_url=https://truscoreapi-npf4-5h75llb3e-leightons-projects-d328c774.vercel.app
+inspect=https://vercel.com/leightons-projects-d328c774/truscoreapi-npf4-uat/8yGVv2UNBsC7ZJpmx9o7AJTdg7yt
+public_off_writes=disabled
+persisted_dispatch_evidence=persisted-off-dispatch-rows.json
+worker_evidence=worker-dispatch-recovery-completion.json
+baseline_fail_evidence=baseline-fail-on-33dd9c0.json

@@ -1,0 +1,5 @@
+{"id":"LEGACY_FULL_EQUALITY_REJECTS_SPLIT","status":"PASS","detail":"rows=2; legacy rejects each incomplete row","at":"2026-12-16T01:30:25.933Z"}
+{"id":"B2_split_dispatch_compat","status":"PASS","detail":"barcode=9497384619102; rows=2; confirmed=1; staleRejected=1","at":"2026-12-16T01:30:25.944Z"}
+{"id":"A_exclusive_no_off_leak","status":"PASS","detail":"exclusive domains absent from persisted OFF row.fields","at":"2026-12-16T01:30:25.945Z"}
+{"id":"B3_worker_dispatch_recovery_completion","status":"PASS","detail":"jobId=npfj_c373d826220031ced5855c50; transportCalls=1; completed=1","at":"2026-12-16T01:30:33.047Z"}
+{"id":"B4_unit_refusals","status":"PASS","detail":"subset+coverage refusals exercised","at":"2026-12-16T01:30:33.053Z"}

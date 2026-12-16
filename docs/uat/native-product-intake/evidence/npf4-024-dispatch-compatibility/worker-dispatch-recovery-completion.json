@@ -1,0 +1,19 @@
+{
+  "jobId": "npfj_c373d826220031ced5855c50",
+  "admissionKey": "npf-ea:pir_a16622ed0005d4515bcc2d61:auth:worker",
+  "barcode": "9297384625951",
+  "firstStatus": "awaiting_off_fields",
+  "firstOff": "readback_required",
+  "secondStatus": "completed",
+  "secondOff": "confirmed",
+  "transportCalls": 1,
+  "persistedRowCount": 2,
+  "offOutcome": {
+    "jobId": "npfj_c373d826220031ced5855c50",
+    "track": "off_fields",
+    "status": "confirmed",
+    "attemptCount": 1,
+    "detail": "npf_off_fields_confirmed:sent=2:reconciled=1",
+    "updatedAt": "2026-12-16T01:30:33.032Z"
+  }
+}

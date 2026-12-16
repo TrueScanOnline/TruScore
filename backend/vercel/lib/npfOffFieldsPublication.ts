@@ -10,7 +10,10 @@ import {
   establishNutrition,
   projectOffWriteFields,
 } from '../truescan-src/ingredientsNutrition/nutritionSchema';
-import { createEvidenceAuthorityForPool } from './evidenceAuthorityLiveFactory';
+import {
+  assertIngredientsNutritionOffFieldsOnly,
+  createEvidenceAuthorityForPool,
+} from './evidenceAuthorityLiveFactory';
 import { isNpfPublicOffWriteArmed } from './npfOffIdentityTransport';
 import {
   approvedOffPayloadIsComplete,
@@ -87,29 +90,75 @@ const COMPARABLE_OFF_KEYS = new Set([
   'code',
 ]);
 
-/** True when queued write fields match the immutable approved payload on comparable keys. */
+function isComparableOffKey(key: string): boolean {
+  return COMPARABLE_OFF_KEYS.has(key) || key.startsWith('nutriment_');
+}
+
+/**
+ * Each authorised dispatch record may carry only a subset of the approved OFF map
+ * (EA queues ingredients_text and nutrition surfaces separately). Every present
+ * comparable key must equal the approved value; forbidden / unrelated keys fail.
+ */
+export function queuedOffFieldsPermittedSubset(
+  queued: Record<string, string>,
+  approved: Record<string, string>
+): { ok: true } | { ok: false; reason: string } {
+  const exclusive = assertIngredientsNutritionOffFieldsOnly(queued || {});
+  if (!exclusive.ok) {
+    return { ok: false, reason: 'forbidden_fields' };
+  }
+  for (const key of Object.keys(queued || {})) {
+    if (!isComparableOffKey(key)) continue;
+    const q = String(queued[key] ?? '').trim();
+    if (!(key in approved)) {
+      return { ok: false, reason: 'unrelated_fields' };
+    }
+    const a = String(approved[key] ?? '').trim();
+    if (q !== a) {
+      return { ok: false, reason: 'conflicting_or_stale_fields' };
+    }
+  }
+  return { ok: true };
+}
+
+/**
+ * Merge authorised dispatch row fields and require full coverage of the immutable
+ * approved payload. Conflicting values across rows fail closed.
+ */
+export function queuedOffFieldsCombinedCoverApproved(
+  queuedRows: Array<Record<string, string>>,
+  approved: Record<string, string>
+): { ok: true; merged: Record<string, string> } | { ok: false; reason: string } {
+  const merged: Record<string, string> = {};
+  for (const row of queuedRows) {
+    const subset = queuedOffFieldsPermittedSubset(row || {}, approved);
+    if (!subset.ok) return { ok: false, reason: subset.reason };
+    for (const [key, value] of Object.entries(row || {})) {
+      if (!isComparableOffKey(key)) continue;
+      const v = String(value ?? '').trim();
+      if (merged[key] !== undefined && merged[key] !== v) {
+        return { ok: false, reason: 'conflicting_fields' };
+      }
+      merged[key] = v;
+    }
+  }
+  for (const key of Object.keys(approved || {})) {
+    if (!isComparableOffKey(key)) continue;
+    const a = String(approved[key] ?? '').trim();
+    if (!a) continue;
+    if (String(merged[key] ?? '').trim() !== a) {
+      return { ok: false, reason: 'missing_fields' };
+    }
+  }
+  return { ok: true, merged };
+}
+
+/** @deprecated Prefer queuedOffFieldsPermittedSubset; kept as boolean subset check for 022. */
 export function queuedOffFieldsMatchApproved(
   queued: Record<string, string>,
   approved: Record<string, string>
 ): boolean {
-  const keys = new Set([
-    ...Object.keys(approved).filter(
-      (key) =>
-        COMPARABLE_OFF_KEYS.has(key) ||
-        key.startsWith('nutriment_')
-    ),
-    ...Object.keys(queued).filter(
-      (key) =>
-        COMPARABLE_OFF_KEYS.has(key) ||
-        key.startsWith('nutriment_')
-    ),
-  ]);
-  for (const key of keys) {
-    const a = String(approved[key] ?? '').trim();
-    const q = String(queued[key] ?? '').trim();
-    if (a !== q) return false;
-  }
-  return true;
+  return queuedOffFieldsPermittedSubset(queued, approved).ok;
 }
 
 /**
@@ -170,14 +219,20 @@ export async function publishNpfOffFieldsWithReadback(input: {
     (row) => row.status === 'pending' || row.status === 'failed_retryable'
   );
 
-  // Never dispatch queued fields that differ from the approved payload (022 B2).
-  for (const row of [...pending, ...alreadySent]) {
-    if (!queuedOffFieldsMatchApproved(row.fields || {}, input.approvedFields)) {
-      return recoverable(
-        'mismatch',
-        'npf_off_fields_queued_differs_from_approved'
-      );
-    }
+  // Each row is a permitted subset; combined rows must cover the approved payload (024).
+  const activeRows = [...pending, ...alreadySent];
+  if (activeRows.length === 0) {
+    return recoverable('manual_review', 'npf_off_fields_zero_dispatch');
+  }
+  const coverage = queuedOffFieldsCombinedCoverApproved(
+    activeRows.map((row) => row.fields || {}),
+    input.approvedFields
+  );
+  if (!coverage.ok) {
+    return recoverable(
+      'mismatch',
+      'npf_off_fields_queued_differs_from_approved'
+    );
   }
 
   let dispatched = { sent: 0, failed: 0 };

@@ -1,0 +1,109 @@
+{
+  "barcode": "9497384619102",
+  "admissionKey": "npf-ea:pir_09422a13430b900d1498dfa7:auth:66262d4e426d",
+  "approvedKeys": [
+    "code",
+    "ingredients_text",
+    "nutriment_carbohydrates",
+    "nutriment_carbohydrates_unit",
+    "nutriment_energy-kj",
+    "nutriment_energy-kj_unit",
+    "nutriment_fat",
+    "nutriment_fat_unit",
+    "nutriment_proteins",
+    "nutriment_proteins_unit",
+    "nutriment_saturated-fat",
+    "nutriment_saturated-fat_unit",
+    "nutriment_sodium",
+    "nutriment_sodium_unit",
+    "nutriment_sugars",
+    "nutriment_sugars_unit",
+    "nutrition_data_per"
+  ],
+  "rows": [
+    {
+      "dispatchId": "off_12e7d378",
+      "submissionKey": "npf-ea:pir_09422a13430b900d1498dfa7:auth:66262d4e426d",
+      "status": "pending_unconfigured",
+      "fields": {
+        "code": "9497384619102",
+        "ingredients_text": "Wheat flour, wheat Cornflour, emulsifier (322), colour (120), colour (160c), raising agent (500), salt, sugar"
+      },
+      "lineage": [
+        {
+          "basis": "ingredients_text",
+          "offField": "ingredients_text",
+          "versionId": "ver_38305de40559",
+          "subjectKey": "ingredients_nutrition|ingredients_text"
+        }
+      ]
+    },
+    {
+      "dispatchId": "off_f0578ade",
+      "submissionKey": "npf-ea:pir_09422a13430b900d1498dfa7:auth:66262d4e426d",
+      "status": "pending_unconfigured",
+      "fields": {
+        "code": "9497384619102",
+        "nutriment_fat": "3.2",
+        "nutriment_sodium": "0.225",
+        "nutriment_sugars": "1.1",
+        "nutriment_fat_unit": "g",
+        "nutriment_proteins": "7.5",
+        "nutrition_data_per": "100g",
+        "nutriment_energy-kj": "1500",
+        "nutriment_sodium_unit": "g",
+        "nutriment_sugars_unit": "g",
+        "nutriment_carbohydrates": "72.1",
+        "nutriment_proteins_unit": "g",
+        "nutriment_saturated-fat": "1.1",
+        "nutriment_energy-kj_unit": "kJ",
+        "nutriment_carbohydrates_unit": "g",
+        "nutriment_saturated-fat_unit": "g"
+      },
+      "lineage": [
+        {
+          "basis": "per_100g",
+          "offField": "nutriment_energy-kj",
+          "versionId": "ver_6354bdf00e33",
+          "subjectKey": "ingredients_nutrition|nutrient:energy-kj|basis:per_100g"
+        },
+        {
+          "basis": "per_100g",
+          "offField": "nutriment_fat",
+          "versionId": "ver_10e6a9917fc6",
+          "subjectKey": "ingredients_nutrition|nutrient:fat|basis:per_100g"
+        },
+        {
+          "basis": "per_100g",
+          "offField": "nutriment_saturated-fat",
+          "versionId": "ver_891738ed4aaa",
+          "subjectKey": "ingredients_nutrition|nutrient:saturated-fat|basis:per_100g"
+        },
+        {
+          "basis": "per_100g",
+          "offField": "nutriment_carbohydrates",
+          "versionId": "ver_a56e133570a7",
+          "subjectKey": "ingredients_nutrition|nutrient:carbohydrates|basis:per_100g"
+        },
+        {
+          "basis": "per_100g",
+          "offField": "nutriment_sugars",
+          "versionId": "ver_df306451eb30",
+          "subjectKey": "ingredients_nutrition|nutrient:sugars|basis:per_100g"
+        },
+        {
+          "basis": "per_100g",
+          "offField": "nutriment_proteins",
+          "versionId": "ver_9f79810b8ccf",
+          "subjectKey": "ingredients_nutrition|nutrient:proteins|basis:per_100g"
+        },
+        {
+          "basis": "per_100g",
+          "offField": "nutriment_sodium",
+          "versionId": "ver_9f6dc4b1aa64",
+          "subjectKey": "ingredients_nutrition|nutrient:sodium|basis:per_100g"
+        }
+      ]
+    }
+  ]
+}

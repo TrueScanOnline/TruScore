@@ -1,0 +1,44 @@
+{
+  "preserved_sha": "33dd9c0318a9b530db05e0be14a871d659a468c2",
+  "barcode": "9497384490670",
+  "admissionKey": "npf-ea:pir_218793bfcad65008d88e3624:auth:bf",
+  "rowCount": 2,
+  "perRowMatch": [
+    {
+      "submissionKey": "npf-ea:pir_218793bfcad65008d88e3624:auth:bf",
+      "fieldKeys": [
+        "code",
+        "ingredients_text"
+      ],
+      "matchApproved": false
+    },
+    {
+      "submissionKey": "npf-ea:pir_218793bfcad65008d88e3624:auth:bf",
+      "fieldKeys": [
+        "code",
+        "nutriment_carbohydrates",
+        "nutriment_carbohydrates_unit",
+        "nutriment_energy-kj",
+        "nutriment_energy-kj_unit",
+        "nutriment_fat",
+        "nutriment_fat_unit",
+        "nutriment_proteins",
+        "nutriment_proteins_unit",
+        "nutriment_saturated-fat",
+        "nutriment_saturated-fat_unit",
+        "nutriment_sodium",
+        "nutriment_sodium_unit",
+        "nutriment_sugars",
+        "nutriment_sugars_unit",
+        "nutrition_data_per"
+      ],
+      "matchApproved": false
+    }
+  ],
+  "published": {
+    "status": "mismatch",
+    "detail": "npf_off_fields_queued_differs_from_approved",
+    "recoverable": true
+  },
+  "dispatchCalls": 0
+}

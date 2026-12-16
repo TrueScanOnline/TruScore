@@ -333,17 +333,16 @@ integratedDescribe('023 integrated — submissionKey on EA snapshot + scoped dis
         NPF_PUBLIC_OFF_ALLOW_BARCODE: barcode,
         RVEEL_EVIDENCE_AUTHORITY_ENV: 'uat',
       } as NodeJS.ProcessEnv,
-      // Real admission queues pending_unconfigured when public OFF writes are disabled.
-      // Controlled simulation remaps to pending + mock dispatch; never opens live OFF.
+      // Remap status only for armed simulation; keep actual persisted row.fields (024).
       listDispatchRows: async () =>
         snap.offDispatch.map((row) => ({
           submissionKey: row.submissionKey,
-          status: 'pending',
-          fields: approved,
+          status: row.status === 'pending_unconfigured' ? 'pending' : row.status,
+          fields: row.fields,
         })),
       dispatch: async () => {
         dispatchCalls += 1;
-        return { sent: 1, failed: 0 };
+        return { sent: snap.offDispatch.length, failed: 0 };
       },
       readBack: async () => ({
         available: true,
@@ -374,7 +373,7 @@ integratedDescribe('023 integrated — submissionKey on EA snapshot + scoped dis
         snap.offDispatch.map((row) => ({
           submissionKey: row.submissionKey,
           status: 'pending',
-          fields: approved,
+          fields: row.fields,
         })),
       dispatch: async () => {
         dispatchCalls += 1;
