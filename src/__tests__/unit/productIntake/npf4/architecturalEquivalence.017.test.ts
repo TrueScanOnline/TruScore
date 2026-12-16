@@ -165,7 +165,7 @@ describe('NPF4 architectural equivalence (Instruction 017)', () => {
     expect(transport).not.toMatch(/ingredients_text/);
     expect(transport).not.toMatch(/nutriment_/);
     expect(admission).toMatch(/createEvidenceAuthorityForPool/);
-    expect(admission).toMatch(/dispatchPendingOff/);
+    expect(admission).not.toMatch(/dispatchPendingOff/);
     expect(factory).toMatch(/buildLiveEvidenceAuthorityConfig/);
   });
 
@@ -254,11 +254,22 @@ describe('NPF4 architectural equivalence (Instruction 017)', () => {
       ['e120', 'e160c', 'e322', 'e500'].sort()
     );
 
-    const ordinaryAllergens = (ordinary.allergens_tags || []).length > 0;
-    const npfAllergens = (projected.allergens_tags || []).length > 0;
-    expect(ordinaryAllergens).toBe(true);
-    // Allergen tags remain OFF-derived until OFF ingredients publish derives them.
-    expect(npfAllergens).toBe(false);
+    // 020 F3: empty allergens_tags is not_established, not confirmed absence / inequivalence.
+    const { resolveAdditiveAllergenSurface } = require('../../../../s25/resolveAdditiveAllergenSurface');
+    const ordinarySurface = resolveAdditiveAllergenSurface({
+      ingredients_text: ordinary.ingredients_text,
+      additives_tags: ordinary.additives_tags,
+      allergens_tags: ordinary.allergens_tags,
+    });
+    const npfSurface = resolveAdditiveAllergenSurface({
+      ingredients_text: projected.ingredients_text,
+      rveelGovernedIngredientsText: projected.rveelGovernedIngredientsText,
+      additives_tags: projected.additives_tags,
+      allergens_tags: projected.allergens_tags,
+    });
+    expect(ordinarySurface.allergenEstablishment).toBe('established');
+    expect(npfSurface.allergenEstablishment).toBe('not_established');
+    expect(npfSurface.allergensPresent).toBe(false);
   });
 
   it('Body MVP concern scoring remains empty for these four additives on both pathways', () => {

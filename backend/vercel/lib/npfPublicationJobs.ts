@@ -8,7 +8,11 @@
 import { randomBytes } from 'crypto';
 import type { Pool, PoolClient } from 'pg';
 
-export type NpfPublicationTrack = 'ea_admission' | 'identity_fields' | 'images';
+export type NpfPublicationTrack =
+  | 'ea_admission'
+  | 'identity_fields'
+  | 'images'
+  | 'off_fields';
 export type NpfPublicationOutcomeStatus =
   | 'intent_persisted'
   | 'dispatching'
@@ -133,7 +137,7 @@ export async function createNpfPublicationJob(
   }
 ): Promise<{ jobId: string; outcomes: NpfPublicationOutcome[] }> {
   const tracks = Array.from(
-    new Set(input.tracks ?? ['ea_admission', 'identity_fields', 'images'])
+    new Set(input.tracks ?? ['ea_admission', 'identity_fields', 'images', 'off_fields'])
   );
   if (
     !tracks.length ||

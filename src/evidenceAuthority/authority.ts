@@ -511,11 +511,23 @@ export class EvidenceAuthority {
    * Send eligible pending or failed OFF dispatches for a barcode.
    * Admission rows are not revised. A failed write stays failed_retryable.
    */
-  async dispatchPendingOff(barcode: string): Promise<{ sent: number; failed: number }> {
+  /**
+   * Send eligible pending or failed OFF dispatches for a barcode.
+   * When submissionKey is set, only that submission's rows are sent (NPF F2).
+   */
+  async dispatchPendingOff(
+    barcode: string,
+    options?: { submissionKey?: string }
+  ): Promise<{ sent: number; failed: number }> {
     if (!this.config.offTransport || this.config.offExecute !== true) return { sent: 0, failed: 0 };
-    const ready = (await this.snapshot(barcode)).offDispatch.filter(
-      (row) => (row.status === 'pending' || row.status === 'failed_retryable') && row.target
-    );
+    const submissionKey = options?.submissionKey?.trim() || '';
+    const storeRows = await this.store.transaction(async (tx) => tx.dispatchesForBarcode(barcode));
+    const ready = storeRows.filter((row) => {
+      if (row.status !== 'pending' && row.status !== 'failed_retryable') return false;
+      if (!row.target) return false;
+      if (submissionKey && row.submissionKey !== submissionKey) return false;
+      return true;
+    });
     let sent = 0;
     let failed = 0;
     for (const row of ready) {
@@ -716,16 +728,25 @@ export class EvidenceAuthority {
   ): Promise<void> {
     const rows = admitted.filter((row) => row.domain === 'ingredients_nutrition');
     if (rows.length === 0) return;
+    // A single admitted row may carry both ingredients text and nutriments.
+    // Queue each surface independently so ingredients_text is never dropped
+    // when nutrition amounts are also present (Instruction 020 F1).
     const groups = new Map<string, VersionRecord[]>();
     for (const row of rows) {
       const nutrition = row.content.ingredientsNutrition;
       const amounts = nutrition?.nutriments || [];
       const basis = nutrition?.nutritionBasis;
-      const key = amounts.length > 0 && basis ? `basis:${basis}` : nutrition?.ingredientsText ? 'ingredients_text' : '';
-      if (!key) continue;
-      const list = groups.get(key) || [];
-      list.push(row);
-      groups.set(key, list);
+      if (nutrition?.ingredientsText?.trim()) {
+        const list = groups.get('ingredients_text') || [];
+        list.push(row);
+        groups.set('ingredients_text', list);
+      }
+      if (amounts.length > 0 && basis) {
+        const key = `basis:${basis}`;
+        const list = groups.get(key) || [];
+        list.push(row);
+        groups.set(key, list);
+      }
     }
     const plan = this.offPlan();
     for (const [key, group] of groups) {
@@ -753,14 +774,15 @@ export class EvidenceAuthority {
             basis: 'ingredients_text',
           });
         }
-        for (const amount of nutrition?.nutriments || []) {
-          const basis = (nutrition?.nutritionBasis || 'per_100g') as NutritionBasis;
-          lineage.push({
-            offField: offNutrientWriteKey(amount.attribute as NutritionAttribute, basis),
-            versionId: row.versionId,
-            subjectKey: row.subjectKey,
-            basis: nutrition?.nutritionBasis || key,
-          });
+        if (basis) {
+          for (const amount of nutrition?.nutriments || []) {
+            lineage.push({
+              offField: offNutrientWriteKey(amount.attribute as NutritionAttribute, basis),
+              versionId: row.versionId,
+              subjectKey: row.subjectKey,
+              basis: nutrition?.nutritionBasis || key,
+            });
+          }
         }
       }
       const row: DispatchRecord = {

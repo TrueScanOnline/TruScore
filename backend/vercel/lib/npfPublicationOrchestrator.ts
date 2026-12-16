@@ -4,7 +4,10 @@
  * Ordering:
  *  fence → bindings → Gate2 → durable EA auth (if present) →
  *  OFF preflight → identity create only on authoritative not_found →
- *  images only after identity confirmed → honest lifecycle.
+ *  images only after identity confirmed →
+ *  OFF ingredients/nutrition fields only after identity + EA confirmed
+ *  (separate from EA admission; independent read-back required) →
+ *  honest lifecycle.
  *
  * External OFF create-or-update race remains: local reservation cannot stop
  * concurrent third-party OFF editors. Containment = preflight + read-back +
@@ -35,11 +38,21 @@ import {
   writeNpfOffPublicIdentity,
 } from './npfOffIdentityTransport';
 import { publishNpfEvidenceImages } from './npfOffImageOrchestrator';
-import { redeemNpfEaAdmissionIfAuthorized } from './npfEaAdmissionRedeem';
+import {
+  admissionKeyFromEaTrackDetail,
+  redeemNpfEaAdmissionIfAuthorized,
+} from './npfEaAdmissionRedeem';
+import { publishNpfOffFieldsWithReadback } from './npfOffFieldsPublication';
 
 export const NPF_EA_TRACK_BLOCK = 'NPF_EA_DURABLE_AUTHORIZATION_REQUIRED' as const;
 
-type TrackTerminal = 'confirmed' | 'blocked' | 'manual_review' | 'mismatch' | 'awaiting_auth';
+type TrackTerminal =
+  | 'confirmed'
+  | 'blocked'
+  | 'manual_review'
+  | 'mismatch'
+  | 'awaiting_auth'
+  | 'readback_required';
 
 export type NpfPublicationSequenceResult = {
   jobId: string;
@@ -64,6 +77,7 @@ type OrchestratorOverrides = {
   publishImages?: typeof publishNpfEvidenceImages;
   updateLifecycle?: typeof updateIntakeLifecycle;
   redeemEa?: typeof redeemNpfEaAdmissionIfAuthorized;
+  publishOffFields?: typeof publishNpfOffFieldsWithReadback;
 };
 
 function outcomeFor(
@@ -109,6 +123,7 @@ export async function runNpfPublicationOrchestrator(input: {
     publishImages: input.overrides?.publishImages ?? publishNpfEvidenceImages,
     updateLifecycle: input.overrides?.updateLifecycle ?? updateIntakeLifecycle,
     redeemEa: input.overrides?.redeemEa ?? redeemNpfEaAdmissionIfAuthorized,
+    publishOffFields: input.overrides?.publishOffFields ?? publishNpfOffFieldsWithReadback,
   };
   const fence: NpfPublicationFence = {
     ownerId: job.reservationOwnerId,
@@ -154,6 +169,7 @@ export async function runNpfPublicationOrchestrator(input: {
     ea_admission: 'awaiting_auth',
     identity_fields: 'manual_review',
     images: 'manual_review',
+    off_fields: 'manual_review',
   };
   const intent = intentFields(job, candidate);
 
@@ -383,11 +399,88 @@ export async function runNpfPublicationOrchestrator(input: {
     terminal.images = imageOutcome.status;
   }
 
+  // --- OFF ingredients/nutrition fields: only after identity + EA (F1/F2) ---
+  const refreshedOutcomes = await ops.loadOutcomes(pool, job.jobId);
+  const offFieldsOutcome = outcomeFor(refreshedOutcomes, 'off_fields');
+  const eaConfirmed = terminal.ea_admission === 'confirmed';
+  const identityConfirmed = terminal.identity_fields === 'confirmed';
+  if (!identityConfirmed || !eaConfirmed) {
+    terminal.off_fields = 'manual_review';
+    if (offFieldsOutcome?.status === 'intent_persisted') {
+      await ops.recordTrack(pool, {
+        jobId: job.jobId,
+        track: 'off_fields',
+        fence,
+        status: 'manual_review',
+        detail: `npf_off_fields_blocked_until_identity_and_ea;identity=${terminal.identity_fields};ea=${terminal.ea_admission}`,
+      });
+    }
+  } else if (offFieldsOutcome?.status === 'intent_persisted') {
+    const claimed = await ops.claimTrack(pool as never, job.jobId, 'off_fields', fence);
+    if (claimed) {
+      const eaDetail =
+        outcomeFor(refreshedOutcomes, 'ea_admission')?.detail ||
+        outcomeFor(outcomes, 'ea_admission')?.detail ||
+        '';
+      const submissionKey = admissionKeyFromEaTrackDetail(eaDetail);
+      if (!submissionKey) {
+        terminal.off_fields = 'manual_review';
+        await ops.recordTrack(pool, {
+          jobId: job.jobId,
+          track: 'off_fields',
+          fence,
+          status: 'manual_review',
+          detail: 'npf_off_fields_admission_key_missing',
+        });
+      } else {
+        const published = await ops.publishOffFields({
+          pool,
+          barcode: job.canonicalGtin,
+          submissionKey,
+          destination: job.destination,
+          intentIngredientsText: String(candidate.ingredientsText || ''),
+        });
+        terminal.off_fields =
+          published.status === 'confirmed'
+            ? 'confirmed'
+            : published.status === 'mismatch'
+              ? 'mismatch'
+              : published.status === 'readback_required'
+                ? 'readback_required'
+                : published.status === 'blocked'
+                  ? 'blocked'
+                  : 'manual_review';
+        await ops.recordTrack(pool, {
+          jobId: job.jobId,
+          track: 'off_fields',
+          fence,
+          status:
+            terminal.off_fields === 'readback_required'
+              ? 'readback_required'
+              : terminal.off_fields,
+          detail: published.detail,
+        });
+      }
+    }
+  } else if (
+    offFieldsOutcome?.status === 'confirmed' ||
+    offFieldsOutcome?.status === 'blocked' ||
+    offFieldsOutcome?.status === 'mismatch' ||
+    offFieldsOutcome?.status === 'manual_review' ||
+    offFieldsOutcome?.status === 'readback_required'
+  ) {
+    terminal.off_fields =
+      offFieldsOutcome.status === 'readback_required'
+        ? 'readback_required'
+        : (offFieldsOutcome.status as TrackTerminal);
+  }
+
   const productAvailable = terminal.identity_fields === 'confirmed';
   const processingComplete =
     terminal.identity_fields === 'confirmed' &&
     terminal.images === 'confirmed' &&
-    terminal.ea_admission === 'confirmed';
+    terminal.ea_admission === 'confirmed' &&
+    terminal.off_fields === 'confirmed';
 
   // Do not permanently seal awaiting_auth as a terminal blocked completion that
   // prevents later authorised EA continuation — keep job recoverable.
@@ -397,7 +490,9 @@ export async function runNpfPublicationOrchestrator(input: {
         terminal.identity_fields === 'confirmed' &&
         (terminal.images === 'confirmed' || terminal.images === 'manual_review')
       ? 'awaiting_auth'
-      : terminal.identity_fields === 'blocked' || terminal.images === 'blocked'
+      : terminal.identity_fields === 'blocked' ||
+          terminal.images === 'blocked' ||
+          terminal.off_fields === 'blocked'
         ? 'blocked'
         : 'manual_review';
 

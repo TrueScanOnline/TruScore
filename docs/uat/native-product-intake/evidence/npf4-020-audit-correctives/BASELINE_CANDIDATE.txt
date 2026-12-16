@@ -1,0 +1,10 @@
+# NPF4 Instruction 020 — named preserve vs candidate
+
+preserve_baseline_sha=8805cf2c59ca6a5e4ce1aea63ee41755348e1fb8
+candidate_sha=PENDING_COMMIT
+branch=feat/w5-npf4-governed-publication-20261210
+
+notes=
+- F5 compares candidate compact-G to docs/uat/native-product-intake/evidence/npf4-020-audit-correctives/section10_2-baseline-golden.json frozen from the protected baseline.
+- F7 wafer carbs 72.1 remains AWAITING_FOUNDER_APPROVAL_BEFORE_EXTERNAL_WRITES.
+- No shared UAT deploy, production change, or public OFF write in this package.

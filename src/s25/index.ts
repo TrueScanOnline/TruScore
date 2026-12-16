@@ -11,3 +11,4 @@ export * from './detectBody6';
 export * from './detectStandard';
 export * from './merge';
 export * from './glyphs';
+export * from './resolveAdditiveAllergenSurface';

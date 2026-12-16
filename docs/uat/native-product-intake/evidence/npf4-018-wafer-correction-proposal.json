@@ -1,9 +1,9 @@
 {
-  "instruction": "018",
+  "instruction": "020-F7",
   "barcode": "9414125000103",
   "productName": "Icecream wafers",
   "status": "AWAITING_FOUNDER_APPROVAL_BEFORE_EXTERNAL_WRITES",
-  "preserveBaselineSha": "53e2419fa8dbbc2210bb46e6ac9c15897ffb0d66",
+  "preserveBaselineSha": "8805cf2c59ca6a5e4ce1aea63ee41755348e1fb8",
   "sourceReceipt": "pir_6fa7602e82a12bc8e7bfa345",
   "currentPublished": {
     "off": {
@@ -20,11 +20,11 @@
   },
   "proposedCorrection": {
     "destination": {
-      "ingredients_and_nutrition": "OFF via existing EA projectOffWriteFields/dispatchPendingOff after founder-approved re-admission",
+      "ingredients_and_nutrition": "OFF via existing EA projectOffWriteFields/dispatchPendingOff after founder-approved re-admission and off_fields read-back confirmation",
       "origins_claims_certifications": "EA only if captured; never OFF"
     },
-    "ingredients_text": "Wheat flour, wheat cornflour, emulsifier (322), colour (120), colour (160c), raising agent (500), salt, sugar",
-    "ingredients_rationale": "Packaging-verified additive identifiers retained; class-qualified forms match approved S25 bare-numeric safeguards without relaxing detection rules.",
+    "ingredients_text": "Wheat flour, wheat Cornflour 322, salt, sugar, 120, 160c, 500",
+    "ingredients_rationale": "Exact packaging-verified wording and order preserved. No invented additive class names (Instruction 020 F7).",
     "nutrition_text": "Basis: per_100g\nenergy-kj: 1500 kJ\nfat: 3.2 g\nsaturated-fat: 1.1 g\ncarbohydrates: 72.1 g\nsugars: 1.1 g\nproteins: 7.5 g\nsodium: 225 mg",
     "carbohydrates_correction": {
       "from": 7.2,
@@ -36,7 +36,7 @@
       "origins_text": null,
       "claims_text": null,
       "certifications_text": null,
-      "note": "Not captured on durable handset receipt; no silent fabrication. Packet claim 'No artificial colours' was review note only — capture via claims_text on re-intake if required."
+      "note": "Not captured on durable handset receipt; no silent fabrication."
     }
   },
   "externalWrites": "BLOCKED until founder approval"

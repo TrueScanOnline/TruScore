@@ -1,0 +1,164 @@
+﻿node.exe : (node:3820) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as 
+aliases for 'verify-full'.
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:3820) War... 'verify-full'.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq 
+semantics, which have weaker security guarantees.
+
+To prepare for this change:
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22412) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 
+'verify-full'.
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq 
+semantics, which have weaker security guarantees.
+
+To prepare for this change:
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/__tests__/unit/productIntake/npf4/orchestrator.mockedE2E.test.ts (8.504 s)
+  NPF publication orchestrator Instruction 005
+    √ F1: preflight existing product blocks writeIdentity; F2: images do not run (67 ms)
+    √ F1: authoritative not_found allows write then Class A confirmation; images require identity (6 ms)
+    √ F1: retrieval failure never writes (6 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/architecturalCorrection.018.test.ts (9.297 s)
+  NPF4 Instruction 018 architectural correction
+    √ reuses EA OFF projection keys only for ingredients/nutrition (73 ms)
+    √ rejects exclusive-looking keys in OFF payload guard (2 ms)
+    √ admits structured exclusive domains and fails closed on unsupported cert text (21 ms)
+    √ NPF authorization and intake issue the full permitted domain set (4 ms)
+    √ preserves bare-numeric additive safeguards on prevailing text (350 ms)
+    √ NPF admission calls shared factory + dispatchPendingOff (no second writer) (4 ms)
+
+(node:23916) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 
+'verify-full'.
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq 
+semantics, which have weaker security guarantees.
+
+To prepare for this change:
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/__tests__/unit/productIntake/npf4/architecturalEquivalence.017.test.ts (11.28 s)
+  NPF4 architectural equivalence (Instruction 017)
+    √ documents NPF identity OFF writer as identity-only; field writes reuse EA dispatch (40 ms)
+    √ shows ordinary EA path would project OFF ingredients/nutrition fields (39 ms)
+    √ NPF EA allowlist includes exclusive domains that never enter OFF payloads (10 ms)
+    √ equates display and S25 when prevailing governed ingredients are used (393 ms)
+    √ Body MVP concern scoring remains empty for these four additives on both pathways (20 ms)
+    √ scores NPF shell with EA snapshot without requiring OFF ingredients_text (88 ms)
+    √ contribution actions after settled publication follow lanes, not OFF emptiness alone (15 ms)
+    √ Result S25 wiring consumes prevailing governed ingredients (4 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/workerRecovery.postgres.test.ts (10.335 s)
+  NPF worker recovery fencing (real Postgres)
+    √ reclaims expired execution and prevents stale worker ownership (1508 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/governedLineageAssessment.test.ts (10.882 s)
+  F8 governed lineage assessment — controlled A/B/C scenarios
+    √ A: original user-contributed evidence projects; env mismatch fails closed (270 ms)
+    √ B: OFF reflection of same job is Class A only with Rveel proof; submitter cannot self-confirm (6 ms)
+    √ C: independent confirmer changes corroboration vs A/B; conflicting OFF identity is Class C (3 ms)
+    √ compares source attribution / corroboration / scores across A/B/C without rule mutation (37 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/submissionProtocol.test.ts
+  NPF4 payload fingerprint and replay
+    √ is canonical across object key ordering and hashes photo content (5 ms)
+    √ replays exact fingerprint + submissionId and conflicts otherwise without token leakage (2 ms)
+    √ uses content hashes, not staged upload capability ids, as replay identity (1 ms)
+    √ encrypts recoverable receipt tokens with authenticated AES-GCM (213 ms)
+  NPF evidence verification and NPF-VP-0 gates
+    √ sniffs JPEG/PNG/WebP magic and rejects a declared MIME mismatch (77 ms)
+    √ keeps GATE1 receipt storage separate from explicit human GATE2 approval (11 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/eaAdmission.postgres.test.ts (12.157 s)
+  NPF governed EA admission (real Postgres)
+    √ admits reviewed ingredients/nutrition and verifies independent snapshot (3063 ms)
+    √ does not treat failed admission as success (200 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/gtinReservation.postgres.test.ts
+  NPF GTIN reservation concurrency (real Postgres)
+    √ lets exactly one concurrent first owner acquire the unexpired lease (744 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/offStaging.integration.test.ts
+  OFF staging destination containment
+    √ keeps public OFF writes blocked by constant and unarmed runtime gates (3 ms)
+    √ blocks public identity writes unless every runtime gate is armed (5 ms)
+    √ refuses destination outside staging hosts (3 ms)
+    √ documents live staging runner outside Jest (1 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/sourceLineageBehaviour.test.ts
+  NPF source lineage and self-corroboration controls
+    √ keeps candidate intake out of EA tables and scoring imports (9 ms)
+    √ does not treat field-equal OFF as same-job authorship (fixture B vs C) (1 ms)
+    √ proves assessment path still refuses unsent/local candidate rows (INV-EA-3) (5 ms)
+    √ records that scoring-rule changes were not required in this tranche (2 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/isolationAndStatus.test.ts
+  submission context and consumer lifecycle
+    √ creates distinct CSPRNG identities and persists environment-bound v2 context (19 ms)
+    √ maps draft_local to draft (2 ms)
+    √ maps pending_evidence to submitting (1 ms)
+    √ maps received to received (1 ms)
+    √ maps under_review to processing (1 ms)
+    √ maps needs_more_information to more_info (1 ms)
+    √ maps uncertain to delayed (1 ms)
+    √ maps published to available (1 ms)
+    √ maps complete to complete (1 ms)
+    √ maps rejected to rejected (1 ms)
+  P6 authorization capability remains isolated
+    √ records only a pre-issued authenticated capability and binds it to all identities (3 ms)
+    √ exports a clear STOP and imports no admission or OFF write implementation (8 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/instruction020.auditCorrectives.test.ts (12.86 s)
+  020 F1 — OFF field read-back completion
+    √ matches intent to read-back and fails on mismatch / empty / retrieval failure (47 ms)
+    √ maps write keys to OFF read keys (1 ms)
+  020 F2 — admission separated from gated dispatch
+    √ zero dispatch / unarmed gates leave publication incomplete (6 ms)
+    √ failed dispatch and mismatched read-back stay incomplete (2 ms)
+    √ parses admissionKey from EA track detail for submission-scoped dispatch (2 ms)
+  020 F3 — additive/allergen consumption parity
+    √ equates additive detection when prevailing ingredients match; empty allergens ≠ absence (309 ms)
+    √ never treats missing allergen tags as confirmed absence (20 ms)
+  020 F4 — exclusive domain EA admission behavioural proofs
+    √ admits origins and packet claims to EA snapshot and never into OFF fields (239 ms)
+    √ fails closed on unsupported certification wording (no silent drop) (9 ms)
+  020 F5 — §10.2 compact-G baseline vs candidate
+    √ candidate compact-G matches frozen baseline golden from protected tip (148 ms)
+  020 F6 — consumer independence from isolated receipt/cache
+    √ scores from ordinary OFF shell + EA snapshot without receipt or intake cache (35 ms)
+  020 F7 — wafer correction preserves pack wording
+    √ proposal keeps exact ingredient order and only corrects carbohydrates to 72.1 (2 ms)
+
+PASS src/__tests__/unit/productIntake/npf4/publicationSafety.test.ts
+  NPF GTIN identity and reservation fencing
+    √ uses exact cleaned digits as primary and indexes shared normalization variants (5 ms)
+    √ rejects stale/expired fences and permits only the current owner/version (2 ms)
+  OFF A/B/C/D classification and public write block
+    √ classifies A only with Rveel-side same-job confirmation (2 ms)
+    √ classifies B when fields match without Rveel confirmation
+    √ classifies C on conflicting identity
+    √ classifies D on not_found vs retrieval failure (1 ms)
+    √ blocks identity and image writes by default without invoking fetch or storage (6 ms)
+  publication jobs never blindly replay uncertainty
+    √ routes uncertain outcomes to read-back and reconciles independently (4 ms)
+
+Test Suites: 13 passed, 13 total
+Tests:       71 passed, 71 total
+Snapshots:   0 total
+Time:        15.269 s
+Ran all test suites matching /src\\__tests__\\unit\\productIntake\\npf4/i.

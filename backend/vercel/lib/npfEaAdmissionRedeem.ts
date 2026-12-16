@@ -105,7 +105,7 @@ export async function redeemNpfEaAdmissionIfAuthorized(input: {
   if (auth.consumedAt && auth.lastAdmissionKey === admissionKey) {
     return {
       status: 'confirmed',
-      detail: 'npf_ea_admission_idempotent_replay',
+      detail: `npf_ea_admission_idempotent_replay;admissionKey=${admissionKey}`,
       authorizationId: auth.authorizationId,
       admissionKey,
     };
@@ -169,7 +169,7 @@ export async function redeemNpfEaAdmissionIfAuthorized(input: {
     if (again?.consumedAt && again.lastAdmissionKey === admissionKey) {
       return {
         status: 'confirmed',
-        detail: 'npf_ea_admission_concurrent_reconciled',
+        detail: `npf_ea_admission_concurrent_reconciled;admissionKey=${admissionKey}`,
         authorizationId: again.authorizationId,
         admissionKey,
       };
@@ -183,10 +183,16 @@ export async function redeemNpfEaAdmissionIfAuthorized(input: {
 
   return {
     status: 'confirmed',
-    detail: 'npf_ea_admission_confirmed',
+    detail: `npf_ea_admission_confirmed;admissionKey=${admissionKey}`,
     authorizationId: auth.authorizationId,
     admissionKey,
   };
+}
+
+export function admissionKeyFromEaTrackDetail(detail: string | null | undefined): string | null {
+  if (!detail) return null;
+  const match = /(?:^|;)\s*admissionKey=([^\s;]+)/.exec(detail);
+  return match?.[1] || null;
 }
 
 export function assertOriginalContributorOwnership(input: {

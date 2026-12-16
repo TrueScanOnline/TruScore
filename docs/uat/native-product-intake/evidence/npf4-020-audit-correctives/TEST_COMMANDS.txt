@@ -1,0 +1,13 @@
+# NPF4 Instruction 020 — exact independent-replay commands
+# Protected baseline SHA: 8805cf2c59ca6a5e4ce1aea63ee41755348e1fb8
+# Branch: feat/w5-npf4-governed-publication-20261210
+# Working directory: repository root
+
+## A. Instruction 020 F1–F7 behavioural audit + related gates
+npx jest --no-coverage src/__tests__/unit/productIntake/npf4/instruction020.auditCorrectives.test.ts src/__tests__/unit/productIntake/npf4/orchestrator.mockedE2E.test.ts src/__tests__/unit/productIntake/npf4/architecturalEquivalence.017.test.ts src/__tests__/unit/productIntake/npf4/architecturalCorrection.018.test.ts src/__tests__/unit/productIntake/npf4/eaAdmission.postgres.test.ts src/__tests__/unit/wave5/governedOutcomeOracle.section10_2.test.ts src/__tests__/unit/evidenceAuthority/wave4aSharedAuthority.test.ts
+
+## B. Full NPF4 unit suite
+npx jest --no-coverage src/__tests__/unit/productIntake/npf4
+
+## C. Doctrine §10.2 oracle alone
+npx jest --no-coverage src/__tests__/unit/wave5/governedOutcomeOracle.section10_2.test.ts

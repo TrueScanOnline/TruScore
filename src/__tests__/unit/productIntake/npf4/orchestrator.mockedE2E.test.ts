@@ -52,6 +52,7 @@ describe('NPF publication orchestrator Instruction 005', () => {
       ea_admission: 'intent_persisted',
       identity_fields: 'intent_persisted',
       images: 'intent_persisted',
+      off_fields: 'intent_persisted',
     };
     const detail: Partial<Record<NpfPublicationTrack, string>> = {};
     const writeIdentity = jest.fn(async () => ({
@@ -161,6 +162,7 @@ describe('NPF publication orchestrator Instruction 005', () => {
       ea_admission: 'intent_persisted',
       identity_fields: 'intent_persisted',
       images: 'intent_persisted',
+      off_fields: 'intent_persisted',
     };
     const detail: Partial<Record<NpfPublicationTrack, string>> = {};
     let readPass = 0;
@@ -272,7 +274,12 @@ describe('NPF publication orchestrator Instruction 005', () => {
         updateLifecycle: jest.fn(async () => undefined) as never,
         redeemEa: jest.fn(async () => ({
           status: 'confirmed' as const,
-          detail: 'npf_ea_admission_confirmed',
+          detail: 'npf_ea_admission_confirmed;admissionKey=npf-ea:fixture:auth:fp',
+          admissionKey: 'npf-ea:fixture:auth:fp',
+        })) as never,
+        publishOffFields: jest.fn(async () => ({
+          status: 'confirmed' as const,
+          detail: 'npf_off_fields_confirmed:sent=1',
         })) as never,
       },
     });
@@ -284,6 +291,7 @@ describe('NPF publication orchestrator Instruction 005', () => {
     expect(publishImages).toHaveBeenCalledTimes(1);
     expect(result.tracks.identity_fields).toBe('confirmed');
     expect(result.tracks.images).toBe('confirmed');
+    expect(result.tracks.off_fields).toBe('confirmed');
     expect(result.productAvailable).toBe(true);
     expect(result.processingComplete).toBe(true);
     expect(result.status).toBe('completed');
@@ -296,6 +304,7 @@ describe('NPF publication orchestrator Instruction 005', () => {
       ea_admission: 'intent_persisted',
       identity_fields: 'intent_persisted',
       images: 'intent_persisted',
+      off_fields: 'intent_persisted',
     };
     const writeIdentity = jest.fn();
     const publishImages = jest.fn();

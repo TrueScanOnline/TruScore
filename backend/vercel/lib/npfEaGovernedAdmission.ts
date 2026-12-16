@@ -183,6 +183,8 @@ export async function performNpfGovernedEaAdmission(input: {
   }
 
   // Field-destination guard: only ingredients/nutrition keys may be queued for OFF.
+  // Instruction 020 F2: do NOT dispatch here — OFF field writes run on the
+  // separate off_fields publication track after identity preflight.
   const queued = (submitOutcome.snapshot?.offDispatch || []).filter(
     (row) => row.status === 'pending' || row.status === 'pending_unconfigured'
   );
@@ -195,9 +197,6 @@ export async function performNpfGovernedEaAdmission(input: {
       };
     }
   }
-
-  // Reuse ordinary EA dispatch continuation (gated; no-op when unarmed / test).
-  const dispatched = await service.dispatchPendingOff(candidate.barcode);
 
   const snapshot = await service.snapshot(candidate.barcode);
   if (snapshot.authorityEnv !== service.authorityEnv) {
@@ -243,8 +242,8 @@ export async function performNpfGovernedEaAdmission(input: {
     admissionSeqs: submitOutcome.admissionSeqs,
     offDispatch: {
       queued: queued.length,
-      sent: dispatched.sent,
-      failed: dispatched.failed,
+      sent: 0,
+      failed: 0,
     },
   };
 }

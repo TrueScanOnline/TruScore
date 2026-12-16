@@ -1,0 +1,24 @@
+﻿node.exe : PASS src/__tests__/unit/wave5/governedOutcomeOracle.section10_2.test.ts
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS src/__test...ion10_2.test.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  doctrine §10.2 governed-outcome oracle
+    B0-invariant publication shapes (not C-1–C-4 presentation)
+      √ G-01 checking: no published numbers and no contribution invitations (112 ms)
+      √ Body NR without nutrition or processing keeps Body unpublished (29 ms)
+      √ Body rates when Nutri-Score and NOVA lanes are present (7 ms)
+      √ any pillar NR keeps Overall unpublished (5 ms)
+    approved C-1–C-4 consumer outcomes (intentional deltas from pre-corrective leaks)
+      √ C-1 / C-3: Checking never paints or shares an overall number (18 ms)
+      √ C-1 / C-3: Overall NR never paints or shares an internal sum (8 ms)
+      √ C-2: Highlights receive published pillar scores only, including genuine zero when Rated (26 ms)
+      √ C-4: contribution invitations stay false until publication is settled (6 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       8 passed, 8 total
+Snapshots:   0 total
+Time:        5.028 s, estimated 10 s
+Ran all test suites matching /src\\__tests__\\unit\\wave5\\governedOutcomeOracle.section10_2.test.ts/i.

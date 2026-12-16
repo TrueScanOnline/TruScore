@@ -125,8 +125,9 @@ describe('NPF4 Instruction 018 architectural correction', () => {
       'utf8'
     );
     expect(admission).toMatch(/createEvidenceAuthorityForPool/);
-    expect(admission).toMatch(/dispatchPendingOff/);
     expect(admission).toMatch(/assertIngredientsNutritionOffFieldsOnly/);
+    // 020 F2: admission must not call dispatchPendingOff; off_fields track owns dispatch.
+    expect(admission).not.toMatch(/dispatchPendingOff/);
     expect(identity).not.toMatch(/ingredients_text/);
     expect(identity).not.toMatch(/nutriment_/);
   });

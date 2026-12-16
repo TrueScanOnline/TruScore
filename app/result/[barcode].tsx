@@ -129,7 +129,8 @@ import {
 import type { TruScoreResult } from '../../src/lib/truscoreEngine';
 import type { ScoreHighlightL3InAppTarget } from '../../src/lib/scoreHighlights/l3/targets';
 import { planInAppL3HostPresentation } from '../../src/lib/scoreHighlights/l3/hostPresentation';
-import { mapBodyLedgerIdToCanonical, mergeRenderedAdditives } from '../../src/s25';
+import { mapBodyLedgerIdToCanonical } from '../../src/s25';
+import { resolveAdditiveAllergenSurface } from '../../src/s25/resolveAdditiveAllergenSurface';
 import { generateInsights } from '../../src/lib/alertsInsights';
 import { generateBarcodeShareUrl, generateBarcodeDeepLink } from '../../src/utils/linking';
 import { isWebSearchFallback } from '../../src/services/webSearchFallback';
@@ -951,20 +952,22 @@ function ResultScreenContent() {
       .map((row) => row.id as string);
   }, [scoreHighlightsLedger]);
 
-  const s25Merged = useMemo(() => {
-    const prevailingIngredients =
-      product?.rveelGovernedIngredientsText?.trim() || product?.ingredients_text || null;
-    return mergeRenderedAdditives({
+  const additiveAllergenSurface = useMemo(() => {
+    return resolveAdditiveAllergenSurface({
+      ingredients_text: product?.ingredients_text,
+      rveelGovernedIngredientsText: product?.rveelGovernedIngredientsText,
+      additives_tags: product?.additives_tags,
+      allergens_tags: product?.allergens_tags,
       firedBodyLedgerIds: detectedBodyAdditiveIds,
-      ingredientsText: prevailingIngredients,
-      additivesTags: product?.additives_tags ?? null,
     });
   }, [
     detectedBodyAdditiveIds,
     product?.ingredients_text,
     product?.rveelGovernedIngredientsText,
     product?.additives_tags,
+    product?.allergens_tags,
   ]);
+  const s25Merged = additiveAllergenSurface.additives;
 
   const openScoreHighlightsPillar = useCallback((pillar: ScoreHighlightPillar) => {
     setScoreHighlightsRequest({ mode: 'pillar', pillar });
@@ -3298,12 +3301,17 @@ function ResultScreenContent() {
           />
         ) : null}
 
-        {/* Allergens & Additives — deferred for MVP */}
-        {isMvpAllergensUiEnabled() && (product.allergens_tags || product.additives_tags) && (
+        {/* Allergens & Additives — deferred for MVP; empty tags ≠ confirmed absence (020 F3) */}
+        {isMvpAllergensUiEnabled() &&
+          (additiveAllergenSurface.allergensPresent ||
+            (product.additives_tags && product.additives_tags.length > 0) ||
+            s25Merged.renderedAdditiveIds.length > 0) && (
           <PremiumGate feature={PremiumFeature.ALLERGENS_ADDITIVES}>
             {(() => {
-              const hasAllergens = product.allergens_tags && product.allergens_tags.length > 0;
-              const hasAdditives = product.additives_tags && product.additives_tags.length > 0;
+              const hasAllergens = additiveAllergenSurface.allergensPresent;
+              const hasAdditives =
+                (product.additives_tags && product.additives_tags.length > 0) ||
+                s25Merged.renderedAdditiveIds.length > 0;
               const hasDetected = hasAllergens || hasAdditives;
               const redColor = '#ff6b6b';
 
@@ -3352,17 +3360,22 @@ function ResultScreenContent() {
                       </View>
                     </View>
                   </View>
-                {product.allergens_tags && product.allergens_tags.length > 0 && (
+                {additiveAllergenSurface.allergensPresent && (
                   <View style={[styles.warningSection, { backgroundColor: colors.error + '20' }]}>
                     <Ionicons name="warning" size={20} color={colors.error} />
                     <Text style={[styles.warningTitle, { color: colors.error }]}>{t('result.containsAllergens')}</Text>
                     <Text style={[styles.warningText, { color: colors.error }]}>
-                      {product.allergens_tags
+                      {additiveAllergenSurface.allergenTags
                         .map((tag) => tag.replace(/^en:/, '').replace(/-/g, ' '))
                         .join(', ')}
                     </Text>
                   </View>
                 )}
+                {additiveAllergenSurface.allergenEstablishment === 'not_established' ? (
+                  <Text style={[styles.additivesText, { color: colors.textSecondary }]}>
+                    Allergen status not established from catalogue tags.
+                  </Text>
+                ) : null}
                 {product.additives_tags && product.additives_tags.length > 0 && (
                   <View style={styles.additivesSection}>
                     <Text style={[styles.additivesLabel, { color: colors.text }]}>
