@@ -519,6 +519,7 @@ export class EvidenceAuthority {
    * When publication gates become armed, promote submission-scoped
    * pending_unconfigured rows to pending so the ordinary dispatcher can send them.
    * Does not invent targets: rows without a target stay unconfigured.
+   * Never arms withdrawn / superseded / non-prevailing evidence.
    */
   async armPendingUnconfiguredOff(
     barcode: string,
@@ -529,11 +530,13 @@ export class EvidenceAuthority {
     const submissionKey = options?.submissionKey?.trim() || '';
     let armed = 0;
     await this.store.transaction(async (tx) => {
+      const prevailingIds = await this.prevailingVersionIdsFrom(tx, barcode);
       const rows = await tx.dispatchesForBarcode(barcode);
       for (const row of rows) {
         if (row.status !== 'pending_unconfigured') continue;
         if (submissionKey && row.submissionKey !== submissionKey) continue;
         if (!row.target) continue;
+        if (!this.dispatchRowTiedToPrevailing(row, prevailingIds)) continue;
         await tx.updateDispatch(row.dispatchId, { status: 'pending' });
         armed += 1;
       }
@@ -547,13 +550,19 @@ export class EvidenceAuthority {
   ): Promise<{ sent: number; failed: number }> {
     if (!this.config.offTransport || this.config.offExecute !== true) return { sent: 0, failed: 0 };
     const submissionKey = options?.submissionKey?.trim() || '';
-    const storeRows = await this.store.transaction(async (tx) => tx.dispatchesForBarcode(barcode));
-    const ready = storeRows.filter((row) => {
-      if (row.status !== 'pending' && row.status !== 'failed_retryable') return false;
-      if (!row.target) return false;
-      if (submissionKey && row.submissionKey !== submissionKey) return false;
-      return true;
+    const storeRows = await this.store.transaction(async (tx) => {
+      const prevailingIds = await this.prevailingVersionIdsFrom(tx, barcode);
+      const rows = await tx.dispatchesForBarcode(barcode);
+      return rows.filter((row) => {
+        if (row.status !== 'pending' && row.status !== 'failed_retryable') return false;
+        if (!row.target) return false;
+        if (submissionKey && row.submissionKey !== submissionKey) return false;
+        // Ordinary dispatcher must not expose withdrawn / superseded / stale evidence.
+        if (!this.dispatchRowTiedToPrevailing(row, prevailingIds)) return false;
+        return true;
+      });
     });
+    const ready = storeRows;
     let sent = 0;
     let failed = 0;
     for (const row of ready) {
@@ -565,8 +574,11 @@ export class EvidenceAuthority {
       }
       let applied = false;
       await this.store.transaction(async (tx) => {
+        const prevailingIds = await this.prevailingVersionIdsFrom(tx, barcode);
         const current = (await tx.dispatchesForBarcode(barcode)).find((item) => item.dispatchId === row.dispatchId);
         if (!current || (current.status !== 'pending' && current.status !== 'failed_retryable')) return;
+        // Re-check authorisation at apply time (withdrawal may race the transport call).
+        if (!this.dispatchRowTiedToPrevailing(current, prevailingIds)) return;
         await tx.updateDispatch(row.dispatchId, {
           status: result.ok ? 'sent' : 'failed_retryable',
           readBackStatus: result.note || 'not_run',
@@ -578,6 +590,57 @@ export class EvidenceAuthority {
       else failed += 1;
     }
     return { sent, failed };
+  }
+
+  /**
+   * Mark pending/failed_retryable OFF rows as sent after remote read-back proves
+   * the write already landed (lost transport response). Never invents rows.
+   */
+  async markOffDispatchesSent(
+    barcode: string,
+    options: { submissionKey: string; dispatchIds: string[] }
+  ): Promise<{ marked: number }> {
+    const submissionKey = options.submissionKey.trim();
+    const ids = new Set(options.dispatchIds.filter(Boolean));
+    if (!submissionKey || ids.size === 0) return { marked: 0 };
+    let marked = 0;
+    await this.store.transaction(async (tx) => {
+      const prevailingIds = await this.prevailingVersionIdsFrom(tx, barcode);
+      const rows = await tx.dispatchesForBarcode(barcode);
+      for (const row of rows) {
+        if (!ids.has(row.dispatchId)) continue;
+        if (row.submissionKey !== submissionKey) continue;
+        if (row.status !== 'pending' && row.status !== 'failed_retryable') continue;
+        if (!this.dispatchRowTiedToPrevailing(row, prevailingIds)) continue;
+        await tx.updateDispatch(row.dispatchId, {
+          status: 'sent',
+          readBackStatus: 'reconciled_remote',
+        });
+        marked += 1;
+      }
+    });
+    return { marked };
+  }
+
+  private dispatchRowTiedToPrevailing(
+    row: DispatchRecord,
+    prevailingIds: Set<string>
+  ): boolean {
+    const ids = new Set<string>();
+    if (row.versionId) ids.add(row.versionId);
+    for (const entry of row.lineage || []) {
+      if (entry.versionId) ids.add(entry.versionId);
+    }
+    if (ids.size === 0) return false;
+    for (const id of ids) {
+      if (!prevailingIds.has(id)) return false;
+    }
+    return true;
+  }
+
+  private async prevailingVersionIdsFrom(tx: AuthorityTx, barcode: string): Promise<Set<string>> {
+    const snapshot = await this.snapshotFrom(tx, barcode);
+    return new Set(snapshot.prevailing.map((row) => row.versionId).filter(Boolean));
   }
 
   async confirm(contributorId: string, versionId: string): Promise<{ ok: boolean; reason?: string }> {

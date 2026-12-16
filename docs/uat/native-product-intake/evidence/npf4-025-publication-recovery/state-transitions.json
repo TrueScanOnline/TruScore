@@ -1,15 +1,15 @@
 {
-  "at": "2026-12-16T01:41:58.432Z",
+  "at": "2026-12-16T02:15:26.197Z",
   "transitions": [
     {
       "case": "A_both_sent",
-      "barcode": "9497385263175",
-      "admissionKey": "npf-ea:pir_393ea9e75be6fa9dcccfb5e8:auth:both",
+      "barcode": "9497387270469",
+      "admissionKey": "npf-ea:pir_4d17f303213e4d4965bcf7dd:auth:both",
       "before": [
         {
-          "dispatchId": "off_7e2bd5e9",
+          "dispatchId": "off_a54ae982",
           "status": "pending_unconfigured",
-          "versionId": "ver_1c6f6d78fef8",
+          "versionId": "ver_1a47a0625f70",
           "ingredients": true,
           "nutrition": false,
           "fieldKeys": [
@@ -17,13 +17,13 @@
             "ingredients_text"
           ],
           "lineageVersionIds": [
-            "ver_1c6f6d78fef8"
+            "ver_1a47a0625f70"
           ]
         },
         {
-          "dispatchId": "off_12dd814f",
+          "dispatchId": "off_c06da81b",
           "status": "pending_unconfigured",
-          "versionId": "ver_4724cf8fc437",
+          "versionId": "ver_f3aa076f903f",
           "ingredients": false,
           "nutrition": true,
           "fieldKeys": [
@@ -45,22 +45,22 @@
             "nutrition_data_per"
           ],
           "lineageVersionIds": [
-            "ver_4724cf8fc437",
-            "ver_afbcad098c38",
-            "ver_016f5a0a1da7",
-            "ver_e995e8223cf2",
-            "ver_c2977fdd3d0c",
-            "ver_94e691fc29f2",
-            "ver_6ea5b81a14e4"
+            "ver_f3aa076f903f",
+            "ver_546b81d46cb6",
+            "ver_fae0bf40a695",
+            "ver_f43cd769e80b",
+            "ver_3015a55c4f7d",
+            "ver_cb37de2112db",
+            "ver_e3ed348053f5"
           ]
         }
       ],
       "transportCalls": 2,
       "after": [
         {
-          "dispatchId": "off_7e2bd5e9",
+          "dispatchId": "off_a54ae982",
           "status": "sent",
-          "versionId": "ver_1c6f6d78fef8",
+          "versionId": "ver_1a47a0625f70",
           "ingredients": true,
           "nutrition": false,
           "fieldKeys": [
@@ -68,13 +68,13 @@
             "ingredients_text"
           ],
           "lineageVersionIds": [
-            "ver_1c6f6d78fef8"
+            "ver_1a47a0625f70"
           ]
         },
         {
-          "dispatchId": "off_12dd814f",
+          "dispatchId": "off_c06da81b",
           "status": "sent",
-          "versionId": "ver_4724cf8fc437",
+          "versionId": "ver_f3aa076f903f",
           "ingredients": false,
           "nutrition": true,
           "fieldKeys": [
@@ -96,13 +96,13 @@
             "nutrition_data_per"
           ],
           "lineageVersionIds": [
-            "ver_4724cf8fc437",
-            "ver_afbcad098c38",
-            "ver_016f5a0a1da7",
-            "ver_e995e8223cf2",
-            "ver_c2977fdd3d0c",
-            "ver_94e691fc29f2",
-            "ver_6ea5b81a14e4"
+            "ver_f3aa076f903f",
+            "ver_546b81d46cb6",
+            "ver_fae0bf40a695",
+            "ver_f43cd769e80b",
+            "ver_3015a55c4f7d",
+            "ver_cb37de2112db",
+            "ver_e3ed348053f5"
           ]
         }
       ],
@@ -113,13 +113,13 @@
     },
     {
       "case": "B_ingredients_sent_nutrition_failed_recovered",
-      "barcode": "9497385270457",
-      "admissionKey": "npf-ea:pir_98fad751a10fbc79cf7a6ba1:auth:ing_ok",
+      "barcode": "9497387277750",
+      "admissionKey": "npf-ea:pir_fab060697df4c99f2d64685b:auth:ing_ok",
       "mid": [
         {
-          "dispatchId": "off_683c6456",
+          "dispatchId": "off_e1a93ddf",
           "status": "sent",
-          "versionId": "ver_f9acd2c858c3",
+          "versionId": "ver_13c2039f2a91",
           "ingredients": true,
           "nutrition": false,
           "fieldKeys": [
@@ -127,13 +127,13 @@
             "ingredients_text"
           ],
           "lineageVersionIds": [
-            "ver_f9acd2c858c3"
+            "ver_13c2039f2a91"
           ]
         },
         {
-          "dispatchId": "off_cdf6aaf2",
+          "dispatchId": "off_bf6c27bc",
           "status": "failed_retryable",
-          "versionId": "ver_e04807f248d6",
+          "versionId": "ver_8242b0551c23",
           "ingredients": false,
           "nutrition": true,
           "fieldKeys": [
@@ -155,13 +155,13 @@
             "nutrition_data_per"
           ],
           "lineageVersionIds": [
-            "ver_e04807f248d6",
-            "ver_eb2a311d15f5",
-            "ver_fb2170682b2b",
-            "ver_9e5f8d055dfd",
-            "ver_31df7db0c0a3",
-            "ver_f79d02ed4b52",
-            "ver_f42f845f8034"
+            "ver_8242b0551c23",
+            "ver_18280d5f5e3e",
+            "ver_139255cfd71f",
+            "ver_8e6921793dd7",
+            "ver_3bb6395ddb6c",
+            "ver_add7755ee48d",
+            "ver_d7c659f84e6a"
           ]
         }
       ],
@@ -169,9 +169,9 @@
       "recoveryNewCalls": 1,
       "after": [
         {
-          "dispatchId": "off_683c6456",
+          "dispatchId": "off_e1a93ddf",
           "status": "sent",
-          "versionId": "ver_f9acd2c858c3",
+          "versionId": "ver_13c2039f2a91",
           "ingredients": true,
           "nutrition": false,
           "fieldKeys": [
@@ -179,13 +179,13 @@
             "ingredients_text"
           ],
           "lineageVersionIds": [
-            "ver_f9acd2c858c3"
+            "ver_13c2039f2a91"
           ]
         },
         {
-          "dispatchId": "off_cdf6aaf2",
+          "dispatchId": "off_bf6c27bc",
           "status": "sent",
-          "versionId": "ver_e04807f248d6",
+          "versionId": "ver_8242b0551c23",
           "ingredients": false,
           "nutrition": true,
           "fieldKeys": [
@@ -207,13 +207,13 @@
             "nutrition_data_per"
           ],
           "lineageVersionIds": [
-            "ver_e04807f248d6",
-            "ver_eb2a311d15f5",
-            "ver_fb2170682b2b",
-            "ver_9e5f8d055dfd",
-            "ver_31df7db0c0a3",
-            "ver_f79d02ed4b52",
-            "ver_f42f845f8034"
+            "ver_8242b0551c23",
+            "ver_18280d5f5e3e",
+            "ver_139255cfd71f",
+            "ver_8e6921793dd7",
+            "ver_3bb6395ddb6c",
+            "ver_add7755ee48d",
+            "ver_d7c659f84e6a"
           ]
         }
       ],
@@ -229,13 +229,13 @@
     },
     {
       "case": "C_nutrition_sent_ingredients_failed_recovered",
-      "barcode": "9497385278782",
-      "admissionKey": "npf-ea:pir_c20d12b50a35a960acc0fa17:auth:nut_ok",
+      "barcode": "9497387286568",
+      "admissionKey": "npf-ea:pir_9ddf4b42474158cf3958d3a0:auth:nut_ok",
       "mid": [
         {
-          "dispatchId": "off_044c4fb0",
+          "dispatchId": "off_52a3d990",
           "status": "failed_retryable",
-          "versionId": "ver_ef59b843eaa7",
+          "versionId": "ver_55f8e85659eb",
           "ingredients": true,
           "nutrition": false,
           "fieldKeys": [
@@ -243,13 +243,13 @@
             "ingredients_text"
           ],
           "lineageVersionIds": [
-            "ver_ef59b843eaa7"
+            "ver_55f8e85659eb"
           ]
         },
         {
-          "dispatchId": "off_116b27a2",
+          "dispatchId": "off_b741173a",
           "status": "sent",
-          "versionId": "ver_8cc490b0ed36",
+          "versionId": "ver_8452f1be231a",
           "ingredients": false,
           "nutrition": true,
           "fieldKeys": [
@@ -271,22 +271,22 @@
             "nutrition_data_per"
           ],
           "lineageVersionIds": [
-            "ver_8cc490b0ed36",
-            "ver_beef6f4de6e5",
-            "ver_87c938aece25",
-            "ver_196699293852",
-            "ver_2d85acfa3a5c",
-            "ver_e41b84d4360e",
-            "ver_28ea44fee3cc"
+            "ver_8452f1be231a",
+            "ver_6c66dab2fe49",
+            "ver_acebcf0adf94",
+            "ver_d261c9291715",
+            "ver_d04f5e45a903",
+            "ver_11f56a684bc5",
+            "ver_eb0941b6cf1e"
           ]
         }
       ],
       "recoveryNewCalls": 1,
       "after": [
         {
-          "dispatchId": "off_044c4fb0",
+          "dispatchId": "off_52a3d990",
           "status": "sent",
-          "versionId": "ver_ef59b843eaa7",
+          "versionId": "ver_55f8e85659eb",
           "ingredients": true,
           "nutrition": false,
           "fieldKeys": [
@@ -294,13 +294,13 @@
             "ingredients_text"
           ],
           "lineageVersionIds": [
-            "ver_ef59b843eaa7"
+            "ver_55f8e85659eb"
           ]
         },
         {
-          "dispatchId": "off_116b27a2",
+          "dispatchId": "off_b741173a",
           "status": "sent",
-          "versionId": "ver_8cc490b0ed36",
+          "versionId": "ver_8452f1be231a",
           "ingredients": false,
           "nutrition": true,
           "fieldKeys": [
@@ -322,13 +322,13 @@
             "nutrition_data_per"
           ],
           "lineageVersionIds": [
-            "ver_8cc490b0ed36",
-            "ver_beef6f4de6e5",
-            "ver_87c938aece25",
-            "ver_196699293852",
-            "ver_2d85acfa3a5c",
-            "ver_e41b84d4360e",
-            "ver_28ea44fee3cc"
+            "ver_8452f1be231a",
+            "ver_6c66dab2fe49",
+            "ver_acebcf0adf94",
+            "ver_d261c9291715",
+            "ver_d04f5e45a903",
+            "ver_11f56a684bc5",
+            "ver_eb0941b6cf1e"
           ]
         }
       ],
@@ -344,13 +344,13 @@
     },
     {
       "case": "D_successful_write_lost_response_reconciled",
-      "barcode": "9497385286847",
-      "admissionKey": "npf-ea:pir_60051f05ef345db5a77c5b73:auth:lost",
+      "barcode": "9497387294943",
+      "admissionKey": "npf-ea:pir_993588849be25f8db05cd271:auth:lost",
       "mid": [
         {
-          "dispatchId": "off_6a6b2faf",
-          "status": "sent",
-          "versionId": "ver_348672dbdf60",
+          "dispatchId": "off_afc195f6",
+          "status": "failed_retryable",
+          "versionId": "ver_a57d9f0ed5e2",
           "ingredients": true,
           "nutrition": false,
           "fieldKeys": [
@@ -358,13 +358,13 @@
             "ingredients_text"
           ],
           "lineageVersionIds": [
-            "ver_348672dbdf60"
+            "ver_a57d9f0ed5e2"
           ]
         },
         {
-          "dispatchId": "off_043ca440",
-          "status": "sent",
-          "versionId": "ver_5edf6be79b55",
+          "dispatchId": "off_3803a6ca",
+          "status": "failed_retryable",
+          "versionId": "ver_d55ac73b2978",
           "ingredients": false,
           "nutrition": true,
           "fieldKeys": [
@@ -386,21 +386,71 @@
             "nutrition_data_per"
           ],
           "lineageVersionIds": [
-            "ver_5edf6be79b55",
-            "ver_005e985f4f41",
-            "ver_53aa46d567e7",
-            "ver_1bc237182d39",
-            "ver_dda73868f3c1",
-            "ver_814e109123c9",
-            "ver_69a851a71db4"
+            "ver_d55ac73b2978",
+            "ver_d7aeb6b0aa5c",
+            "ver_6ccc25635b1b",
+            "ver_b0ec521346f4",
+            "ver_eb6f9ae62d34",
+            "ver_6f79d401dbae",
+            "ver_cc658187ec73"
+          ]
+        }
+      ],
+      "after": [
+        {
+          "dispatchId": "off_afc195f6",
+          "status": "sent",
+          "versionId": "ver_a57d9f0ed5e2",
+          "ingredients": true,
+          "nutrition": false,
+          "fieldKeys": [
+            "code",
+            "ingredients_text"
+          ],
+          "lineageVersionIds": [
+            "ver_a57d9f0ed5e2"
+          ]
+        },
+        {
+          "dispatchId": "off_3803a6ca",
+          "status": "sent",
+          "versionId": "ver_d55ac73b2978",
+          "ingredients": false,
+          "nutrition": true,
+          "fieldKeys": [
+            "code",
+            "nutriment_carbohydrates",
+            "nutriment_carbohydrates_unit",
+            "nutriment_energy-kj",
+            "nutriment_energy-kj_unit",
+            "nutriment_fat",
+            "nutriment_fat_unit",
+            "nutriment_proteins",
+            "nutriment_proteins_unit",
+            "nutriment_saturated-fat",
+            "nutriment_saturated-fat_unit",
+            "nutriment_sodium",
+            "nutriment_sodium_unit",
+            "nutriment_sugars",
+            "nutriment_sugars_unit",
+            "nutrition_data_per"
+          ],
+          "lineageVersionIds": [
+            "ver_d55ac73b2978",
+            "ver_d7aeb6b0aa5c",
+            "ver_6ccc25635b1b",
+            "ver_b0ec521346f4",
+            "ver_eb6f9ae62d34",
+            "ver_6f79d401dbae",
+            "ver_cc658187ec73"
           ]
         }
       ],
       "transportCalls": 2,
       "noDuplicateOnRecover": true,
       "first": {
-        "status": "readback_required",
-        "detail": "npf_off_fields_retrieval_failed",
+        "status": "manual_review",
+        "detail": "npf_off_fields_dispatch_incomplete:sent=0:failed=2",
         "recoverable": true
       },
       "second": {
@@ -410,13 +460,13 @@
     },
     {
       "case": "E_both_sent_interrupted_readback_recovered",
-      "barcode": "9497385294660",
-      "admissionKey": "npf-ea:pir_2d20049ef2cfeec1eef286fc:auth:rb",
+      "barcode": "9497387302993",
+      "admissionKey": "npf-ea:pir_06c3143c123aa067116fcf64:auth:rb",
       "afterSend": [
         {
-          "dispatchId": "off_e4b38410",
+          "dispatchId": "off_1257e2b8",
           "status": "sent",
-          "versionId": "ver_226f874a9ab9",
+          "versionId": "ver_d09828d98fe1",
           "ingredients": true,
           "nutrition": false,
           "fieldKeys": [
@@ -424,13 +474,13 @@
             "ingredients_text"
           ],
           "lineageVersionIds": [
-            "ver_226f874a9ab9"
+            "ver_d09828d98fe1"
           ]
         },
         {
-          "dispatchId": "off_c323095f",
+          "dispatchId": "off_99f68125",
           "status": "sent",
-          "versionId": "ver_afaef9540e03",
+          "versionId": "ver_73b82a6d003d",
           "ingredients": false,
           "nutrition": true,
           "fieldKeys": [
@@ -452,13 +502,13 @@
             "nutrition_data_per"
           ],
           "lineageVersionIds": [
-            "ver_afaef9540e03",
-            "ver_f0df9ee3779d",
-            "ver_0fa3945c0228",
-            "ver_f0f4c2c65686",
-            "ver_1fb7186ee331",
-            "ver_45746b24115f",
-            "ver_087b9f165d24"
+            "ver_73b82a6d003d",
+            "ver_5012e94499c0",
+            "ver_f9c9daf98136",
+            "ver_d52dbca22ab0",
+            "ver_2de87c748712",
+            "ver_e834177f4fa2",
+            "ver_5aa29a8cc07a"
           ]
         }
       ],
@@ -475,13 +525,13 @@
     },
     {
       "case": "F_unarmed_then_authorised_rearm",
-      "barcode": "9497385302012",
-      "admissionKey": "npf-ea:pir_00c518de2912b329dea5304e:auth:rearm",
+      "barcode": "9497387310461",
+      "admissionKey": "npf-ea:pir_404ba62b207c7b550bba7a11:auth:rearm",
       "stillUnconfigured": [
         {
-          "dispatchId": "off_c0dd93c4",
+          "dispatchId": "off_71fb16b6",
           "status": "pending_unconfigured",
-          "versionId": "ver_2c6d8b8e92a8",
+          "versionId": "ver_3e41c8c7a53a",
           "ingredients": true,
           "nutrition": false,
           "fieldKeys": [
@@ -489,13 +539,13 @@
             "ingredients_text"
           ],
           "lineageVersionIds": [
-            "ver_2c6d8b8e92a8"
+            "ver_3e41c8c7a53a"
           ]
         },
         {
-          "dispatchId": "off_e0a01769",
+          "dispatchId": "off_7d373b1f",
           "status": "pending_unconfigured",
-          "versionId": "ver_db5dc1259362",
+          "versionId": "ver_03772b10325c",
           "ingredients": false,
           "nutrition": true,
           "fieldKeys": [
@@ -517,22 +567,22 @@
             "nutrition_data_per"
           ],
           "lineageVersionIds": [
-            "ver_db5dc1259362",
-            "ver_614d0c1b8ce7",
-            "ver_c4d9689ebe6c",
-            "ver_d4120cb956ae",
-            "ver_891c6a6a0a85",
-            "ver_de8911edf1f5",
-            "ver_5a948b91c7d3"
+            "ver_03772b10325c",
+            "ver_a3a410ca5f2a",
+            "ver_b1aaee6cffc2",
+            "ver_8526d62daf4b",
+            "ver_040ba6fda813",
+            "ver_270a3a5b5359",
+            "ver_efecab28903f"
           ]
         }
       ],
       "transportCalls": 2,
       "after": [
         {
-          "dispatchId": "off_c0dd93c4",
+          "dispatchId": "off_71fb16b6",
           "status": "sent",
-          "versionId": "ver_2c6d8b8e92a8",
+          "versionId": "ver_3e41c8c7a53a",
           "ingredients": true,
           "nutrition": false,
           "fieldKeys": [
@@ -540,13 +590,13 @@
             "ingredients_text"
           ],
           "lineageVersionIds": [
-            "ver_2c6d8b8e92a8"
+            "ver_3e41c8c7a53a"
           ]
         },
         {
-          "dispatchId": "off_e0a01769",
+          "dispatchId": "off_7d373b1f",
           "status": "sent",
-          "versionId": "ver_db5dc1259362",
+          "versionId": "ver_03772b10325c",
           "ingredients": false,
           "nutrition": true,
           "fieldKeys": [
@@ -568,13 +618,13 @@
             "nutrition_data_per"
           ],
           "lineageVersionIds": [
-            "ver_db5dc1259362",
-            "ver_614d0c1b8ce7",
-            "ver_c4d9689ebe6c",
-            "ver_d4120cb956ae",
-            "ver_891c6a6a0a85",
-            "ver_de8911edf1f5",
-            "ver_5a948b91c7d3"
+            "ver_03772b10325c",
+            "ver_a3a410ca5f2a",
+            "ver_b1aaee6cffc2",
+            "ver_8526d62daf4b",
+            "ver_040ba6fda813",
+            "ver_270a3a5b5359",
+            "ver_efecab28903f"
           ]
         }
       ],
@@ -590,18 +640,25 @@
     },
     {
       "case": "G_withdrawn_no_stale_publication",
-      "barcode": "9497385309477",
-      "admissionKey": "npf-ea:pir_ecaddca65c2b70850fd02d80:auth:withdraw",
+      "barcode": "9497387317669",
+      "admissionKey": "npf-ea:pir_cd834e42504648cc64aa00b7:auth:withdraw",
       "withdrawnVersionIds": [
-        "ver_fc22d4d56727",
-        "ver_8bf86d810348",
-        "ver_f8dc6b109526",
-        "ver_94652c602f56",
-        "ver_890bae220ea6",
-        "ver_d0654cb32b0e",
-        "ver_c2abf44d93ed",
-        "ver_1286a933cba1"
+        "ver_28096c61c3c6",
+        "ver_1351d6075d64",
+        "ver_98278fbc9fa5",
+        "ver_c95324e35f5c",
+        "ver_6263dc0b4752",
+        "ver_f8571357ca69",
+        "ver_fd21cf4bbc10",
+        "ver_9c354253f10f"
       ],
+      "ordinaryArm": {
+        "armed": 0
+      },
+      "ordinaryDispatch": {
+        "sent": 0,
+        "failed": 0
+      },
       "refused": {
         "status": "mismatch",
         "detail": "npf_off_fields_stale_or_withdrawn_evidence",
@@ -610,9 +667,9 @@
       "transportCalls": 0,
       "statuses": [
         {
-          "dispatchId": "off_44a7e438",
-          "status": "pending",
-          "versionId": "ver_fc22d4d56727",
+          "dispatchId": "off_a384cb4c",
+          "status": "pending_unconfigured",
+          "versionId": "ver_28096c61c3c6",
           "ingredients": true,
           "nutrition": false,
           "fieldKeys": [
@@ -620,13 +677,13 @@
             "ingredients_text"
           ],
           "lineageVersionIds": [
-            "ver_fc22d4d56727"
+            "ver_28096c61c3c6"
           ]
         },
         {
-          "dispatchId": "off_6afe7ded",
-          "status": "pending",
-          "versionId": "ver_8bf86d810348",
+          "dispatchId": "off_be8cef72",
+          "status": "pending_unconfigured",
+          "versionId": "ver_1351d6075d64",
           "ingredients": false,
           "nutrition": true,
           "fieldKeys": [
@@ -648,13 +705,13 @@
             "nutrition_data_per"
           ],
           "lineageVersionIds": [
-            "ver_8bf86d810348",
-            "ver_f8dc6b109526",
-            "ver_94652c602f56",
-            "ver_890bae220ea6",
-            "ver_d0654cb32b0e",
-            "ver_c2abf44d93ed",
-            "ver_1286a933cba1"
+            "ver_1351d6075d64",
+            "ver_98278fbc9fa5",
+            "ver_c95324e35f5c",
+            "ver_6263dc0b4752",
+            "ver_f8571357ca69",
+            "ver_fd21cf4bbc10",
+            "ver_9c354253f10f"
           ]
         }
       ]

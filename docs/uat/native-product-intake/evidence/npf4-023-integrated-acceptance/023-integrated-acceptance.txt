@@ -1,4 +1,4 @@
-(node:1372) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+(node:15760) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
 In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
 
 To prepare for this change:
@@ -7,18 +7,18 @@ To prepare for this change:
 
 See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
 (Use `node --trace-warnings ...` to show where the warning was created)
-PASS src/__tests__/unit/productIntake/npf4/instruction023.integratedAcceptance.test.ts (31.304 s)
+PASS src/__tests__/unit/productIntake/npf4/instruction023.integratedAcceptance.test.ts (30.668 s)
   023 integrated — submissionKey on EA snapshot + scoped dispatch
-    √ persists submissionKey on offDispatch snapshot and scopes dispatch to that key (7145 ms)
+    √ persists submissionKey on offDispatch snapshot and scopes dispatch to that key (7001 ms)
   023 integrated — persisted publication recovery (writes simulated)
-    √ recovers awaiting_off_fields after expired lease without terminal seal (1583 ms)
+    √ recovers awaiting_off_fields after expired lease without terminal seal (1515 ms)
   023 integrated — dual consumers via deployed NPF4 UAT API
-    √ consumer A admits via API; consumer B retrieves via GET snapshot + ordinary assessment load (14732 ms)
+    √ consumer A admits via API; consumer B retrieves via GET snapshot + ordinary assessment load (15120 ms)
   023 integrated — non-empty Signals / identity / prevailing regression fixtures
-    √ exports full G with non-empty Signals and owner/parent/manufacturer identity (61 ms)
+    √ exports full G with non-empty Signals and owner/parent/manufacturer identity (46 ms)
 
 Test Suites: 1 passed, 1 total
 Tests:       4 passed, 4 total
 Snapshots:   0 total
-Time:        31.668 s, estimated 33 s
+Time:        30.873 s
 Ran all test suites matching /src\\__tests__\\unit\\productIntake\\npf4\\instruction023.integratedAcceptance.test.ts/i.

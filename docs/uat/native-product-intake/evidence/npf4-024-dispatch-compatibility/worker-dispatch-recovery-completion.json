@@ -1,7 +1,7 @@
 {
-  "jobId": "npfj_c373d826220031ced5855c50",
-  "admissionKey": "npf-ea:pir_a16622ed0005d4515bcc2d61:auth:worker",
-  "barcode": "9297384625951",
+  "jobId": "npfj_f80ff4ecded43821686ed6d1",
+  "admissionKey": "npf-ea:pir_719dcfce3ada494e26601bd6:auth:worker",
+  "barcode": "9297387137372",
   "firstStatus": "awaiting_off_fields",
   "firstOff": "readback_required",
   "secondStatus": "completed",
@@ -9,11 +9,11 @@
   "transportCalls": 1,
   "persistedRowCount": 2,
   "offOutcome": {
-    "jobId": "npfj_c373d826220031ced5855c50",
+    "jobId": "npfj_f80ff4ecded43821686ed6d1",
     "track": "off_fields",
     "status": "confirmed",
     "attemptCount": 1,
     "detail": "npf_off_fields_confirmed:sent=2:reconciled=1",
-    "updatedAt": "2026-12-16T01:30:33.032Z"
+    "updatedAt": "2026-12-16T02:12:25.416Z"
   }
 }

@@ -12,10 +12,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/npf4-023-acceptance.
 
 - Dedicated NPF4 UAT API: `https://truscoreapi-npf4-uat.vercel.app`
 - Evidence Authority GET: `https://truscoreapi-npf4-uat.vercel.app/api/evidence-authority?barcode=<gtin>`
-- Evidence Authority POST: `https://truscoreapi-npf4-uat.vercel.app/api/evidence-authority` (`issue-credential`)
-- Deployed revision (submissionKey fix): `dpl_ELE7wV5DrbVkvD19w9q4aSocDQia`
-- Inspect: `https://vercel.com/leightons-projects-d328c774/truscoreapi-npf4-uat/ELE7wV5DrbVkvD19w9q4aSocDQia`
-- Independent probe: `deployed-api-snapshot-probe.json` / `RUNTIME_ENDPOINTS.txt` (barcode `9397383005114`; `offDispatch[].submissionKey` present; status `pending_unconfigured` because public OFF writes remain disabled)
+- Evidence Authority POST actions: `issue-credential` (and governed admission via persistent EA store)
 
 ## Register
 
@@ -28,10 +25,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/npf4-023-acceptance.
 - `023-baseline-regression-r.txt`
 - `requirement-results.jsonl`
 - `deployed-api-snapshot-probe.json`
-- `RUNTIME_ENDPOINTS.txt`
-- `acceptance-runner-console.txt`
-- `CHANGE_MANIFEST.md`
-- `TEST_COMMANDS.txt`
 
 ## Genuine unavoidable founder actions
 

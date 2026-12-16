@@ -301,11 +301,47 @@ integratedDescribe('025 — close publication recovery (persisted EA dispatcher)
     {
       const { barcode, admissionKey, approved } = await admitFresh('ing_ok');
       let failNutrition = true;
-      const { transport, calls } = createTransport((fields) => {
-        if (isNutritionRow(fields) && failNutrition) return false;
-        return true;
-      });
+      const remoteAccepted: Record<string, string> = {};
+      const calls: TransportCall[] = [];
+      const transport = async ({ fields }: { target: string; fields: Record<string, string> }) => {
+        const ok = !(isNutritionRow(fields) && failNutrition);
+        if (ok) Object.assign(remoteAccepted, fields);
+        calls.push({ fields: { ...fields }, ok });
+        return { ok, status: ok ? 200 : 500, note: ok ? 'simulated_ok' : 'simulated_fail' };
+      };
       const authority = createArmedAuthority(transport);
+      const readFromRemote = async () => {
+        // World OFF only holds fields that transport actually accepted.
+        if (
+          String(remoteAccepted.ingredients_text || '').trim() ===
+            String(approved.ingredients_text || '').trim() &&
+          Object.keys(remoteAccepted).some((k) => k.startsWith('nutriment_') && !k.endsWith('_unit'))
+        ) {
+          return readOk(approved);
+        }
+        if (
+          String(remoteAccepted.ingredients_text || '').trim() ===
+          String(approved.ingredients_text || '').trim()
+        ) {
+          const intent = intentFor(approved);
+          return {
+            available: true,
+            retrievalFailed: false,
+            ingredientsText: intent.ingredientsText,
+            nutriments: {},
+            nutritionDataPer: intent.nutritionDataPer || '100g',
+            nutrientUnits: {},
+          };
+        }
+        return {
+          available: true,
+          retrievalFailed: false,
+          ingredientsText: null,
+          nutriments: {},
+          nutritionDataPer: null,
+          nutrientUnits: {},
+        };
+      };
       const first = await publishNpfOffFieldsWithReadback({
         pool,
         barcode,
@@ -314,7 +350,7 @@ integratedDescribe('025 — close publication recovery (persisted EA dispatcher)
         approvedFields: approved,
         env: armedEnv(barcode),
         authority,
-        readBack: async () => readOk(approved),
+        readBack: readFromRemote,
       });
       const mid = await persistedStatuses(barcode, admissionKey);
       expect(first.status).toBe('manual_review');
@@ -332,7 +368,7 @@ integratedDescribe('025 — close publication recovery (persisted EA dispatcher)
         approvedFields: approved,
         env: armedEnv(barcode),
         authority,
-        readBack: async () => readOk(approved),
+        readBack: readFromRemote,
       });
       const after = await persistedStatuses(barcode, admissionKey);
       expect(second.status).toBe('confirmed');
@@ -357,11 +393,43 @@ integratedDescribe('025 — close publication recovery (persisted EA dispatcher)
     {
       const { barcode, admissionKey, approved } = await admitFresh('nut_ok');
       let failIngredients = true;
-      const { transport, calls } = createTransport((fields) => {
-        if (isIngredientsRow(fields) && failIngredients) return false;
-        return true;
-      });
+      const remoteAccepted: Record<string, string> = {};
+      const calls: TransportCall[] = [];
+      const transport = async ({ fields }: { target: string; fields: Record<string, string> }) => {
+        const ok = !(isIngredientsRow(fields) && failIngredients);
+        if (ok) Object.assign(remoteAccepted, fields);
+        calls.push({ fields: { ...fields }, ok });
+        return { ok, status: ok ? 200 : 500, note: ok ? 'simulated_ok' : 'simulated_fail' };
+      };
       const authority = createArmedAuthority(transport);
+      const readFromRemote = async () => {
+        const hasIngredients =
+          String(remoteAccepted.ingredients_text || '').trim() ===
+          String(approved.ingredients_text || '').trim();
+        const hasNutrition = Object.keys(remoteAccepted).some(
+          (k) => k.startsWith('nutriment_') && !k.endsWith('_unit')
+        );
+        if (hasIngredients && hasNutrition) return readOk(approved);
+        if (hasNutrition) {
+          const intent = intentFor(approved);
+          return {
+            available: true,
+            retrievalFailed: false,
+            ingredientsText: null,
+            nutriments: { ...intent.nutriments },
+            nutritionDataPer: intent.nutritionDataPer || '100g',
+            nutrientUnits: { ...intent.units },
+          };
+        }
+        return {
+          available: true,
+          retrievalFailed: false,
+          ingredientsText: null,
+          nutriments: {},
+          nutritionDataPer: null,
+          nutrientUnits: {},
+        };
+      };
       const first = await publishNpfOffFieldsWithReadback({
         pool,
         barcode,
@@ -370,7 +438,7 @@ integratedDescribe('025 — close publication recovery (persisted EA dispatcher)
         approvedFields: approved,
         env: armedEnv(barcode),
         authority,
-        readBack: async () => readOk(approved),
+        readBack: readFromRemote,
       });
       const mid = await persistedStatuses(barcode, admissionKey);
       expect(first.detail).toMatch(/dispatch_incomplete/);
@@ -387,7 +455,7 @@ integratedDescribe('025 — close publication recovery (persisted EA dispatcher)
         approvedFields: approved,
         env: armedEnv(barcode),
         authority,
-        readBack: async () => readOk(approved),
+        readBack: readFromRemote,
       });
       const after = await persistedStatuses(barcode, admissionKey);
       expect(second.status).toBe('confirmed');
@@ -406,11 +474,37 @@ integratedDescribe('025 — close publication recovery (persisted EA dispatcher)
       });
     }
 
-    // --- D: successful write followed by lost response (reconcile, no re-dispatch) ---
+    // --- D: write accepted remotely but transport response lost (reconcile before retry) ---
+    // Distinct from interrupted read-back after acknowledged sent (case E): local rows stay
+    // failed_retryable / pending while World OFF already holds the approved fields.
     {
       const { barcode, admissionKey, approved } = await admitFresh('lost');
-      const { transport, calls } = createTransport(() => true);
+      const remoteAccepted: Record<string, string> = {};
+      const calls: TransportCall[] = [];
+      const transport = async ({ fields }: { target: string; fields: Record<string, string> }) => {
+        Object.assign(remoteAccepted, fields);
+        calls.push({ fields: { ...fields }, ok: true });
+        // Remote accepted; response never returned to the dispatcher.
+        throw new Error('response_lost');
+      };
       const authority = createArmedAuthority(transport);
+      const readFromRemote = async () => {
+        // Mirror World OFF only after a remote-accepted write (lost response still lands data).
+        if (
+          String(remoteAccepted.ingredients_text || '').trim() ===
+          String(approved.ingredients_text || '').trim()
+        ) {
+          return readOk(approved);
+        }
+        return {
+          available: true,
+          retrievalFailed: false,
+          ingredientsText: null,
+          nutriments: {},
+          nutritionDataPer: null,
+          nutrientUnits: {},
+        };
+      };
       const first = await publishNpfOffFieldsWithReadback({
         pool,
         barcode,
@@ -419,20 +513,15 @@ integratedDescribe('025 — close publication recovery (persisted EA dispatcher)
         approvedFields: approved,
         env: armedEnv(barcode),
         authority,
-        readBack: async () => ({
-          available: false,
-          retrievalFailed: true,
-          ingredientsText: null,
-          nutriments: {},
-          nutritionDataPer: null,
-          nutrientUnits: {},
-        }),
+        readBack: readFromRemote,
       });
       const mid = await persistedStatuses(barcode, admissionKey);
-      expect(first.status).toBe('readback_required');
-      expect(mid.every((r) => r.status === 'sent')).toBe(true);
-      const callsAfterWrite = calls.length;
-      expect(callsAfterWrite).toBeGreaterThanOrEqual(2);
+      expect(first.status).toBe('manual_review');
+      expect(first.detail).toMatch(/dispatch_incomplete/);
+      expect(mid.every((r) => r.status === 'failed_retryable')).toBe(true);
+      expect(Object.keys(remoteAccepted).length).toBeGreaterThan(0);
+      const callsAfterLostResponse = calls.length;
+      expect(callsAfterLostResponse).toBeGreaterThanOrEqual(2);
 
       const second = await publishNpfOffFieldsWithReadback({
         pool,
@@ -442,18 +531,22 @@ integratedDescribe('025 — close publication recovery (persisted EA dispatcher)
         approvedFields: approved,
         env: armedEnv(barcode),
         authority,
-        readBack: async () => readOk(approved),
+        readBack: readFromRemote,
       });
+      const after = await persistedStatuses(barcode, admissionKey);
       expect(second.status).toBe('confirmed');
       expect(second.detail).toMatch(/reconciled=1/);
-      expect(calls.length).toBe(callsAfterWrite);
+      // No re-dispatch: remote already held the write; only reconcile local status.
+      expect(calls.length).toBe(callsAfterLostResponse);
+      expect(after.every((r) => r.status === 'sent')).toBe(true);
       transitions.push({
         case: 'D_successful_write_lost_response_reconciled',
         barcode,
         admissionKey,
         mid,
+        after,
         transportCalls: calls.length,
-        noDuplicateOnRecover: calls.length === callsAfterWrite,
+        noDuplicateOnRecover: calls.length === callsAfterLostResponse,
         first,
         second,
       });
@@ -552,7 +645,7 @@ integratedDescribe('025 — close publication recovery (persisted EA dispatcher)
       });
     }
 
-    // --- G: superseded / withdrawn evidence — no stale publication ---
+    // --- G: superseded / withdrawn evidence — ordinary arm/dispatch must not expose ---
     {
       const { barcode, admissionKey, approved } = await admitFresh('withdraw');
       const { transport, calls } = createTransport(() => true);
@@ -570,6 +663,18 @@ integratedDescribe('025 — close publication recovery (persisted EA dispatcher)
       expect(
         afterWithdraw.prevailing.some((row) => row.evidence.domain === 'ingredients_nutrition')
       ).toBe(false);
+
+      // Ordinary dispatcher paths (also used by GET scheduleOffDispatch) must no-op.
+      const armed = await authority.armPendingUnconfiguredOff(barcode, {
+        submissionKey: admissionKey,
+      });
+      expect(armed.armed).toBe(0);
+      const dispatched = await authority.dispatchPendingOff(barcode, {
+        submissionKey: admissionKey,
+      });
+      expect(dispatched.sent).toBe(0);
+      expect(dispatched.failed).toBe(0);
+      expect(calls.length).toBe(0);
 
       const refused = await publishNpfOffFieldsWithReadback({
         pool,
@@ -591,6 +696,8 @@ integratedDescribe('025 — close publication recovery (persisted EA dispatcher)
         barcode,
         admissionKey,
         withdrawnVersionIds: versionIds,
+        ordinaryArm: armed,
+        ordinaryDispatch: dispatched,
         refused,
         transportCalls: calls.length,
         statuses,

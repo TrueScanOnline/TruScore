@@ -21,8 +21,11 @@ import {
   approvedOffPayloadIsComplete,
   intentFromApprovedOffFields,
   matchNpfOffFieldsReadback,
+  nutrientsMatchWithinPrecision,
+  offReadKeyForWriteField,
   readBackNpfOffProductFields,
   type NpfOffFieldIntent,
+  type NpfOffFieldReadback,
 } from './npfOffFieldsReadback';
 
 /** Immutable approved OFF write map from the reviewed intake candidate (021 #2). */
@@ -53,12 +56,58 @@ export type NpfOffFieldsPublicationResult =
     };
 
 export type NpfOffDispatchListRow = {
+  dispatchId?: string;
   submissionKey?: string;
   status: string;
   fields?: Record<string, string>;
   versionId?: string;
   lineage?: Array<{ versionId?: string; offField?: string; subjectKey?: string; basis?: string }>;
 };
+
+/**
+ * True when a single queued OFF row's comparable fields are already present on
+ * remote World OFF and still match the immutable approved payload. Used to
+ * reconcile a write that was accepted remotely but whose transport response was lost.
+ */
+export function queuedRowAlreadyPresentOnReadback(
+  queued: Record<string, string>,
+  approved: Record<string, string>,
+  observed: NpfOffFieldReadback
+): boolean {
+  if (observed.retrievalFailed || !observed.available) return false;
+  if (!queuedOffFieldsPermittedSubset(queued || {}, approved).ok) return false;
+
+  const hasIngredients =
+    typeof queued.ingredients_text === 'string' && queued.ingredients_text.trim().length > 0;
+  const hasNutrition = Object.keys(queued || {}).some(
+    (key) => key.startsWith('nutriment_') && !key.endsWith('_unit')
+  );
+  if (!hasIngredients && !hasNutrition) return false;
+
+  if (hasIngredients) {
+    const expected = String(approved.ingredients_text ?? queued.ingredients_text ?? '').trim();
+    if ((observed.ingredientsText || '').trim() !== expected) return false;
+  }
+
+  if (hasNutrition) {
+    const basis = String(
+      queued.nutrition_data_per || approved.nutrition_data_per || ''
+    ).trim();
+    if (basis && (observed.nutritionDataPer || '').trim() !== basis) return false;
+    for (const [key, raw] of Object.entries(queued || {})) {
+      if (!key.startsWith('nutriment_') || key.endsWith('_unit')) continue;
+      const readKey = offReadKeyForWriteField(key, basis || undefined);
+      if (!readKey) continue;
+      const expected = Number(approved[key] ?? raw);
+      if (!Number.isFinite(expected)) return false;
+      const got = observed.nutriments[readKey];
+      if (typeof got !== 'number' || !nutrientsMatchWithinPrecision(expected, got)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
 
 function liveFieldGatesOk(barcode: string, destination: string, env: NodeJS.ProcessEnv): boolean {
   if (destination !== 'public') return false;
@@ -207,6 +256,8 @@ export async function publishNpfOffFieldsWithReadback(input: {
   /** Test seams */
   dispatch?: (barcode: string, opts: { submissionKey: string }) => Promise<{ sent: number; failed: number }>;
   listDispatchRows?: () => Promise<NpfOffDispatchListRow[]>;
+  /** Mark given dispatch IDs as sent after remote reconcile (lost write-response). */
+  reconcileSent?: (dispatchIds: string[]) => Promise<number>;
   readBack?: typeof readBackNpfOffProductFields;
 }): Promise<NpfOffFieldsPublicationResult> {
   const env = input.env || process.env;
@@ -234,6 +285,7 @@ export async function publishNpfOffFieldsWithReadback(input: {
     (async () => {
       const snapshot = await service!.snapshot(input.barcode);
       return (snapshot.offDispatch || []).map((row) => ({
+        dispatchId: row.dispatchId,
         submissionKey: row.submissionKey,
         status: row.status,
         fields: row.fields || {},
@@ -245,6 +297,19 @@ export async function publishNpfOffFieldsWithReadback(input: {
   let rows = await listRows();
   // Submission scope is mandatory: rows without submissionKey cannot be selected for NPF dispatch.
   let scoped = rows.filter((row) => row.submissionKey === input.submissionKey);
+
+  // Refuse publication of superseded / withdrawn evidence before rearm or dispatch.
+  if (service) {
+    const snapshot = await service.snapshot(input.barcode);
+    const prevailingIds = new Set(
+      (snapshot.prevailing || []).map((row) => row.versionId).filter(Boolean)
+    );
+    for (const row of scoped) {
+      if (!dispatchRowTiedToPrevailing(row, prevailingIds)) {
+        return recoverable('mismatch', 'npf_off_fields_stale_or_withdrawn_evidence');
+      }
+    }
+  }
 
   // Authorised rearming: promote pending_unconfigured → pending via EA, then continue.
   if (scoped.some((row) => row.status === 'pending_unconfigured')) {
@@ -264,26 +329,13 @@ export async function publishNpfOffFieldsWithReadback(input: {
     }
   }
 
-  // Refuse publication of superseded / withdrawn evidence (lineage must still prevail).
-  if (service) {
-    const snapshot = await service.snapshot(input.barcode);
-    const prevailingIds = new Set(
-      (snapshot.prevailing || []).map((row) => row.versionId).filter(Boolean)
-    );
-    for (const row of scoped) {
-      if (!dispatchRowTiedToPrevailing(row, prevailingIds)) {
-        return recoverable('mismatch', 'npf_off_fields_stale_or_withdrawn_evidence');
-      }
-    }
-  }
-
-  const alreadySent = scoped.filter((row) => row.status === 'sent');
-  const pending = scoped.filter(
+  let alreadySent = scoped.filter((row) => row.status === 'sent');
+  let pending = scoped.filter(
     (row) => row.status === 'pending' || row.status === 'failed_retryable'
   );
 
   // Each row is a permitted subset; combined rows must cover the approved payload (024).
-  const activeRows = [...pending, ...alreadySent];
+  let activeRows = [...pending, ...alreadySent];
   if (activeRows.length === 0) {
     return recoverable('manual_review', 'npf_off_fields_zero_dispatch');
   }
@@ -296,6 +348,47 @@ export async function publishNpfOffFieldsWithReadback(input: {
       'mismatch',
       'npf_off_fields_queued_differs_from_approved'
     );
+  }
+
+  const readBack = input.readBack || readBackNpfOffProductFields;
+  let remoteReconciled = 0;
+
+  // Instruction 026: before retrying a lost write-response (failed_retryable),
+  // reconcile any row whose fields already landed on World OFF. Fresh `pending`
+  // rows still dispatch normally; only prior uncertain attempts are reconciled.
+  const retryable = pending.filter((row) => row.status === 'failed_retryable');
+  if (retryable.length > 0) {
+    const preObserved = await readBack({ barcode: input.barcode, env });
+    if (!preObserved.retrievalFailed && preObserved.available) {
+      const reconcileCandidates = retryable.filter((row) =>
+        queuedRowAlreadyPresentOnReadback(row.fields || {}, input.approvedFields, preObserved)
+      );
+      if (reconcileCandidates.length > 0) {
+        const ids = reconcileCandidates
+          .map((row) => row.dispatchId)
+          .filter((id): id is string => Boolean(id));
+        if (ids.length === reconcileCandidates.length) {
+          if (input.reconcileSent) {
+            remoteReconciled = await input.reconcileSent(ids);
+          } else if (service) {
+            const marked = await service.markOffDispatchesSent(input.barcode, {
+              submissionKey: input.submissionKey,
+              dispatchIds: ids,
+            });
+            remoteReconciled = marked.marked;
+          }
+        }
+        if (remoteReconciled > 0) {
+          rows = await listRows();
+          scoped = rows.filter((row) => row.submissionKey === input.submissionKey);
+          alreadySent = scoped.filter((row) => row.status === 'sent');
+          pending = scoped.filter(
+            (row) => row.status === 'pending' || row.status === 'failed_retryable'
+          );
+          activeRows = [...pending, ...alreadySent];
+        }
+      }
+    }
   }
 
   let dispatched = { sent: 0, failed: 0 };
@@ -338,7 +431,6 @@ export async function publishNpfOffFieldsWithReadback(input: {
   // Verification always uses the immutable approved payload — never queued-row aggregates.
   const intent: NpfOffFieldIntent = approvedIntent;
 
-  const readBack = input.readBack || readBackNpfOffProductFields;
   const observed = await readBack({ barcode: input.barcode, env });
   const match = matchNpfOffFieldsReadback(intent, observed);
   if (!match.ok) {
@@ -357,8 +449,9 @@ export async function publishNpfOffFieldsWithReadback(input: {
     return recoverable('manual_review', `npf_off_fields_${match.reason}:${match.detail || ''}`);
   }
 
-  const reconciledOnly = pending.length === 0 && alreadySent.length > 0;
-  const totalSent = alreadySent.length + dispatched.sent;
+  const reconciledOnly =
+    remoteReconciled > 0 || (pending.length === 0 && alreadySent.length > 0 && dispatched.sent === 0);
+  const totalSent = Math.max(alreadySent.length, remoteReconciled) + dispatched.sent;
   return {
     status: 'confirmed',
     detail: `npf_off_fields_confirmed:sent=${totalSent}:reconciled=${reconciledOnly ? 1 : 0}`,

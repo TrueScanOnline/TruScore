@@ -1,9 +1,9 @@
-{"id":"B4_nutrient_precision_integrated","status":"PASS","detail":"sodium 225mg→0.225g; 0.175 rejected; no 0.051 tolerance","at":"2026-12-16T01:04:28.044Z"}
-{"id":"B2_submission_scoped_snapshot","status":"PASS","detail":"admissionKey=npf-ea:pir_e8a979a58488f53188439ff0:auth:acbc2741dc05; offDispatchRows=2; exclusiveDomainsPresent=1","at":"2026-12-16T01:04:28.051Z"}
-{"id":"A_exclusive_domains_ea_only","status":"PASS","detail":"origins/claims/certs in prevailing; absent from OFF fields","at":"2026-12-16T01:04:28.052Z"}
-{"id":"B3_persisted_recovery","status":"PASS","detail":"jobId=npfj_6ffbea26b8f6ef19b7dfe2eb; reclaimed=exec_023_b","at":"2026-12-16T01:04:30.272Z"}
-{"id":"B1_dual_credential_sessions","status":"PASS","detail":"origin=https://truscoreapi-npf4-uat.vercel.app; contributorA=rveel_5bc6bdd453ca7d8f; contributorB=rveel_ccf248657a452357","at":"2026-12-16T01:04:32.703Z"}
-{"id":"B8_dual_consumer_deployed_api","status":"PASS","detail":"origin=https://truscoreapi-npf4-uat.vercel.app; barcode=9397383070275; consumerA=rveel_5bc6bdd453ca7d8f; offDispatchSubmissionKeys=2","at":"2026-12-16T01:04:45.005Z"}
-{"id":"B5_exclusive_via_persistent_ea","status":"PASS","detail":"Fairtrade certification present in deployed snapshot","at":"2026-12-16T01:04:45.006Z"}
-{"id":"B6_nonempty_signals_identity","status":"PASS","detail":"signals=sig_safety_023,sig_transparency_023; brand=brand:fonterra","at":"2026-12-16T01:04:45.066Z"}
-{"id":"B7_full_g_nonempty_fixtures","status":"PASS","detail":"exportFullSection102Case non-empty signals+certs","at":"2026-12-16T01:04:45.067Z"}
+{"id":"B4_nutrient_precision_integrated","status":"PASS","detail":"sodium 225mg→0.225g; 0.175 rejected; no 0.051 tolerance","at":"2026-12-16T02:10:04.435Z"}
+{"id":"B2_submission_scoped_snapshot","status":"PASS","detail":"admissionKey=npf-ea:pir_4c4e7d21575609d70be8623b:auth:a7c8a6db61f8; offDispatchRows=2; exclusiveDomainsPresent=1","at":"2026-12-16T02:10:04.442Z"}
+{"id":"A_exclusive_domains_ea_only","status":"PASS","detail":"origins/claims/certs in prevailing; absent from OFF fields","at":"2026-12-16T02:10:04.443Z"}
+{"id":"B3_persisted_recovery","status":"PASS","detail":"jobId=npfj_a94a61e44253616532bf15eb; reclaimed=exec_023_b","at":"2026-12-16T02:10:06.506Z"}
+{"id":"B1_dual_credential_sessions","status":"PASS","detail":"origin=https://truscoreapi-npf4-uat.vercel.app; contributorA=rveel_d921d65a223328e2; contributorB=rveel_3550cd136e5b2c25","at":"2026-12-16T02:10:09.287Z"}
+{"id":"B8_dual_consumer_deployed_api","status":"PASS","detail":"origin=https://truscoreapi-npf4-uat.vercel.app; barcode=9397387006547; consumerA=rveel_d921d65a223328e2; offDispatchSubmissionKeys=2","at":"2026-12-16T02:10:21.663Z"}
+{"id":"B5_exclusive_via_persistent_ea","status":"PASS","detail":"Fairtrade certification present in deployed snapshot","at":"2026-12-16T02:10:21.664Z"}
+{"id":"B6_nonempty_signals_identity","status":"PASS","detail":"signals=sig_safety_023,sig_transparency_023; brand=brand:fonterra","at":"2026-12-16T02:10:21.710Z"}
+{"id":"B7_full_g_nonempty_fixtures","status":"PASS","detail":"exportFullSection102Case non-empty signals+certs","at":"2026-12-16T02:10:21.711Z"}

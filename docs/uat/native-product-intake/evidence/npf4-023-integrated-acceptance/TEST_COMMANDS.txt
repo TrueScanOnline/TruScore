@@ -1,5 +1,5 @@
 ﻿NPF4 Instruction 023
 protected_baseline=75dfeb9852405a4b9eff2f946ac3064523235e6a
-candidate_sha=45894b879bb06ee7d8de437766bc4adf4357bd58
+candidate_sha=a2123f7c4df2451170655aedb91424221b89f33b
 backend_origin=https://truscoreapi-npf4-uat.vercel.app
 acceptance_command=powershell -NoProfile -ExecutionPolicy Bypass -File scripts/npf4-023-acceptance.ps1
