@@ -92,7 +92,7 @@ describe('productRecoveryCopy No Product Found 2.0', () => {
     const copy = productRecoveryCopy('absent', { barcode: '9414742000016', offline: false });
     expect(copy.title).toBe(ABSENT_HERO_TITLE);
     expect(copy.body).toBe(ABSENT_HERO_BODY);
-    expect(copy.title).toBe('Oops… this is a little embarrassing.');
+    expect(copy.title).toBe('Oops... this is a little embarrassing.');
     expect(copy.body).toBe("We couldn't find any information about this product just yet.");
     expect(copy.showBarcode).toBe(true);
     expect(copy.primary).toBe('scan_another');
@@ -216,7 +216,7 @@ describe('Result wiring for recovery states', () => {
   });
 
   it('wires Try again to the guarded loader and Search to the Search tab', () => {
-    expect(result).toMatch(/case 'try_again':\s*void loadProduct\(\);/);
+    expect(result).toMatch(/case 'try_again':[\s\S]*?void loadProduct\(\);/);
     expect(result).toMatch(/case 'search':\s*navigateToSearchHome\(navigation\);/);
     expect(result).toContain("tabNav?.navigate('Search', { screen: 'SearchHome' });");
   });

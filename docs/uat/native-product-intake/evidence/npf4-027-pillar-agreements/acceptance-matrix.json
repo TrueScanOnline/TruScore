@@ -2,7 +2,7 @@
   "instruction": "027",
   "backend": "https://truscoreapi-npf4-uat.vercel.app",
   "wafer": "9414125000103",
-  "at": "2026-12-16T03:43:28.597Z",
+  "at": "2026-12-16T05:15:47.396Z",
   "communityAgreementLive": [
     {
       "cardGroup": "nutrition",
@@ -39,7 +39,7 @@
         "variantKey": "",
         "cardGroup": "origins",
         "revisionId": "2fd03aa5296acb25faca3b34a0a074b092e8da4d6ca02b7e363d69e4d65c22e2",
-        "count": 0,
+        "count": 1,
         "eligible": true
       }
     },
@@ -52,7 +52,7 @@
         "variantKey": "",
         "cardGroup": "packet_information",
         "revisionId": "4da0dc1157f162f0327ed242784a6cdfb00ea48c02a731b4a8f841dd596c19c1",
-        "count": 0,
+        "count": 1,
         "eligible": true
       }
     },

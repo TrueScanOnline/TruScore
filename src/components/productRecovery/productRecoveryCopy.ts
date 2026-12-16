@@ -61,8 +61,8 @@ export const PRODUCT_RECOVERY_ACTION_LABELS: Record<ProductRecoveryAction, strin
   search: 'Search for a product',
 };
 
-/** Exact absent-product hero requested for No Product Found 2.0. */
-export const ABSENT_HERO_TITLE = 'Oops… this is a little embarrassing.';
+/** Exact absent-product hero requested for No Product Found (three full stops, one space). */
+export const ABSENT_HERO_TITLE = 'Oops... this is a little embarrassing.';
 export const ABSENT_HERO_BODY = "We couldn't find any information about this product just yet.";
 
 export const LIMITED_HERO_TITLE = "We found this product, but we're missing some important details.";

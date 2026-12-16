@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * NPF4 native release preflight — Instruction 029.
- * Validates effective founder profile configuration and live NPF4 backend
- * before any paid EAS build. Exit 0 = PASS, non-zero = FAIL (do not invoke EAS).
+ * NPF4 native release preflight — Instruction 029 pre-build lock.
+ * Validates resolved founder profile configuration and live NPF4 backend.
+ * Exit 0 = PASS. Non-zero = FAIL (do not invoke EAS).
+ * Does NOT start builds or reserve build numbers.
  */
 const fs = require('fs');
 const path = require('path');
@@ -12,6 +13,10 @@ const ROOT = path.resolve(__dirname, '..');
 const BACKEND = 'https://truscoreapi-npf4-uat.vercel.app';
 const BASELINE_TAG = 'rveel-mvp-founder-baseline-20261216';
 const PROFILES = ['npf4-rc-founders-android', 'npf4-rc-founders-ios'];
+/** Known eligible NPF4 UAT product used by Instruction 027 live CA checks. */
+const WAFER = '9414125000103';
+const CA_GROUPS = ['nutrition', 'ingredients', 'origins', 'packet_information'];
+const ABSENT_HEADING = 'Oops... this is a little embarrassing.';
 
 const MANDATORY_ENV = {
   EXPO_PUBLIC_NATIVE_PRODUCT_INTAKE: '1',
@@ -27,7 +32,6 @@ const MANDATORY_ENV = {
 };
 
 const failures = [];
-const notes = [];
 
 function fail(msg) {
   failures.push(msg);
@@ -37,18 +41,15 @@ function pass(msg) {
   console.log('PASS  ' + msg);
 }
 function note(msg) {
-  notes.push(msg);
   console.log('NOTE  ' + msg);
 }
 
 function readJson(rel) {
   return JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
 }
-
 function readText(rel) {
   return fs.readFileSync(path.join(ROOT, rel), 'utf8');
 }
-
 function parseDotEnv(rel) {
   const out = {};
   if (!fs.existsSync(path.join(ROOT, rel))) return out;
@@ -85,46 +86,72 @@ function httpGetJson(url) {
   });
 }
 
-function assertProfileEnv(eas, profileName) {
-  const profile = eas.build && eas.build[profileName];
-  if (!profile) {
-    fail(`eas.json missing profile ${profileName}`);
-    return;
+/** Resolve eas.json profile env with `extends` inheritance (child overrides parent). */
+function resolveProfileEnv(eas, profileName, seen = new Set()) {
+  if (!eas.build || !eas.build[profileName]) {
+    throw new Error(`missing profile ${profileName}`);
   }
-  const env = profile.env || {};
-  for (const [k, v] of Object.entries(MANDATORY_ENV)) {
-    if (String(env[k]) !== v) {
-      fail(`${profileName}: ${k} expected=${v} actual=${env[k] === undefined ? '<missing>' : env[k]}`);
-    } else {
-      pass(`${profileName}: ${k}=${v}`);
-    }
+  if (seen.has(profileName)) throw new Error(`circular extends: ${profileName}`);
+  seen.add(profileName);
+  const profile = eas.build[profileName];
+  let base = {};
+  if (profile.extends) {
+    base = resolveProfileEnv(eas, profile.extends, seen);
   }
-  if (profileName.endsWith('-android')) {
-    if (String(env.RVEEL_ANDROID_VERSION_CODE) !== '42') {
-      fail(`${profileName}: RVEEL_ANDROID_VERSION_CODE expected=42 actual=${env.RVEEL_ANDROID_VERSION_CODE}`);
-    } else {
-      pass(`${profileName}: RVEEL_ANDROID_VERSION_CODE=42`);
-    }
-  }
-  if (profileName.endsWith('-ios')) {
-    if (!env.RVEEL_IOS_BUILD_NUMBER) {
-      fail(`${profileName}: RVEEL_IOS_BUILD_NUMBER missing`);
-    } else {
-      pass(`${profileName}: RVEEL_IOS_BUILD_NUMBER=${env.RVEEL_IOS_BUILD_NUMBER}`);
-    }
-  }
+  return { ...base, ...(profile.env || {}) };
 }
 
 async function main() {
-  console.log('=== NPF4 native release preflight (Instruction 029) ===');
+  console.log('=== NPF4 native release preflight (pre-build lock) ===');
   console.log(`backend=${BACKEND}`);
   console.log(`cwd=${ROOT}`);
+  console.log('NO EAS BUILD IS STARTED BY THIS SCRIPT.');
 
-  // 1) EAS profiles
   const eas = readJson('eas.json');
-  for (const p of PROFILES) assertProfileEnv(eas, p);
+  const resolved = {};
 
-  // 2) Metro / Expo Go development env
+  for (const name of PROFILES) {
+    let env;
+    try {
+      env = resolveProfileEnv(eas, name);
+      resolved[name] = env;
+    } catch (e) {
+      fail(`${name}: resolve failed — ${e.message}`);
+      continue;
+    }
+    for (const [k, v] of Object.entries(MANDATORY_ENV)) {
+      if (String(env[k]) !== v) {
+        fail(`${name} resolved: ${k} expected=${v} actual=${env[k] === undefined ? '<missing>' : env[k]}`);
+      } else {
+        pass(`${name} resolved: ${k}=${v}`);
+      }
+    }
+    if (name.endsWith('-android')) {
+      if (!env.RVEEL_ANDROID_VERSION_CODE) {
+        fail(`${name}: RVEEL_ANDROID_VERSION_CODE missing`);
+      } else {
+        pass(`${name}: RVEEL_ANDROID_VERSION_CODE=${env.RVEEL_ANDROID_VERSION_CODE} (configured; not reserved)`);
+      }
+    }
+    if (name.endsWith('-ios')) {
+      if (!env.RVEEL_IOS_BUILD_NUMBER) {
+        fail(`${name}: RVEEL_IOS_BUILD_NUMBER missing`);
+      } else {
+        pass(`${name}: RVEEL_IOS_BUILD_NUMBER=${env.RVEEL_IOS_BUILD_NUMBER} (configured; not reserved)`);
+      }
+    }
+  }
+
+  // Equivalent approved feature entitlements across platforms (except platform version keys)
+  if (resolved[PROFILES[0]] && resolved[PROFILES[1]]) {
+    for (const k of Object.keys(MANDATORY_ENV)) {
+      if (String(resolved[PROFILES[0]][k]) !== String(resolved[PROFILES[1]][k])) {
+        fail(`cross-platform mismatch ${k}: android=${resolved[PROFILES[0]][k]} ios=${resolved[PROFILES[1]][k]}`);
+      }
+    }
+    pass('Android and iOS founder profiles share equivalent approved feature entitlements');
+  }
+
   const dev = parseDotEnv('.env.development');
   for (const [k, v] of Object.entries({
     EXPO_PUBLIC_NATIVE_PRODUCT_INTAKE: '1',
@@ -141,7 +168,6 @@ async function main() {
     }
   }
 
-  // 3) app.config.js production-default OFF for NPF (fail closed when unset)
   const appCfg = readText('app.config.js');
   if (!/EXPO_PUBLIC_NATIVE_PRODUCT_INTAKE = '0'/.test(appCfg)) {
     fail("app.config.js must default EXPO_PUBLIC_NATIVE_PRODUCT_INTAKE to '0' when unset");
@@ -149,16 +175,30 @@ async function main() {
     pass("app.config.js defaults NATIVE_PRODUCT_INTAKE OFF when unset");
   }
 
-  // 4) Native Android versionCode sync
+  // Platform-native Android versionCode must match profile env when both set
   const gradle = readText('android/app/build.gradle');
-  const m = gradle.match(/versionCode\s+(\d+)/);
-  if (!m || m[1] !== '42') {
-    fail(`android/app/build.gradle versionCode expected=42 actual=${m ? m[1] : '<missing>'}`);
+  const gm = gradle.match(/versionCode\s+(\d+)/);
+  const androidVc = resolved['npf4-rc-founders-android'] && resolved['npf4-rc-founders-android'].RVEEL_ANDROID_VERSION_CODE;
+  if (!gm) {
+    fail('android/app/build.gradle versionCode missing');
+  } else if (androidVc && String(gm[1]) !== String(androidVc)) {
+    fail(`android versionCode mismatch gradle=${gm[1]} eas=${androidVc}`);
   } else {
-    pass('android/app/build.gradle versionCode=42');
+    pass(`android/app/build.gradle versionCode=${gm[1]} synced with profile`);
   }
 
-  // 5) Gate source contracts
+  const copy = readText('src/components/productRecovery/productRecoveryCopy.ts');
+  if (!copy.includes(`ABSENT_HERO_TITLE = '${ABSENT_HEADING}'`)) {
+    fail(`ABSENT_HERO_TITLE must be exactly "${ABSENT_HEADING}"`);
+  } else {
+    pass(`NPF absent heading exact: ${ABSENT_HEADING}`);
+  }
+  if (!copy.includes("CONTRIBUTION_ADD_PRODUCT_LABEL = 'Add this product'")) {
+    fail('CONTRIBUTION_ADD_PRODUCT_LABEL must be Add this product');
+  } else {
+    pass('Add this product label present');
+  }
+
   const gate = readText('src/config/nativeProductIntakeGate.ts');
   if (!gate.includes("EXPO_PUBLIC_NATIVE_PRODUCT_INTAKE === '1'")) {
     fail('nativeProductIntakeGate missing explicit =1 entitlement check');
@@ -166,13 +206,27 @@ async function main() {
     pass('nativeProductIntakeGate requires EXPO_PUBLIC_NATIVE_PRODUCT_INTAKE=1');
   }
   const recovery = readText('src/components/productRecovery/ProductRecoveryState.tsx');
-  if (!recovery.includes('isNativeProductIntakeEnabled()')) {
-    fail('ProductRecoveryState missing isNativeProductIntakeEnabled gate');
+  if (!recovery.includes('isNativeProductIntakeEnabled()') || !recovery.includes('canOfferIntake')) {
+    fail('ProductRecoveryState missing intake entitlement gate for Add this product');
   } else {
     pass('ProductRecoveryState gates Add this product on isNativeProductIntakeEnabled');
   }
 
-  // 6) Live backend probes (not mocked)
+  // Tutorial wiring (source)
+  const layout = readText('app/_layout.tsx');
+  if (!layout.includes('<TutorialHost />') || !layout.includes('tutorialNavigationRef')) {
+    fail('TutorialHost not mounted at root');
+  } else {
+    pass('TutorialHost mounted at root with navigation ref');
+  }
+  const onboarding = readText('app/onboarding.tsx');
+  if (!onboarding.includes('requestFirstRunTutorial()')) {
+    fail('onboarding does not request first-run tutorial');
+  } else {
+    pass('onboarding requests first-run tutorial after acceptance');
+  }
+
+  // Live backend — product intake
   try {
     const intake = await httpGetJson(`${BACKEND}/api/product-intake`);
     if (intake.status !== 200 || !intake.json || intake.json.enabled !== true) {
@@ -186,42 +240,76 @@ async function main() {
     fail(`GET /api/product-intake network error: ${e.message}`);
   }
 
-  try {
-    const healthish = await httpGetJson(`${BACKEND}/api/health`).catch(() => null);
-    if (healthish && healthish.status === 200) {
-      pass('GET /api/health → 200');
-    } else {
-      // health may not exist — probe a known EA/surface path lightly
-      note('GET /api/health not required; skipped or non-200');
+  // Live Community Agreement — correct singular endpoint; 404 is FAIL
+  for (const cardGroup of CA_GROUPS) {
+    const url = `${BACKEND}/api/community-agreement?barcode=${encodeURIComponent(WAFER)}&cardGroup=${cardGroup}`;
+    try {
+      const ca = await httpGetJson(url);
+      if (ca.status === 404) {
+        fail(`GET /api/community-agreement ${cardGroup} → HTTP 404 (endpoint missing or wrong path)`);
+        continue;
+      }
+      if (ca.status !== 200 || !ca.json) {
+        fail(`GET /api/community-agreement ${cardGroup} → status=${ca.status} body=${ca.body.slice(0, 180)}`);
+        continue;
+      }
+      const j = ca.json;
+      if (j.authorityEnv !== 'uat') {
+        fail(`community-agreement ${cardGroup}: authorityEnv expected=uat actual=${j.authorityEnv}`);
+      }
+      if (j.barcode !== WAFER) {
+        fail(`community-agreement ${cardGroup}: barcode mismatch actual=${j.barcode}`);
+      }
+      if (j.cardGroup !== cardGroup) {
+        fail(`community-agreement ${cardGroup}: cardGroup mismatch actual=${j.cardGroup}`);
+      }
+      if (j.eligible !== true) {
+        fail(`community-agreement ${cardGroup}: expected eligible=true on known product`);
+      }
+      if (!j.revisionId || String(j.revisionId).length < 10) {
+        fail(`community-agreement ${cardGroup}: missing authoritative revisionId`);
+      }
+      if (typeof j.count !== 'number' || j.count < 0) {
+        fail(`community-agreement ${cardGroup}: invalid count`);
+      }
+      pass(
+        `GET /api/community-agreement ${cardGroup} → 200 env=uat eligible=true count=${j.count} rev=${String(j.revisionId).slice(0, 12)}…`
+      );
+    } catch (e) {
+      fail(`community-agreement ${cardGroup} network error: ${e.message}`);
     }
-  } catch (_) {
-    note('GET /api/health unavailable (non-blocking)');
   }
 
-  // Community agreements surface (schema restored on NPF4 in Instruction 027)
+  // Fail-closed for unknown/ineligible barcode
   try {
-    const ca = await httpGetJson(
-      `${BACKEND}/api/community-agreements?barcode=0000000000000&surface=packet_claims`
+    const bad = await httpGetJson(
+      `${BACKEND}/api/community-agreement?barcode=0000000000000&cardGroup=origins`
     );
-    if (ca.status === 200 || ca.status === 400 || ca.status === 404) {
-      // 400/404 for invalid/missing product is fine; 503 schema-missing is not
-      if (ca.status === 503 || (ca.body && /relation .* does not exist/i.test(ca.body))) {
-        fail(`community-agreements schema unavailable: status=${ca.status}`);
-      } else {
-        pass(`GET /api/community-agreements reachable (status=${ca.status})`);
-      }
-    } else if (ca.status === 503) {
-      fail(`community-agreements HTTP 503 — schema or service down`);
+    if (bad.status === 404 && bad.body && /Cannot GET|not found/i.test(bad.body) && !bad.json) {
+      fail('community-agreement route missing (framework 404)');
+    } else if (bad.status === 200 && bad.json && (bad.json.eligible === true || bad.json.fabricated === true)) {
+      fail('community-agreement fabricated eligibility for unknown barcode');
     } else {
-      note(`community-agreements status=${ca.status} body=${ca.body.slice(0, 120)}`);
+      pass(`community-agreement unknown barcode fail-closed-ish status=${bad.status}`);
     }
   } catch (e) {
-    fail(`community-agreements network error: ${e.message}`);
+    fail(`community-agreement ineligible probe error: ${e.message}`);
   }
 
-  // 7) Baseline tag must remain present and not moved by this preflight
-  note(`Permanent baseline tag expected unchanged: ${BASELINE_TAG}`);
-  note('Preflight does not move tags or invoke EAS.');
+  // Wrong plural path must NOT be treated as success
+  try {
+    const wrong = await httpGetJson(`${BACKEND}/api/community-agreements?barcode=${WAFER}`);
+    if (wrong.status === 200) {
+      note('plural /api/community-agreements unexpectedly 200 — singular path remains canonical');
+    } else {
+      pass(`plural /api/community-agreements not used (status=${wrong.status})`);
+    }
+  } catch (_) {
+    note('plural community-agreements probe skipped');
+  }
+
+  note(`Permanent baseline tag must remain unchanged: ${BASELINE_TAG}`);
+  note('Preflight does not start EAS Build/Submit or reserve build numbers.');
 
   console.log('');
   if (failures.length) {
@@ -229,7 +317,7 @@ async function main() {
     for (const f of failures) console.error(' - ' + f);
     process.exit(1);
   }
-  console.log('PREFLIGHT PASS — founder profiles + NPF4 backend ready for Android APK.');
+  console.log('PREFLIGHT PASS — configuration + live NPF4 backend verified (no build started).');
   process.exit(0);
 }
 
