@@ -322,8 +322,9 @@ describe('Claims presentation consistency', () => {
     expect(shown.model.packetStatements).toEqual([PRESERVATIVES]);
     expect(shown.model.scoreDetermination).toBeNull();
     expect(shown.model.showGenericEmptyFindings).toBe(false);
+    // Represented unclassified packet wording is corrected on the card — not via pillar Add.
     const labels = offer(product, claims).links.map((row) => row.label);
-    expect(labels).toContain(CLAIMS_ADD_PACKET_CLAIMS_PILLAR_LABEL);
+    expect(labels).not.toContain(CLAIMS_ADD_PACKET_CLAIMS_PILLAR_LABEL);
     expect(labels).not.toContain(CLAIMS_PACKET_ABSENCE_PILLAR_LABEL);
   });
 

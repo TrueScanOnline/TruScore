@@ -246,6 +246,64 @@ describe('Score Highlights contribution invitations', () => {
     ]);
   });
 
+  it('suppresses redundant Add when Result cards already represent the information', () => {
+    process.env.EXPO_PUBLIC_MVP_GUIDED_CONTRIBUTION = '1';
+    process.env.EXPO_PUBLIC_EVIDENCE_AUTHORITY_ENV = 'uat';
+
+    const originsRepresented = {
+      ...product({
+        ingredient: 'resolved',
+        origins: 'unassessed',
+        transparencyStatus: 'rated',
+        transparencyOpportunity: live('origins', 'origins'),
+      }),
+      rveelGovernedOrigins: [
+        {
+          evidenceId: 'ev_origin',
+          claimType: 'made_in',
+          subjectKey: 'origins|made_in',
+          countries: ['New Zealand'],
+          confidence: 'limited',
+        },
+      ],
+    } as Product;
+    expect(highlightContributionOffer(originsRepresented, 'Open', settled).links.map((l) => l.label)).toEqual(
+      []
+    );
+
+    const nutritionRepresented = {
+      ...product({
+        nutrition: 'unassessed',
+        bodyOpportunity: live('ingredients_nutrition', 'ingredients_nutrition'),
+      }),
+      nutriments: { 'carbohydrates_100g': 72.1, 'energy-kj_100g': 1500 },
+    } as Product;
+    expect(highlightContributionOffer(nutritionRepresented, 'Body', settled).links).toEqual([]);
+
+    const ingredientsRepresented = {
+      ...product({
+        ingredient: 'unassessed',
+        origins: 'resolved',
+        transparencyOpportunity: live('ingredients_nutrition', 'ingredients_nutrition'),
+      }),
+      rveelGovernedIngredientsText: 'Wheat flour, salt',
+    } as Product;
+    expect(highlightContributionOffer(ingredientsRepresented, 'Open', settled).links.map((l) => l.label)).toEqual(
+      []
+    );
+
+    const packetRepresented = {
+      ...product({
+        packet: 'unassessed_or_incomplete',
+        claimsStatus: 'nr',
+        publishedScore: null,
+        claimsOpportunity: live('packet_claims', 'packet_claims'),
+      }),
+      rveelPacketAbsenceEstablished: true,
+    } as Product;
+    expect(highlightContributionOffer(packetRepresented, 'Ethics', settled).links).toEqual([]);
+  });
+
   it('offers no pillar contribution buttons when every relevant lane is resolved', () => {
     const body = highlightContributionOffer(product(), 'Body', settled);
     const transparency = highlightContributionOffer(product(), 'Open', settled);
@@ -427,7 +485,7 @@ describe('Score Highlights contribution invitations', () => {
     }
   });
 
-  it('FM-03 hides Claims absence when already admitted or contradicted by positive packet evidence', () => {
+  it('FM-03 hides Claims Add and absence when packet information is already represented', () => {
     const base = {
       packet: 'unassessed_or_incomplete' as const,
       claimsStatus: 'nr' as const,
@@ -435,13 +493,14 @@ describe('Score Highlights contribution invitations', () => {
     };
     const admitted = product(base) as Product & { rveelPacketAbsenceEstablished?: boolean };
     admitted.rveelPacketAbsenceEstablished = true;
-    expect(highlightContributionOffer(admitted, 'Ethics', settled).links.map((l) => l.kind)).toEqual(['add']);
+    // Established absence is represented — pillar Add and absence invitations are redundant.
+    expect(highlightContributionOffer(admitted, 'Ethics', settled).links).toEqual([]);
 
     const withClaim = product(base) as Product & {
       rveelGovernedPacketClaims?: Array<{ exactWording: string }>;
     };
     withClaim.rveelGovernedPacketClaims = [{ exactWording: 'High protein' }];
-    expect(highlightContributionOffer(withClaim, 'Ethics', settled).links.map((l) => l.kind)).toEqual(['add']);
+    expect(highlightContributionOffer(withClaim, 'Ethics', settled).links).toEqual([]);
 
     const checking = highlightContributionOffer(
       product({ ...base, claimsStatus: 'checking', overallStatus: 'rated' }),

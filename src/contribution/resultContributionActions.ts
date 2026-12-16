@@ -1,8 +1,22 @@
 /**
  * Result contribution actions from existing publication lanes.
  * Consumers never see these predicates. Assessment truth is the only invitation source.
+ *
+ * Pillar curtains invite Add only for genuinely missing information (not represented on
+ * Result cards / OFF). Represented information is corrected via Product Cards.
  */
 
+import {
+  nutritionEnergyDisplaySource,
+  nutritionRowDisplaySource,
+} from '../communityAgreement/communityMarkers';
+import {
+  productOriginsCardShowsEmptyState,
+} from '../components/productOriginsCardCopy';
+import {
+  productOriginsCardPresentation,
+  projectOriginConsumerLines,
+} from '../origins/productOriginsCard';
 import type { Product } from '../types/product';
 
 export type ContributionEntryContext =
@@ -56,6 +70,17 @@ export type ResultContributionActions = {
   packetInformationAction: AssessedContributionAction | null;
 };
 
+const NUTRITION_DISPLAY_ROWS = [
+  'energy-kcal',
+  'fat',
+  'saturated-fat',
+  'carbohydrates',
+  'sugars',
+  'fiber',
+  'proteins',
+  'sodium',
+] as const;
+
 /** Current Result already shows an admitted packet contribution. */
 export function admittedPacketContributionRepresented(product: Product): boolean {
   return (
@@ -65,12 +90,58 @@ export function admittedPacketContributionRepresented(product: Product): boolean
   );
 }
 
+/** Nutrition panel already shows valid OFF/community values (card presentation contract). */
+export function nutritionInformationRepresented(product: Product): boolean {
+  for (const rowKey of NUTRITION_DISPLAY_ROWS) {
+    const source = nutritionRowDisplaySource(
+      rowKey,
+      product.nutriments,
+      product.rveelGovernedNutrimentKeys
+    );
+    if (source.kind !== 'absent') return true;
+  }
+  const energy = nutritionEnergyDisplaySource(
+    product.nutriments,
+    product.rveelGovernedNutrimentKeys
+  );
+  return energy.kind !== 'absent';
+}
+
+/** Ingredients text already shown on Result (governed or OFF). */
+export function ingredientsInformationRepresented(product: Product): boolean {
+  const governed = String(product.rveelGovernedIngredientsText || '').trim();
+  if (governed) return true;
+  const off =
+    String(product.ingredients_text || '').trim() ||
+    String(product.ingredients_text_en || '').trim();
+  return off.length > 0;
+}
+
+/** Product Origins card already shows OFF country and/or governed origin lines. */
+export function originsInformationRepresented(product: Product): boolean {
+  const card = productOriginsCardPresentation(product);
+  return !productOriginsCardShowsEmptyState({
+    offCountry: card.offCountry,
+    consumerLineCount: projectOriginConsumerLines(card.facts).length,
+  });
+}
+
+/** Packet claims / certifications / established absence already on Result. */
+export function packetInformationRepresented(product: Product): boolean {
+  const certifications = Array.isArray(product.certifications) ? product.certifications : [];
+  return admittedPacketContributionRepresented(product) || certifications.length > 0;
+}
+
 export function resultContributionActions(product: Product): ResultContributionActions {
   const publication = product._publication;
   const certifications = Array.isArray(product.certifications) ? product.certifications : [];
   const governedCertifications = product.rveelGovernedCertifications || [];
   const hasCertifications = certifications.length > 0 || governedCertifications.length > 0;
   const certificationsAction: AssessedContributionAction = hasCertifications ? 'update' : 'add';
+  const nutritionShown = nutritionInformationRepresented(product);
+  const ingredientsShown = ingredientsInformationRepresented(product);
+  const originsShown = originsInformationRepresented(product);
+  const packetShown = packetInformationRepresented(product);
 
   if (!publication || publication.settled !== true) {
     return {
@@ -93,7 +164,8 @@ export function resultContributionActions(product: Product): ResultContributionA
   const packetAssessed = publication.claims.assessmentLanes.packet === 'assessed';
 
   let originsAction: OriginsContributionAction;
-  if (origins === 'resolved') {
+  // Represented origins are corrected on the Product Origins card — never invited as Add.
+  if (originsShown || origins === 'resolved') {
     originsAction = 'update';
   } else if (ingredientResolved && transparencyRated) {
     originsAction = 'complete';
@@ -102,13 +174,14 @@ export function resultContributionActions(product: Product): ResultContributionA
   }
 
   return {
-    addNutrition: !nutritionResolved,
-    addIngredients: !ingredientResolved,
-    updateNutrition: nutritionResolved,
-    updateIngredients: ingredientResolved,
+    // Add only when the Nutrition card has nothing valid to show.
+    addNutrition: !nutritionShown && !nutritionResolved,
+    addIngredients: !ingredientsShown && !ingredientResolved,
+    updateNutrition: nutritionShown || nutritionResolved,
+    updateIngredients: ingredientsShown || ingredientResolved,
     originsAction,
-    packetClaimsAction: packetAssessed ? 'update' : 'add',
+    packetClaimsAction: packetShown || packetAssessed ? 'update' : 'add',
     certificationsAction,
-    packetInformationAction: packetAssessed ? 'update' : 'add',
+    packetInformationAction: packetShown || packetAssessed ? 'update' : 'add',
   };
 }

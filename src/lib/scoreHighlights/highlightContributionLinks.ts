@@ -225,7 +225,9 @@ export function highlightContributionOffer(
   const transparencyLive = liveOpportunity(transparency.s26?.contributionOpportunity);
   const links: HighlightContributionLink[] = [];
 
-  // Transparency: Add only for unresolved substantive lanes with a live opportunity.
+  // Transparency: evaluate Ingredients and Origins independently.
+  // Add only for genuinely missing (unresolved + not represented on Result cards).
+  // Represented information is corrected on Product Cards — never via redundant Add.
   // May appear even when Transparency is Rated. Never offer Change from this modal.
   if (ingredientUnresolved && transparencyLive && actions.addIngredients) {
     links.push({

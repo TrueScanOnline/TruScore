@@ -1,0 +1,74 @@
+{
+  "instruction": "027",
+  "backend": "https://truscoreapi-npf4-uat.vercel.app",
+  "wafer": "9414125000103",
+  "at": "2026-12-16T03:43:28.597Z",
+  "communityAgreementLive": [
+    {
+      "cardGroup": "nutrition",
+      "status": 200,
+      "body": {
+        "authorityEnv": "uat",
+        "barcode": "9414125000103",
+        "variantKey": "",
+        "cardGroup": "nutrition",
+        "revisionId": "ea351379d2541d7a94e43cfc8c092669e27bd3bb297f934b188c89e08e3e9296",
+        "count": 0,
+        "eligible": true
+      }
+    },
+    {
+      "cardGroup": "ingredients",
+      "status": 200,
+      "body": {
+        "authorityEnv": "uat",
+        "barcode": "9414125000103",
+        "variantKey": "",
+        "cardGroup": "ingredients",
+        "revisionId": "8dd38882ceed09d5a373ca0ec50c9455ccc817099f0b64e05dcb2c182e838da2",
+        "count": 0,
+        "eligible": true
+      }
+    },
+    {
+      "cardGroup": "origins",
+      "status": 200,
+      "body": {
+        "authorityEnv": "uat",
+        "barcode": "9414125000103",
+        "variantKey": "",
+        "cardGroup": "origins",
+        "revisionId": "2fd03aa5296acb25faca3b34a0a074b092e8da4d6ca02b7e363d69e4d65c22e2",
+        "count": 0,
+        "eligible": true
+      }
+    },
+    {
+      "cardGroup": "packet_information",
+      "status": 200,
+      "body": {
+        "authorityEnv": "uat",
+        "barcode": "9414125000103",
+        "variantKey": "",
+        "cardGroup": "packet_information",
+        "revisionId": "4da0dc1157f162f0327ed242784a6cdfb00ea48c02a731b4a8f841dd596c19c1",
+        "count": 0,
+        "eligible": true
+      }
+    },
+    {
+      "cardGroup": "origins",
+      "barcode": "0000000000000",
+      "status": 200,
+      "body": {
+        "authorityEnv": "uat",
+        "barcode": "0000000000000",
+        "variantKey": "",
+        "cardGroup": "origins",
+        "revisionId": "",
+        "count": 0,
+        "eligible": false
+      }
+    }
+  ]
+}
