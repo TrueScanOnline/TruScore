@@ -307,7 +307,7 @@ export async function recoverExpiredNpfPublicationJobs(
             OR reservation.owner_id <> job.reservation_owner_id
             OR reservation.fencing_version <> job.reservation_fencing_version
             OR (
-              job.status = 'running'
+              job.status IN ('running', 'awaiting_off_fields')
               AND (
                 job.execution_lease_expires_at IS NULL
                 OR job.execution_lease_expires_at <= $1

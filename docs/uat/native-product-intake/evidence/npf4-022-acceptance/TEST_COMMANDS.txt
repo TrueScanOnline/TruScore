@@ -1,0 +1,10 @@
+# NPF4 Instruction 022 — reusable acceptance command
+# Working directory: repository root (clean checkout of the candidate tip)
+
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/npf4-022-acceptance.ps1
+
+# Optional focused contract only:
+npx jest --no-coverage src/__tests__/unit/productIntake/npf4/instruction022.acceptanceContract.test.ts
+
+# Optional B7 dual-SHA dump only:
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/npf4-022-dump-section10-2-dual-sha.ps1

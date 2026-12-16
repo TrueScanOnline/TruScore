@@ -147,11 +147,22 @@ export function approvedOffPayloadIsComplete(intent: NpfOffFieldIntent): {
   return { ok: true };
 }
 
-/** Numeric compare with OFF float noise tolerance. */
+/**
+ * Compare nutrients in canonical OFF numeric units (e.g. sodium as grams).
+ * Universal 0.051 tolerance is forbidden — it masked 225 mg vs 175 mg (0.225 g vs 0.175 g).
+ * Allow only microscopic float noise relative to magnitude (1e-9 relative, 1e-9 absolute floor).
+ */
 export function nutrientsMatchWithinPrecision(expected: number, got: number): boolean {
-  const scale = Math.max(1, Math.abs(expected));
-  const tol = Math.max(0.051, scale * 1e-6);
-  return Math.abs(got - expected) <= tol;
+  if (!Number.isFinite(expected) || !Number.isFinite(got)) return false;
+  if (expected === got) return true;
+  const absTol = 1e-9;
+  const relTol = 1e-9 * Math.max(Math.abs(expected), Math.abs(got), 1);
+  return Math.abs(got - expected) <= Math.max(absTol, relTol);
+}
+
+/** Explicit sodium mg→g canonicalisation for write/read contracts. */
+export function canonicalSodiumGramsFromMg(mg: number): number {
+  return mg / 1000;
 }
 
 export function matchNpfOffFieldsReadback(
@@ -204,18 +215,59 @@ export function matchNpfOffFieldsReadback(
     }
   }
 
+  // Units: when OFF returns a unit string it must match the approved write unit.
+  // When OFF omits units, fall back to established OFF schema semantics for the stem
+  // (mass nutrients are grams; energy-kj is kJ; energy-kcal is kcal) — never invent
+  // a conflicting unit. Ambiguous non-schema units without read-back confirmation fail.
   for (const [stem, expectedUnit] of Object.entries(intent.units)) {
     const gotUnit = readback.nutrientUnits[stem];
-    if (gotUnit && gotUnit !== expectedUnit) {
+    if (gotUnit) {
+      if (gotUnit !== expectedUnit) {
+        return {
+          ok: false,
+          reason: 'unit_mismatch',
+          detail: `${stem}: expected ${expectedUnit} got ${gotUnit}`,
+        };
+      }
+      continue;
+    }
+    const schemaUnit = offSchemaUnitForNutrientStem(stem);
+    if (!schemaUnit) {
       return {
         ok: false,
         reason: 'unit_mismatch',
-        detail: `${stem}: expected ${expectedUnit} got ${gotUnit}`,
+        detail: `unit_unresolved:${stem}`,
+      };
+    }
+    if (schemaUnit !== expectedUnit) {
+      return {
+        ok: false,
+        reason: 'unit_mismatch',
+        detail: `${stem}: expected ${expectedUnit} schema ${schemaUnit}`,
       };
     }
   }
 
   return { ok: true };
+}
+
+/** Established OFF v2 unit for a nutrient stem when the API omits *_unit. */
+export function offSchemaUnitForNutrientStem(stem: string): string | null {
+  const base = stem.replace(/_(100g|100ml|serving)$/, '');
+  if (base === 'energy-kj') return 'kJ';
+  if (base === 'energy-kcal') return 'kcal';
+  if (
+    base === 'fat' ||
+    base === 'saturated-fat' ||
+    base === 'carbohydrates' ||
+    base === 'sugars' ||
+    base === 'fiber' ||
+    base === 'proteins' ||
+    base === 'sodium'
+  ) {
+    return 'g';
+  }
+  return null;
 }
 
 export async function readBackNpfOffProductFields(input: {

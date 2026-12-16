@@ -210,14 +210,14 @@ describe('021 #2 — immutable approved payload read-back', () => {
     ).toMatchObject({ ok: false, reason: 'basis_mismatch' });
   });
 
-  it('publish path verifies approved payload, not queued aggregate', async () => {
+  it('publish path verifies approved payload and refuses differing queued fields', async () => {
     const approved = completeApprovedFields();
     const wrongQueued = {
       ingredients_text: 'WRONG PRODUCT TEXT',
       nutrition_data_per: '100g',
       nutriment_carbohydrates: '1',
     };
-    const result = await publishNpfOffFieldsWithReadback({
+    const refused = await publishNpfOffFieldsWithReadback({
       pool: {} as Pool,
       barcode: GTIN,
       submissionKey: 'npf-ea:job:d',
@@ -230,7 +230,23 @@ describe('021 #2 — immutable approved payload read-back', () => {
       dispatch: async () => ({ sent: 99, failed: 0 }),
       readBack: async () => readbackOk(approved),
     });
-    expect(result.status).toBe('confirmed');
+    expect(refused.status).toBe('mismatch');
+    expect(refused.detail).toMatch(/queued_differs_from_approved/);
+
+    const matched = await publishNpfOffFieldsWithReadback({
+      pool: {} as Pool,
+      barcode: GTIN,
+      submissionKey: 'npf-ea:job:d2',
+      destination: 'public',
+      approvedFields: approved,
+      env: ARMED,
+      listDispatchRows: async () => [
+        { submissionKey: 'npf-ea:job:d2', status: 'sent', fields: approved },
+      ],
+      dispatch: async () => ({ sent: 99, failed: 0 }),
+      readBack: async () => readbackOk(approved),
+    });
+    expect(matched.status).toBe('confirmed');
     expect(buildNpfApprovedOffFieldsFromCandidate({
       barcode: GTIN,
       ingredientsText: PACK_INGREDIENTS,

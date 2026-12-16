@@ -81,6 +81,37 @@ function recoverable(
   return { status, detail, recoverable: true };
 }
 
+const COMPARABLE_OFF_KEYS = new Set([
+  'ingredients_text',
+  'nutrition_data_per',
+  'code',
+]);
+
+/** True when queued write fields match the immutable approved payload on comparable keys. */
+export function queuedOffFieldsMatchApproved(
+  queued: Record<string, string>,
+  approved: Record<string, string>
+): boolean {
+  const keys = new Set([
+    ...Object.keys(approved).filter(
+      (key) =>
+        COMPARABLE_OFF_KEYS.has(key) ||
+        key.startsWith('nutriment_')
+    ),
+    ...Object.keys(queued).filter(
+      (key) =>
+        COMPARABLE_OFF_KEYS.has(key) ||
+        key.startsWith('nutriment_')
+    ),
+  ]);
+  for (const key of keys) {
+    const a = String(approved[key] ?? '').trim();
+    const q = String(queued[key] ?? '').trim();
+    if (a !== q) return false;
+  }
+  return true;
+}
+
 /**
  * Dispatch only this submission's pending OFF field rows (or reconcile already-sent),
  * then independently read World OFF back against the immutable approved payload.
@@ -137,6 +168,16 @@ export async function publishNpfOffFieldsWithReadback(input: {
   const pending = scoped.filter(
     (row) => row.status === 'pending' || row.status === 'failed_retryable'
   );
+
+  // Never dispatch queued fields that differ from the approved payload (022 B2).
+  for (const row of [...pending, ...alreadySent]) {
+    if (!queuedOffFieldsMatchApproved(row.fields || {}, input.approvedFields)) {
+      return recoverable(
+        'mismatch',
+        'npf_off_fields_queued_differs_from_approved'
+      );
+    }
+  }
 
   let dispatched = { sent: 0, failed: 0 };
   if (alreadySent.length === 0) {

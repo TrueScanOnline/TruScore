@@ -1,0 +1,1455 @@
+{
+  "checkout_sha": "856e668dfc5d92d37884d427a9a9ed8da2a5942b",
+  "generated_by_sha": "856e668dfc5d92d37884d427a9a9ed8da2a5942b",
+  "recorded_at": "2026-12-16T00:43:51.502Z",
+  "fixtures": {
+    "g01_checking": {
+      "pillars": {
+        "Body": 25,
+        "Planet": 15,
+        "Ethics": 15,
+        "Open": 15,
+        "scoringUnavailable": false
+      },
+      "ledger": [
+        {
+          "pillar": "Body",
+          "id": "body-v12-nova-1-unknown",
+          "value": 3,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Body",
+          "id": "body-v12-nutri-a",
+          "value": 7,
+          "highlightEligible": true
+        },
+        {
+          "pillar": "Ethics",
+          "id": "ethics-v37-base",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Open",
+          "id": "open-v15-ing-clarity-unavailable",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Open",
+          "id": "open-v15-origins-insufficient",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-base",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-environmental-no-usable-grade",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-packaging-no-evidence",
+          "value": 0,
+          "highlightEligible": false
+        }
+      ],
+      "publication": {
+        "overall": {
+          "publicationStatus": "checking",
+          "publishedScore": null,
+          "confidence": null,
+          "confidenceReasonCode": "checking",
+          "assessmentLanes": {
+            "body": "checking",
+            "planet": "checking",
+            "claims": "checking",
+            "transparency": "checking"
+          },
+          "contributionOpportunity": null
+        },
+        "body": {
+          "publicationStatus": "checking",
+          "publishedScore": null,
+          "confidence": null,
+          "confidenceReasonCode": "checking",
+          "assessmentLanes": {
+            "nutrition": "resolved",
+            "processing": "resolved"
+          },
+          "contributionOpportunity": null
+        },
+        "planet": {
+          "publicationStatus": "checking",
+          "publishedScore": null,
+          "confidence": null
+        },
+        "claims": {
+          "publicationStatus": "checking",
+          "publishedScore": null,
+          "confidence": null,
+          "assessmentLanes": {
+            "packet": "unassessed_or_incomplete",
+            "benchmark": "unassessed_or_incomplete"
+          }
+        },
+        "transparency": {
+          "publicationStatus": "checking",
+          "publishedScore": null,
+          "confidence": null,
+          "assessmentLanes": {
+            "ingredient_clarity": "unassessed",
+            "origins": "unassessed"
+          }
+        },
+        "settled": false
+      },
+      "actions": {
+        "addNutrition": false,
+        "addIngredients": false,
+        "updateNutrition": false,
+        "updateIngredients": false,
+        "originsAction": null,
+        "packetClaimsAction": null,
+        "certificationsAction": "add",
+        "packetInformationAction": null
+      },
+      "prevailing": {
+        "rveelGovernedOrigins": null,
+        "rveelGovernedPacketClaims": null,
+        "rveelGovernedCertifications": null,
+        "rveelPacketAbsenceEstablished": null,
+        "rveelGovernedNutrimentKeys": null,
+        "rveelGovernedIngredientsText": null
+      },
+      "identity": {
+        "public_market": "NZ",
+        "brand_id": "brand:unknownbrand",
+        "product_id": "gtin:9990000000000",
+        "resolution_status": "ambiguous"
+      },
+      "signals": {
+        "recordIds": [],
+        "classes": [],
+        "bannerKeys": []
+      },
+      "certs": [
+        {
+          "kind": "certification",
+          "observedWording": "Fairtrade",
+          "certificationId": "cert.fairtrade"
+        },
+        {
+          "kind": "certification",
+          "observedWording": "Rainforest Alliance",
+          "certificationId": "cert.rainforest_alliance"
+        }
+      ],
+      "share": {
+        "overall": null,
+        "genuineBody": null,
+        "genuinePlanet": null,
+        "imageKind": "checking",
+        "imageNeutral": true,
+        "visualOverall": null,
+        "highlightBody": null,
+        "highlightPlanet": null
+      },
+      "compact": {
+        "overallStatus": "checking",
+        "overallPublished": null,
+        "bodyStatus": "checking",
+        "bodyPublished": null,
+        "planetStatus": "checking",
+        "claimsStatus": "checking",
+        "transparencyStatus": "checking",
+        "settled": false,
+        "visualOverall": null,
+        "shareOverall": null,
+        "highlightBody": null,
+        "highlightPlanet": null,
+        "imageKind": "checking",
+        "imageNeutral": true,
+        "addNutrition": false,
+        "addIngredients": false
+      }
+    },
+    "body_nr": {
+      "pillars": {
+        "Body": 15,
+        "Planet": 15,
+        "Ethics": 15,
+        "Open": 15,
+        "scoringUnavailable": false
+      },
+      "ledger": [
+        {
+          "pillar": "Body",
+          "id": "body-v12-nutri-unavailable",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Ethics",
+          "id": "ethics-v37-base",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Open",
+          "id": "open-v15-ing-clarity-unavailable",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Open",
+          "id": "open-v15-origins-insufficient",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-base",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-environmental-no-usable-grade",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-packaging-no-evidence",
+          "value": 0,
+          "highlightEligible": false
+        }
+      ],
+      "publication": {
+        "overall": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null,
+          "confidenceReasonCode": "overall_any_pillar_nr",
+          "s26Code": "OVERALL_NR",
+          "assessmentLanes": {
+            "body": "nr",
+            "planet": "nr",
+            "claims": "nr",
+            "transparency": "nr"
+          },
+          "contributionOpportunity": null
+        },
+        "body": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null,
+          "confidenceReasonCode": "body_nr_no_lanes",
+          "s26Code": "BODY_NR",
+          "assessmentLanes": {
+            "nutrition": "unassessed",
+            "processing": "unassessed"
+          },
+          "contributionOpportunity": null
+        },
+        "planet": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null
+        },
+        "claims": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null,
+          "assessmentLanes": {
+            "packet": "unassessed_or_incomplete",
+            "benchmark": "unassessed_or_incomplete"
+          }
+        },
+        "transparency": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null,
+          "assessmentLanes": {
+            "ingredient_clarity": "unassessed",
+            "origins": "unassessed"
+          }
+        },
+        "settled": true
+      },
+      "actions": {
+        "addNutrition": true,
+        "addIngredients": true,
+        "updateNutrition": false,
+        "updateIngredients": false,
+        "originsAction": "add",
+        "packetClaimsAction": "add",
+        "certificationsAction": "add",
+        "packetInformationAction": "add"
+      },
+      "prevailing": {
+        "rveelGovernedOrigins": null,
+        "rveelGovernedPacketClaims": null,
+        "rveelGovernedCertifications": null,
+        "rveelPacketAbsenceEstablished": null,
+        "rveelGovernedNutrimentKeys": null,
+        "rveelGovernedIngredientsText": null
+      },
+      "identity": {
+        "public_market": "NZ",
+        "brand_id": "brand:unknownbrand",
+        "product_id": "gtin:9990000000000",
+        "resolution_status": "ambiguous"
+      },
+      "signals": {
+        "recordIds": [],
+        "classes": [],
+        "bannerKeys": []
+      },
+      "certs": [
+        {
+          "kind": "certification",
+          "observedWording": "Fairtrade",
+          "certificationId": "cert.fairtrade"
+        },
+        {
+          "kind": "certification",
+          "observedWording": "Rainforest Alliance",
+          "certificationId": "cert.rainforest_alliance"
+        }
+      ],
+      "share": {
+        "overall": null,
+        "genuineBody": null,
+        "genuinePlanet": null,
+        "imageKind": "nr",
+        "imageNeutral": true,
+        "visualOverall": null,
+        "highlightBody": null,
+        "highlightPlanet": null
+      },
+      "compact": {
+        "overallStatus": "nr",
+        "overallPublished": null,
+        "bodyStatus": "nr",
+        "bodyPublished": null,
+        "planetStatus": "nr",
+        "claimsStatus": "nr",
+        "transparencyStatus": "nr",
+        "settled": true,
+        "visualOverall": null,
+        "shareOverall": null,
+        "highlightBody": null,
+        "highlightPlanet": null,
+        "imageKind": "nr",
+        "imageNeutral": true,
+        "addNutrition": true,
+        "addIngredients": true
+      }
+    },
+    "body_rated": {
+      "pillars": {
+        "Body": 23,
+        "Planet": 15,
+        "Ethics": 15,
+        "Open": 15,
+        "scoringUnavailable": false
+      },
+      "ledger": [
+        {
+          "pillar": "Body",
+          "id": "body-v12-nova-2",
+          "value": 1,
+          "highlightEligible": true
+        },
+        {
+          "pillar": "Body",
+          "id": "body-v12-nutri-a",
+          "value": 7,
+          "highlightEligible": true
+        },
+        {
+          "pillar": "Ethics",
+          "id": "ethics-v37-base",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Open",
+          "id": "open-v15-ing-clarity-unavailable",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Open",
+          "id": "open-v15-origins-insufficient",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-base",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-environmental-no-usable-grade",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-packaging-no-evidence",
+          "value": 0,
+          "highlightEligible": false
+        }
+      ],
+      "publication": {
+        "overall": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null,
+          "confidenceReasonCode": "overall_any_pillar_nr",
+          "s26Code": "OVERALL_NR",
+          "assessmentLanes": {
+            "body": "rated",
+            "planet": "nr",
+            "claims": "nr",
+            "transparency": "nr"
+          },
+          "contributionOpportunity": null
+        },
+        "body": {
+          "publicationStatus": "rated",
+          "publishedScore": 23,
+          "confidence": "moderate",
+          "confidenceReasonCode": "body_both_lanes",
+          "s26Code": "BODY_MODERATE",
+          "assessmentLanes": {
+            "nutrition": "resolved",
+            "processing": "resolved"
+          },
+          "contributionOpportunity": null
+        },
+        "planet": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null
+        },
+        "claims": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null,
+          "assessmentLanes": {
+            "packet": "unassessed_or_incomplete",
+            "benchmark": "unassessed_or_incomplete"
+          }
+        },
+        "transparency": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null,
+          "assessmentLanes": {
+            "ingredient_clarity": "unassessed",
+            "origins": "unassessed"
+          }
+        },
+        "settled": true
+      },
+      "actions": {
+        "addNutrition": false,
+        "addIngredients": true,
+        "updateNutrition": true,
+        "updateIngredients": false,
+        "originsAction": "add",
+        "packetClaimsAction": "add",
+        "certificationsAction": "add",
+        "packetInformationAction": "add"
+      },
+      "prevailing": {
+        "rveelGovernedOrigins": null,
+        "rveelGovernedPacketClaims": null,
+        "rveelGovernedCertifications": null,
+        "rveelPacketAbsenceEstablished": null,
+        "rveelGovernedNutrimentKeys": null,
+        "rveelGovernedIngredientsText": null
+      },
+      "identity": {
+        "public_market": "NZ",
+        "brand_id": "brand:unknownbrand",
+        "product_id": "gtin:9990000000000",
+        "resolution_status": "ambiguous"
+      },
+      "signals": {
+        "recordIds": [],
+        "classes": [],
+        "bannerKeys": []
+      },
+      "certs": [
+        {
+          "kind": "certification",
+          "observedWording": "Fairtrade",
+          "certificationId": "cert.fairtrade"
+        },
+        {
+          "kind": "certification",
+          "observedWording": "Rainforest Alliance",
+          "certificationId": "cert.rainforest_alliance"
+        }
+      ],
+      "share": {
+        "overall": null,
+        "genuineBody": null,
+        "genuinePlanet": null,
+        "imageKind": "nr",
+        "imageNeutral": true,
+        "visualOverall": null,
+        "highlightBody": 23,
+        "highlightPlanet": null
+      },
+      "compact": {
+        "overallStatus": "nr",
+        "overallPublished": null,
+        "bodyStatus": "rated",
+        "bodyPublished": 23,
+        "planetStatus": "nr",
+        "claimsStatus": "nr",
+        "transparencyStatus": "nr",
+        "settled": true,
+        "visualOverall": null,
+        "shareOverall": null,
+        "highlightBody": 23,
+        "highlightPlanet": null,
+        "imageKind": "nr",
+        "imageNeutral": true,
+        "addNutrition": false,
+        "addIngredients": true
+      }
+    },
+    "overall_nr_or_rated": {
+      "pillars": {
+        "Body": 23,
+        "Planet": 15,
+        "Ethics": 15,
+        "Open": 15,
+        "scoringUnavailable": false
+      },
+      "ledger": [
+        {
+          "pillar": "Body",
+          "id": "body-v12-nova-2",
+          "value": 1,
+          "highlightEligible": true
+        },
+        {
+          "pillar": "Body",
+          "id": "body-v12-nutri-a",
+          "value": 7,
+          "highlightEligible": true
+        },
+        {
+          "pillar": "Ethics",
+          "id": "ethics-v37-base",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Open",
+          "id": "open-v15-ing-clarity-unavailable",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Open",
+          "id": "open-v15-origins-insufficient",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-base",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-environmental-no-usable-grade",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-packaging-no-evidence",
+          "value": 0,
+          "highlightEligible": false
+        }
+      ],
+      "publication": {
+        "overall": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null,
+          "confidenceReasonCode": "overall_any_pillar_nr",
+          "s26Code": "OVERALL_NR",
+          "assessmentLanes": {
+            "body": "rated",
+            "planet": "nr",
+            "claims": "nr",
+            "transparency": "nr"
+          },
+          "contributionOpportunity": null
+        },
+        "body": {
+          "publicationStatus": "rated",
+          "publishedScore": 23,
+          "confidence": "moderate",
+          "confidenceReasonCode": "body_both_lanes",
+          "s26Code": "BODY_MODERATE",
+          "assessmentLanes": {
+            "nutrition": "resolved",
+            "processing": "resolved"
+          },
+          "contributionOpportunity": null
+        },
+        "planet": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null
+        },
+        "claims": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null,
+          "assessmentLanes": {
+            "packet": "unassessed_or_incomplete",
+            "benchmark": "unassessed_or_incomplete"
+          }
+        },
+        "transparency": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null,
+          "assessmentLanes": {
+            "ingredient_clarity": "unassessed",
+            "origins": "unassessed"
+          }
+        },
+        "settled": true
+      },
+      "actions": {
+        "addNutrition": false,
+        "addIngredients": true,
+        "updateNutrition": true,
+        "updateIngredients": false,
+        "originsAction": "add",
+        "packetClaimsAction": "add",
+        "certificationsAction": "add",
+        "packetInformationAction": "add"
+      },
+      "prevailing": {
+        "rveelGovernedOrigins": null,
+        "rveelGovernedPacketClaims": null,
+        "rveelGovernedCertifications": null,
+        "rveelPacketAbsenceEstablished": null,
+        "rveelGovernedNutrimentKeys": null,
+        "rveelGovernedIngredientsText": null
+      },
+      "identity": {
+        "public_market": "NZ",
+        "brand_id": "brand:unknownbrand",
+        "product_id": "gtin:9990000000000",
+        "resolution_status": "ambiguous"
+      },
+      "signals": {
+        "recordIds": [],
+        "classes": [],
+        "bannerKeys": []
+      },
+      "certs": [
+        {
+          "kind": "certification",
+          "observedWording": "Fairtrade",
+          "certificationId": "cert.fairtrade"
+        },
+        {
+          "kind": "certification",
+          "observedWording": "Rainforest Alliance",
+          "certificationId": "cert.rainforest_alliance"
+        }
+      ],
+      "share": {
+        "overall": null,
+        "genuineBody": null,
+        "genuinePlanet": null,
+        "imageKind": "nr",
+        "imageNeutral": true,
+        "visualOverall": null,
+        "highlightBody": 23,
+        "highlightPlanet": null
+      },
+      "compact": {
+        "overallStatus": "nr",
+        "overallPublished": null,
+        "bodyStatus": "rated",
+        "bodyPublished": 23,
+        "planetStatus": "nr",
+        "claimsStatus": "nr",
+        "transparencyStatus": "nr",
+        "settled": true,
+        "visualOverall": null,
+        "shareOverall": null,
+        "highlightBody": 23,
+        "highlightPlanet": null,
+        "imageKind": "nr",
+        "imageNeutral": true,
+        "addNutrition": false,
+        "addIngredients": true
+      }
+    },
+    "c1_c3_checking": {
+      "pillars": {
+        "Body": 17,
+        "Planet": 15,
+        "Ethics": 15,
+        "Open": 15,
+        "scoringUnavailable": false
+      },
+      "ledger": [
+        {
+          "pillar": "Body",
+          "id": "body-v12-nova-3",
+          "value": -1,
+          "highlightEligible": true
+        },
+        {
+          "pillar": "Body",
+          "id": "body-v12-nutri-b",
+          "value": 3,
+          "highlightEligible": true
+        },
+        {
+          "pillar": "Ethics",
+          "id": "ethics-v37-base",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Open",
+          "id": "open-v15-ing-clarity-unavailable",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Open",
+          "id": "open-v15-origins-insufficient",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-base",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-environmental-no-usable-grade",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-packaging-no-evidence",
+          "value": 0,
+          "highlightEligible": false
+        }
+      ],
+      "publication": {
+        "overall": {
+          "publicationStatus": "checking",
+          "publishedScore": null,
+          "confidence": null,
+          "confidenceReasonCode": "checking",
+          "assessmentLanes": {
+            "body": "checking",
+            "planet": "checking",
+            "claims": "checking",
+            "transparency": "checking"
+          },
+          "contributionOpportunity": null
+        },
+        "body": {
+          "publicationStatus": "checking",
+          "publishedScore": null,
+          "confidence": null,
+          "confidenceReasonCode": "checking",
+          "assessmentLanes": {
+            "nutrition": "resolved",
+            "processing": "resolved"
+          },
+          "contributionOpportunity": null
+        },
+        "planet": {
+          "publicationStatus": "checking",
+          "publishedScore": null,
+          "confidence": null
+        },
+        "claims": {
+          "publicationStatus": "checking",
+          "publishedScore": null,
+          "confidence": null,
+          "assessmentLanes": {
+            "packet": "unassessed_or_incomplete",
+            "benchmark": "unassessed_or_incomplete"
+          }
+        },
+        "transparency": {
+          "publicationStatus": "checking",
+          "publishedScore": null,
+          "confidence": null,
+          "assessmentLanes": {
+            "ingredient_clarity": "unassessed",
+            "origins": "unassessed"
+          }
+        },
+        "settled": false
+      },
+      "actions": {
+        "addNutrition": false,
+        "addIngredients": false,
+        "updateNutrition": false,
+        "updateIngredients": false,
+        "originsAction": null,
+        "packetClaimsAction": null,
+        "certificationsAction": "add",
+        "packetInformationAction": null
+      },
+      "prevailing": {
+        "rveelGovernedOrigins": null,
+        "rveelGovernedPacketClaims": null,
+        "rveelGovernedCertifications": null,
+        "rveelPacketAbsenceEstablished": null,
+        "rveelGovernedNutrimentKeys": null,
+        "rveelGovernedIngredientsText": null
+      },
+      "identity": {
+        "public_market": "NZ",
+        "brand_id": "brand:unknownbrand",
+        "product_id": "gtin:9990000000000",
+        "resolution_status": "ambiguous"
+      },
+      "signals": {
+        "recordIds": [],
+        "classes": [],
+        "bannerKeys": []
+      },
+      "certs": [
+        {
+          "kind": "certification",
+          "observedWording": "Fairtrade",
+          "certificationId": "cert.fairtrade"
+        },
+        {
+          "kind": "certification",
+          "observedWording": "Rainforest Alliance",
+          "certificationId": "cert.rainforest_alliance"
+        }
+      ],
+      "share": {
+        "overall": null,
+        "genuineBody": null,
+        "genuinePlanet": null,
+        "imageKind": "checking",
+        "imageNeutral": true,
+        "visualOverall": null,
+        "highlightBody": null,
+        "highlightPlanet": null
+      },
+      "compact": {
+        "overallStatus": "checking",
+        "overallPublished": null,
+        "bodyStatus": "checking",
+        "bodyPublished": null,
+        "planetStatus": "checking",
+        "claimsStatus": "checking",
+        "transparencyStatus": "checking",
+        "settled": false,
+        "visualOverall": null,
+        "shareOverall": null,
+        "highlightBody": null,
+        "highlightPlanet": null,
+        "imageKind": "checking",
+        "imageNeutral": true,
+        "addNutrition": false,
+        "addIngredients": false
+      }
+    },
+    "c1_c3_overall_nr": {
+      "pillars": {
+        "Body": 15,
+        "Planet": 15,
+        "Ethics": 15,
+        "Open": 15,
+        "scoringUnavailable": false
+      },
+      "ledger": [
+        {
+          "pillar": "Body",
+          "id": "body-v12-nutri-unavailable",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Ethics",
+          "id": "ethics-v37-base",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Open",
+          "id": "open-v15-ing-clarity-unavailable",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Open",
+          "id": "open-v15-origins-insufficient",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-base",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-environmental-no-usable-grade",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-packaging-no-evidence",
+          "value": 0,
+          "highlightEligible": false
+        }
+      ],
+      "publication": {
+        "overall": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null,
+          "confidenceReasonCode": "overall_any_pillar_nr",
+          "s26Code": "OVERALL_NR",
+          "assessmentLanes": {
+            "body": "nr",
+            "planet": "nr",
+            "claims": "nr",
+            "transparency": "nr"
+          },
+          "contributionOpportunity": null
+        },
+        "body": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null,
+          "confidenceReasonCode": "body_nr_no_lanes",
+          "s26Code": "BODY_NR",
+          "assessmentLanes": {
+            "nutrition": "unassessed",
+            "processing": "unassessed"
+          },
+          "contributionOpportunity": null
+        },
+        "planet": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null
+        },
+        "claims": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null,
+          "assessmentLanes": {
+            "packet": "unassessed_or_incomplete",
+            "benchmark": "unassessed_or_incomplete"
+          }
+        },
+        "transparency": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null,
+          "assessmentLanes": {
+            "ingredient_clarity": "unassessed",
+            "origins": "unassessed"
+          }
+        },
+        "settled": true
+      },
+      "actions": {
+        "addNutrition": true,
+        "addIngredients": true,
+        "updateNutrition": false,
+        "updateIngredients": false,
+        "originsAction": "add",
+        "packetClaimsAction": "add",
+        "certificationsAction": "add",
+        "packetInformationAction": "add"
+      },
+      "prevailing": {
+        "rveelGovernedOrigins": null,
+        "rveelGovernedPacketClaims": null,
+        "rveelGovernedCertifications": null,
+        "rveelPacketAbsenceEstablished": null,
+        "rveelGovernedNutrimentKeys": null,
+        "rveelGovernedIngredientsText": null
+      },
+      "identity": {
+        "public_market": "NZ",
+        "brand_id": "brand:unknownbrand",
+        "product_id": "gtin:9990000000000",
+        "resolution_status": "ambiguous"
+      },
+      "signals": {
+        "recordIds": [],
+        "classes": [],
+        "bannerKeys": []
+      },
+      "certs": [
+        {
+          "kind": "certification",
+          "observedWording": "Fairtrade",
+          "certificationId": "cert.fairtrade"
+        },
+        {
+          "kind": "certification",
+          "observedWording": "Rainforest Alliance",
+          "certificationId": "cert.rainforest_alliance"
+        }
+      ],
+      "share": {
+        "overall": null,
+        "genuineBody": null,
+        "genuinePlanet": null,
+        "imageKind": "nr",
+        "imageNeutral": true,
+        "visualOverall": null,
+        "highlightBody": null,
+        "highlightPlanet": null
+      },
+      "compact": {
+        "overallStatus": "nr",
+        "overallPublished": null,
+        "bodyStatus": "nr",
+        "bodyPublished": null,
+        "planetStatus": "nr",
+        "claimsStatus": "nr",
+        "transparencyStatus": "nr",
+        "settled": true,
+        "visualOverall": null,
+        "shareOverall": null,
+        "highlightBody": null,
+        "highlightPlanet": null,
+        "imageKind": "nr",
+        "imageNeutral": true,
+        "addNutrition": true,
+        "addIngredients": true
+      }
+    },
+    "c2_highlights": {
+      "pillars": {
+        "Body": 2,
+        "Planet": 15,
+        "Ethics": 15,
+        "Open": 15,
+        "scoringUnavailable": false
+      },
+      "ledger": [
+        {
+          "pillar": "Body",
+          "id": "body-v12-nova-4",
+          "value": -6,
+          "highlightEligible": true
+        },
+        {
+          "pillar": "Body",
+          "id": "body-v12-nutri-e",
+          "value": -7,
+          "highlightEligible": true
+        },
+        {
+          "pillar": "Ethics",
+          "id": "ethics-v37-base",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Open",
+          "id": "open-v15-ing-clarity-unavailable",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Open",
+          "id": "open-v15-origins-insufficient",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-base",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-environmental-no-usable-grade",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-packaging-no-evidence",
+          "value": 0,
+          "highlightEligible": false
+        }
+      ],
+      "publication": {
+        "overall": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null,
+          "confidenceReasonCode": "overall_any_pillar_nr",
+          "s26Code": "OVERALL_NR",
+          "assessmentLanes": {
+            "body": "rated",
+            "planet": "nr",
+            "claims": "nr",
+            "transparency": "nr"
+          },
+          "contributionOpportunity": null
+        },
+        "body": {
+          "publicationStatus": "rated",
+          "publishedScore": 2,
+          "confidence": "moderate",
+          "confidenceReasonCode": "body_both_lanes",
+          "s26Code": "BODY_MODERATE",
+          "assessmentLanes": {
+            "nutrition": "resolved",
+            "processing": "resolved"
+          },
+          "contributionOpportunity": null
+        },
+        "planet": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null
+        },
+        "claims": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null,
+          "assessmentLanes": {
+            "packet": "unassessed_or_incomplete",
+            "benchmark": "unassessed_or_incomplete"
+          }
+        },
+        "transparency": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null,
+          "assessmentLanes": {
+            "ingredient_clarity": "unassessed",
+            "origins": "unassessed"
+          }
+        },
+        "settled": true
+      },
+      "actions": {
+        "addNutrition": false,
+        "addIngredients": true,
+        "updateNutrition": true,
+        "updateIngredients": false,
+        "originsAction": "add",
+        "packetClaimsAction": "add",
+        "certificationsAction": "add",
+        "packetInformationAction": "add"
+      },
+      "prevailing": {
+        "rveelGovernedOrigins": null,
+        "rveelGovernedPacketClaims": null,
+        "rveelGovernedCertifications": null,
+        "rveelPacketAbsenceEstablished": null,
+        "rveelGovernedNutrimentKeys": null,
+        "rveelGovernedIngredientsText": null
+      },
+      "identity": {
+        "public_market": "NZ",
+        "brand_id": "brand:unknownbrand",
+        "product_id": "gtin:9990000000000",
+        "resolution_status": "ambiguous"
+      },
+      "signals": {
+        "recordIds": [],
+        "classes": [],
+        "bannerKeys": []
+      },
+      "certs": [
+        {
+          "kind": "certification",
+          "observedWording": "Fairtrade",
+          "certificationId": "cert.fairtrade"
+        },
+        {
+          "kind": "certification",
+          "observedWording": "Rainforest Alliance",
+          "certificationId": "cert.rainforest_alliance"
+        }
+      ],
+      "share": {
+        "overall": null,
+        "genuineBody": null,
+        "genuinePlanet": null,
+        "imageKind": "nr",
+        "imageNeutral": true,
+        "visualOverall": null,
+        "highlightBody": 2,
+        "highlightPlanet": null
+      },
+      "compact": {
+        "overallStatus": "nr",
+        "overallPublished": null,
+        "bodyStatus": "rated",
+        "bodyPublished": 2,
+        "planetStatus": "nr",
+        "claimsStatus": "nr",
+        "transparencyStatus": "nr",
+        "settled": true,
+        "visualOverall": null,
+        "shareOverall": null,
+        "highlightBody": 2,
+        "highlightPlanet": null,
+        "imageKind": "nr",
+        "imageNeutral": true,
+        "addNutrition": false,
+        "addIngredients": true
+      }
+    },
+    "prevailing_and_certs": {
+      "pillars": {
+        "Body": 13,
+        "Planet": 15,
+        "Ethics": 0,
+        "Open": 16,
+        "scoringUnavailable": false
+      },
+      "ledger": [
+        {
+          "pillar": "Body",
+          "id": "body-v12-nova-3",
+          "value": -1,
+          "highlightEligible": true
+        },
+        {
+          "pillar": "Body",
+          "id": "body-v12-nutri-c",
+          "value": -1,
+          "highlightEligible": true
+        },
+        {
+          "pillar": "Ethics",
+          "id": "ethics-v37-base",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Ethics",
+          "id": "ethics-v37-bbfaw-impact-ef",
+          "value": -3,
+          "highlightEligible": true
+        },
+        {
+          "pillar": "Ethics",
+          "id": "ethics-v37-bbfaw-tier-6",
+          "value": -6,
+          "highlightEligible": true
+        },
+        {
+          "pillar": "Ethics",
+          "id": "ethics-v37-ktc-21-30",
+          "value": -6,
+          "highlightEligible": true
+        },
+        {
+          "pillar": "Open",
+          "id": "open-v15-ing-clarity-zero",
+          "value": 1,
+          "highlightEligible": true
+        },
+        {
+          "pillar": "Open",
+          "id": "open-v15-origins-insufficient",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-base",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-environmental-no-usable-grade",
+          "value": 0,
+          "highlightEligible": false
+        },
+        {
+          "pillar": "Planet",
+          "id": "planet-v19-packaging-no-evidence",
+          "value": 0,
+          "highlightEligible": false
+        }
+      ],
+      "publication": {
+        "overall": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null,
+          "confidenceReasonCode": "overall_any_pillar_nr",
+          "s26Code": "OVERALL_NR",
+          "assessmentLanes": {
+            "body": "rated",
+            "planet": "nr",
+            "claims": "rated",
+            "transparency": "rated"
+          },
+          "contributionOpportunity": null
+        },
+        "body": {
+          "publicationStatus": "rated",
+          "publishedScore": 13,
+          "confidence": "moderate",
+          "confidenceReasonCode": "body_both_lanes",
+          "s26Code": "BODY_MODERATE",
+          "assessmentLanes": {
+            "nutrition": "resolved",
+            "processing": "resolved"
+          },
+          "contributionOpportunity": null
+        },
+        "planet": {
+          "publicationStatus": "nr",
+          "publishedScore": null,
+          "confidence": null
+        },
+        "claims": {
+          "publicationStatus": "rated",
+          "publishedScore": 0,
+          "confidence": "limited",
+          "assessmentLanes": {
+            "packet": "unassessed_or_incomplete",
+            "benchmark": "assessed"
+          }
+        },
+        "transparency": {
+          "publicationStatus": "rated",
+          "publishedScore": 16,
+          "confidence": "limited",
+          "assessmentLanes": {
+            "ingredient_clarity": "resolved",
+            "origins": "unassessed"
+          }
+        },
+        "settled": true
+      },
+      "actions": {
+        "addNutrition": false,
+        "addIngredients": false,
+        "updateNutrition": true,
+        "updateIngredients": true,
+        "originsAction": "complete",
+        "packetClaimsAction": "add",
+        "certificationsAction": "update",
+        "packetInformationAction": "add"
+      },
+      "prevailing": {
+        "rveelGovernedOrigins": [
+          {
+            "claimType": "product_of",
+            "primaryCountry": "New Zealand"
+          }
+        ],
+        "rveelGovernedPacketClaims": [
+          {
+            "exactWording": "No artificial colours"
+          }
+        ],
+        "rveelGovernedCertifications": [
+          "Fairtrade"
+        ],
+        "rveelPacketAbsenceEstablished": null,
+        "rveelGovernedNutrimentKeys": null,
+        "rveelGovernedIngredientsText": "Sugar, cocoa butter"
+      },
+      "identity": {
+        "public_market": "NZ",
+        "brand_id": "brand:cadbury",
+        "product_id": "gtin:9990000000000",
+        "resolution_status": "resolved"
+      },
+      "signals": {
+        "recordIds": [],
+        "classes": [],
+        "bannerKeys": []
+      },
+      "certs": [
+        {
+          "kind": "certification",
+          "observedWording": "Fairtrade",
+          "certificationId": "cert.fairtrade"
+        }
+      ],
+      "share": {
+        "overall": null,
+        "genuineBody": null,
+        "genuinePlanet": null,
+        "imageKind": "nr",
+        "imageNeutral": true,
+        "visualOverall": null,
+        "highlightBody": 13,
+        "highlightPlanet": null
+      },
+      "compact": {
+        "overallStatus": "nr",
+        "overallPublished": null,
+        "bodyStatus": "rated",
+        "bodyPublished": 13,
+        "planetStatus": "nr",
+        "claimsStatus": "rated",
+        "transparencyStatus": "rated",
+        "settled": true,
+        "visualOverall": null,
+        "shareOverall": null,
+        "highlightBody": 13,
+        "highlightPlanet": null,
+        "imageKind": "nr",
+        "imageNeutral": true,
+        "addNutrition": false,
+        "addIngredients": false
+      }
+    }
+  }
+}
