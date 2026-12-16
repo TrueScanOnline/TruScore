@@ -1,0 +1,66 @@
+﻿{
+    "instruction":  "023",
+    "candidate_sha":  "75dfeb9852405a4b9eff2f946ac3064523235e6a",
+    "protected_baseline_sha":  "75dfeb9852405a4b9eff2f946ac3064523235e6a",
+    "pre_npf4_baseline_sha":  "856e668dfc5d92d37884d427a9a9ed8da2a5942b",
+    "recorded_at":  "2026-12-16T01:05:31.3864555Z",
+    "acceptance_command":  "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/npf4-023-acceptance.ps1",
+    "backend_origin":  "https://truscoreapi-npf4-uat.vercel.app",
+    "deployment_probe":  "deployed-api-snapshot-probe.json",
+    "public_off_writes":  "disabled",
+    "requirements":  {
+                         "B1":  {
+                                    "evidence":  "B1_dual_credential_sessions=PASS",
+                                    "status":  "PASS"
+                                },
+                         "B2":  {
+                                    "evidence":  "B2_submission_scoped_snapshot=PASS",
+                                    "status":  "PASS"
+                                },
+                         "B3":  {
+                                    "evidence":  "B3_persisted_recovery=PASS",
+                                    "status":  "PASS"
+                                },
+                         "B4":  {
+                                    "evidence":  "B4_nutrient_precision_integrated=PASS",
+                                    "status":  "PASS"
+                                },
+                         "B5":  {
+                                    "evidence":  "B5_exclusive_via_persistent_ea=PASS; A_exclusive_domains_ea_only=PASS",
+                                    "status":  "PASS"
+                                },
+                         "B6":  {
+                                    "evidence":  "B6_nonempty_signals_identity=PASS",
+                                    "status":  "PASS"
+                                },
+                         "B7":  {
+                                    "evidence":  "B7_full_g_nonempty_fixtures=PASS",
+                                    "status":  "PASS"
+                                },
+                         "B8":  {
+                                    "evidence":  "B8_dual_consumer_deployed_api=PASS",
+                                    "status":  "PASS"
+                                }
+                     },
+    "suite_results":  [
+                          {
+                              "status":  "PASS",
+                              "name":  "023-integrated-acceptance",
+                              "log":  "023-integrated-acceptance.txt",
+                              "exit_code":  0
+                          },
+                          {
+                              "status":  "PASS",
+                              "name":  "023-baseline-022-contract",
+                              "log":  "023-baseline-022-contract.txt",
+                              "exit_code":  0
+                          },
+                          {
+                              "status":  "PASS",
+                              "name":  "023-baseline-regression-r",
+                              "log":  "023-baseline-regression-r.txt",
+                              "exit_code":  0
+                          }
+                      ],
+    "overall":  "PASS"
+}

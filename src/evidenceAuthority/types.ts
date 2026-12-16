@@ -88,6 +88,8 @@ export type SharedEvidenceSnapshot = {
   offDispatch: Array<{
     dispatchId: string;
     versionId: string;
+    /** Submission / admission key that queued this OFF field dispatch (NPF submission-scoped). */
+    submissionKey: string;
     status: string;
     target: string | null;
     readBackStatus: string;

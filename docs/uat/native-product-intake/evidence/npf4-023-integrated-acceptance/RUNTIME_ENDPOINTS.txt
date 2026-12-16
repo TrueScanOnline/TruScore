@@ -1,0 +1,10 @@
+NPF4 Instruction 023 — independently accessible runtime endpoints
+
+backend_origin=https://truscoreapi-npf4-uat.vercel.app
+evidence_authority_get=https://truscoreapi-npf4-uat.vercel.app/api/evidence-authority?barcode=9397383005114
+evidence_authority_post=https://truscoreapi-npf4-uat.vercel.app/api/evidence-authority
+deployment_id=dpl_ELE7wV5DrbVkvD19w9q4aSocDQia
+deployment_url=https://truscoreapi-npf4-ohdv75lf8-leightons-projects-d328c774.vercel.app
+alias=https://truscoreapi-npf4-uat.vercel.app
+public_off_writes=disabled (OFF_LIVE_WRITE_EXECUTE=0 forced in acceptance)
+probe_artefact=deployed-api-snapshot-probe.json

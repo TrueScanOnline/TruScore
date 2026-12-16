@@ -916,6 +916,7 @@ export class EvidenceAuthority {
       offDispatch: dispatches.map((row) => ({
         dispatchId: row.dispatchId,
         versionId: row.versionId,
+        submissionKey: row.submissionKey || '',
         status: row.status,
         target: row.target,
         readBackStatus: row.readBackStatus,

@@ -159,7 +159,8 @@ export async function publishNpfOffFieldsWithReadback(input: {
     });
 
   const rows = await listRows();
-  const scoped = rows.filter((row) => !row.submissionKey || row.submissionKey === input.submissionKey);
+  // Submission scope is mandatory: rows without submissionKey cannot be selected for NPF dispatch.
+  const scoped = rows.filter((row) => row.submissionKey === input.submissionKey);
   if (scoped.some((row) => row.status === 'pending_unconfigured')) {
     return recoverable('manual_review', 'npf_off_fields_pending_unconfigured');
   }

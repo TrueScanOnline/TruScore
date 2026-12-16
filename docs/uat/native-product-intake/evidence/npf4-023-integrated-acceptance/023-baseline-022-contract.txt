@@ -1,0 +1,39 @@
+(node:18648) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+
+To prepare for this change:
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/__tests__/unit/productIntake/npf4/instruction022.acceptanceContract.test.ts (13.743 s)
+  022 B1 — consumer submission
+    √ fingerprints submissions, replays exact receipt, and blocks conflicting duplicates (13 ms)
+    √ keeps single product_intake_received confetti acknowledgement path (27 ms)
+  022 B2 — verification and publication destinations
+    √ refuses missing fields, wrong values, wrong units, wrong basis, partial dispatch, stale/unrelated, absent auth (14 ms)
+    √ never dispatches queued fields that differ from the approved payload (1 ms)
+  022 B3 — persisted worker recovery stages
+    √ reconciles successful write + lost response without re-dispatch (in-memory stage) (4 ms)
+    real Postgres publication stage recovery
+      √ reclaims expired lease across awaiting_off_fields and incomplete tracks without duplicate seal (1525 ms)
+      √ keeps pending_unconfigured / dispatching recoverable and does not terminal-seal (1256 ms)
+  022 B4 — nutritional integrity
+    √ rejects sodium 225 mg vs 175 mg and removes universal 0.051 tolerance (3 ms)
+  022 B5 — exclusive Rveel domains via EA admission + snapshot
+    √ admits Origins/Claims/Certifications, retrieves independently, proves zero OFF leakage (220 ms)
+  022 B6 — complete downstream equivalence (non-empty fixtures)
+    √ exercises ordinary pipeline surfaces with representative non-empty Signals and certs (232 ms)
+  022 B7 — architectural regression (recorded dual-SHA G outputs)
+    √ compares candidate full G to independently recorded baseline checkout artefact (193 ms)
+  022 B8 — independent consumers via normal assessment load path
+    √ consumer A admits; consumer B retrieves via loadAuthoritativeAssessment without hand-built snapshot injection (125 ms)
+  022 destination contract (A)
+    √ keeps exclusive domains out of OFF projection and ingredients/nutrition on OFF keys only (4 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       13 passed, 13 total
+Snapshots:   0 total
+Time:        13.955 s, estimated 21 s
+Ran all test suites matching /src\\__tests__\\unit\\productIntake\\npf4\\instruction022.acceptanceContract.test.ts/i.
